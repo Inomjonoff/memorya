@@ -35,6 +35,39 @@ export const dictionaries = {
       setupNoticeTitle: "Supabase sozlanishi kutilmoqda (.env.local)",
       setupNoticeBody: "NEXT_PUBLIC_SUPABASE_URL va NEXT_PUBLIC_SUPABASE_ANON_KEY qiymatlarini muhit o'zgaruvchilariga kiriting.",
       accountCreatedMsg: "Hisob yaratildi. Email tasdiqlash havolasini tekshiring yoki Supabase Auth bo'limidan tasdiqlang.",
+      backToWelcome: "Bosh sahifa",
+    },
+    welcome: {
+      eyebrow: "CEFR A1–C2 · FSRS-6 · GEMINI AI",
+      title: "Inglizcha so'zlarni tizimli o'rganing, eslab qoling va rivojlaning.",
+      subtitle: "MEMORYA — bu A1 dan C2 gacha bo'lgan lug'at boyligini qurish, Gemini AI orqali chuqur tahlil qilish va ilmiy intervalli takrorlash (FSRS) bilan mustahkamlash uchun shaxsiy raqamli muhit.",
+      ctaOpenApp: "Boshqaruv paneliga kirish",
+      ctaSignIn: "Kirish",
+      ctaSetup: "Egasi hisobini yaratish",
+      specimenBadge: "NAMUNA KARTASI · B2",
+      specimenReveal: "Tarjima va misolni ko'rish",
+      specimenHide: "Yashirish",
+      specimenNote: "Har bir AI tahlili lug'atingizga saqlanishidan oldin sizning tasdig'ingizdan o'tadi.",
+      pillarsTitle: "Tizimli o'rganishning to'rt ustuni",
+      pillars: [
+        {
+          title: "CEFR A1–C2 va CSV import",
+          body: "O'zingizning CEFR yoki 4000 Essential Words CSV to'plamlaringizni kitob va bo'limlar kesimida tartibli saqlang.",
+        },
+        {
+          title: "Gemini AI So'z Tahlilchisi",
+          body: "IPA talaffuzi, o'zbek va rus tarjimalari, 3 ta misol gap, kollokatsiyalar va ko'p uchraydigan xatolar izohi.",
+        },
+        {
+          title: "FSRS-6 va 8 xil test formati",
+          body: "Qiyin so'zlarni tez-tez, o'zlashtirilganlarini esa uzoq oraliqda chiqaradigan aqlli takrorlash jadvali.",
+        },
+        {
+          title: "iPhone PWA va Oflayn rejim",
+          body: "Safari orqali Bosh ekranga o'rnating, internetsiz takrorlang va tarmoq qaytganda avtomatik sinxronlang.",
+        },
+      ],
+      privateNote: "Shaxsiy foydalanish uchun yaratilgan · Har bir yozuv Row Level Security bilan himoyalangan.",
     },
     status: {
       online: "Onlayn",
@@ -244,6 +277,39 @@ export const dictionaries = {
       setupNoticeTitle: "Supabase setup required (.env.local)",
       setupNoticeBody: "Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in your environment variables.",
       accountCreatedMsg: "Owner account created. Check your email confirmation link or confirm the user in Supabase Auth Dashboard.",
+      backToWelcome: "Welcome",
+    },
+    welcome: {
+      eyebrow: "CEFR A1–C2 · FSRS-6 · GEMINI AI",
+      title: "Learn, remember, and master English vocabulary systematically.",
+      subtitle: "MEMORYA is a quiet personal learning workspace combining structured CEFR A1–C2 progression, Gemini linguistic analysis, FSRS spaced repetition, and offline iPhone study.",
+      ctaOpenApp: "Open Dashboard",
+      ctaSignIn: "Sign in",
+      ctaSetup: "Owner Setup",
+      specimenBadge: "SPECIMEN FOLIO · B2",
+      specimenReveal: "Reveal translations & example",
+      specimenHide: "Hide details",
+      specimenNote: "Every AI analysis goes through your review and approval before saving.",
+      pillarsTitle: "Built for deliberate vocabulary mastery",
+      pillars: [
+        {
+          title: "CEFR A1–C2 & CSV Import",
+          body: "Organize manual entries, phrases, and user-provided 4000 Essential English Words datasets by book and unit.",
+        },
+        {
+          title: "Gemini AI Word Analyzer",
+          body: "IPA transcription, Uzbek and Russian meanings, three bilingual examples, collocations, and usage pitfalls.",
+        },
+        {
+          title: "FSRS-6 & 8 Quiz Formats",
+          body: "Adaptive intervals prioritize weak words while active-recall quizzes feed directly into your review log.",
+        },
+        {
+          title: "iPhone PWA & Offline Sync",
+          body: "Install from Safari Add to Home Screen, review downloaded cards offline, and sync automatically on reconnect.",
+        },
+      ],
+      privateNote: "Designed for private single-owner study · Isolated per user via PostgreSQL Row Level Security.",
     },
     status: {
       online: "Online",
@@ -453,6 +519,39 @@ export const dictionaries = {
       setupNoticeTitle: "Требуется настройка Supabase (.env.local)",
       setupNoticeBody: "Укажите NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY в переменных окружения.",
       accountCreatedMsg: "Аккаунт создан. Проверьте ссылку подтверждения в почте или подтвердите пользователя в Supabase Auth.",
+      backToWelcome: "Главная",
+    },
+    welcome: {
+      eyebrow: "CEFR A1–C2 · FSRS-6 · GEMINI AI",
+      title: "Изучайте, запоминайте и осваивайте английскую лексику системно.",
+      subtitle: "MEMORYA — личная учебная среда, объединяющая уровни CEFR A1–C2, лингвистический разбор через Gemini AI, интервальное повторение FSRS и офлайн-режим для iPhone.",
+      ctaOpenApp: "Открыть кабинет",
+      ctaSignIn: "Войти",
+      ctaSetup: "Создать аккаунт",
+      specimenBadge: "ПРИМЕР КАРТОЧКИ · B2",
+      specimenReveal: "Показать переводы и пример",
+      specimenHide: "Скрыть",
+      specimenNote: "Каждый разбор от AI сохраняется в словарь только после вашего подтверждения.",
+      pillarsTitle: "Четыре опоры системного изучения",
+      pillars: [
+        {
+          title: "CEFR A1–C2 и импорт CSV",
+          body: "Храните личные слова, фразы и наборы 4000 Essential English Words с разбивкой по книгам и юнитам.",
+        },
+        {
+          title: "AI Анализатор слов Gemini",
+          body: "Транскрипция IPA, переводы на узбекский и русский, 3 примера предложений, коллокации и частые ошибки.",
+        },
+        {
+          title: "FSRS-6 и 8 форматов тестов",
+          body: "Алгоритм выводит сложные слова чаще, а результаты тестов напрямую обновляют расписание повторений.",
+        },
+        {
+          title: "iPhone PWA и офлайн-режим",
+          body: "Устанавливается на экран «Домой» в Safari, позволяет повторять без сети и безопасно синхронизируется.",
+        },
+      ],
+      privateNote: "Создано для личного обучения · Данные изолированы с помощью PostgreSQL Row Level Security.",
     },
     status: {
       online: "Онлайн",

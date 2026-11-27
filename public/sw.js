@@ -1,6 +1,7 @@
 const CACHE_VERSION = "memorya-shell-v1";
 const SHELL_URLS = [
   "/",
+  "/welcome",
   "/dashboard",
   "/vocabulary",
   "/learn",

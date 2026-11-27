@@ -113,5 +113,8 @@ describe("Validation Schemas & Streak Calculation", () => {
     expect(uz.nav.more).toBeTruthy();
     expect(en.langSwitch.label).toBe("Interface language");
     expect(ru.auth.signInBtn).toBeTruthy();
+    expect(uz.welcome.pillars).toHaveLength(4);
+    expect(en.welcome.pillars).toHaveLength(4);
+    expect(ru.welcome.pillars).toHaveLength(4);
   });
 });

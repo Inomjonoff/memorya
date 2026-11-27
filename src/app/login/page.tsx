@@ -1,67 +1,30 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, KeyRound, Lock, Mail } from "lucide-react";
+import React, { Suspense, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AlertCircle, ArrowLeft, ArrowRight, KeyRound, Lock, Mail } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { usePublicInterfaceLanguage } from "@/lib/i18n/client-lang";
 import { getDictionary } from "@/lib/i18n/messages";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import type { InterfaceLanguage } from "@/types/database";
 
-const UI_LANG_STORAGE_KEY = "memorya_ui_lang";
-
-function subscribeStorage(callback: () => void) {
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-}
-
-function getStoredLangSnapshot(): InterfaceLanguage {
-  if (typeof window === "undefined") return "uz";
-  try {
-    const saved = window.localStorage.getItem(UI_LANG_STORAGE_KEY);
-    if (saved === "en" || saved === "ru" || saved === "uz") return saved;
-  } catch {
-    // Ignore storage read errors
-  }
-  return "uz";
-}
-
-function getServerLangSnapshot(): InterfaceLanguage {
-  return "uz";
-}
-
-export default function LoginPage() {
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const configured = isSupabaseConfigured();
 
-  const storedLanguage = useSyncExternalStore(
-    subscribeStorage,
-    getStoredLangSnapshot,
-    getServerLangSnapshot,
-  );
-  const [selectedLanguage, setSelectedLanguage] = useState<InterfaceLanguage | null>(
-    null,
-  );
-  const language = selectedLanguage ?? storedLanguage;
+  const { language, selectedLanguage, setPublicLanguage } =
+    usePublicInterfaceLanguage();
   const dict = getDictionary(language);
 
-  function handleLanguageChange(nextLang: InterfaceLanguage) {
-    setSelectedLanguage(nextLang);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(UI_LANG_STORAGE_KEY, nextLang);
-      } catch {
-        // Ignore storage write errors
-      }
-      document.documentElement.lang = nextLang;
-    }
-  }
-
-  const [mode, setMode] = useState<"signin" | "setup">("signin");
+  const [mode, setMode] = useState<"signin" | "setup">(() =>
+    searchParams.get("mode") === "setup" ? "setup" : "signin",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -138,10 +101,18 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-dvh bg-[#faf8f4] px-4 py-8 flex flex-col items-center justify-center relative">
-      <div className="w-full max-w-md flex justify-end mb-4">
+      <div className="w-full max-w-md flex items-center justify-between gap-2 mb-4">
+        <Link
+          href="/welcome"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#556372] hover:bg-[#f2efe8] hover:text-[#142130]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{dict.auth.backToWelcome}</span>
+        </Link>
+
         <InterfaceLanguageSwitch
           value={language}
-          onChange={handleLanguageChange}
+          onChange={setPublicLanguage}
           label={dict.langSwitch.label}
           className="w-36"
         />
@@ -302,5 +273,19 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-dvh bg-[#faf8f4] flex items-center justify-center text-sm text-[#556372]">
+          MEMORYA...
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }
