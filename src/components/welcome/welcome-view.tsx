@@ -12,13 +12,13 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Volume2,
 } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PronunciationControls, SpeakButton } from "@/components/ui/speak-button";
 import { usePublicInterfaceLanguage } from "@/lib/i18n/client-lang";
 import { getDictionary } from "@/lib/i18n/messages";
 
@@ -28,15 +28,6 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
   const { language, setPublicLanguage } = usePublicInterfaceLanguage();
   const dict = getDictionary(language);
   const [revealSpecimen, setRevealSpecimen] = useState(true);
-
-  function speakSample() {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance("resilient");
-      utterance.lang = "en-US";
-      window.speechSynthesis.speak(utterance);
-    }
-  }
 
   const pillarIcons = [BookOpen, Sparkles, Brain, Smartphone];
 
@@ -152,7 +143,7 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   </button>
                 </div>
 
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="font-serif text-3xl font-semibold text-[#142130]">
@@ -164,15 +155,7 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                       /rɪˈzɪl.jənt/
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    aria-label="Listen specimen word"
-                    onClick={speakSample}
-                  >
-                    <Volume2 className="h-4 w-4" />
-                  </Button>
+                  <PronunciationControls text="resilient" />
                 </div>
 
                 <p className="text-sm leading-relaxed text-[#142130]">
@@ -190,9 +173,17 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                       </p>
                     </div>
                     <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1">
-                      <p className="font-medium text-[#142130]">
-                        &ldquo;Resilient learners treat mistakes as diagnostic feedback.&rdquo;
-                      </p>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium text-[#142130]">
+                          &ldquo;Resilient learners treat mistakes as diagnostic feedback.&rdquo;
+                        </p>
+                        <SpeakButton
+                          text="Resilient learners treat mistakes as diagnostic feedback."
+                          variant="ghost"
+                          compact
+                          ariaLabel="Pronounce example sentence"
+                        />
+                      </div>
                       <p className="text-[#134a49]">
                         Matonatli o&apos;rganuvchilar xatolarni foydali signal deb biladi.
                       </p>
