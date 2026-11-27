@@ -231,3 +231,24 @@ export const syncBatchSchema = z.object({
   quizzes: z.array(quizSubmissionSchema).max(50).default([]),
   sessions: z.array(sessionUpsertSchema).max(50).default([]),
 });
+
+export const ttsAccentSchema = z.enum(["us", "gb"]);
+export const ttsRateSchema = z.enum(["normal", "slow"]);
+export const ttsEngineSchema = z.enum(["auto", "gemini", "edge", "dictionary"]);
+
+export const ttsRequestSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Enter text to pronounce.")
+    .max(300, "Text must be 300 characters or fewer.")
+    .regex(/^[\p{L}\p{N}\s'’\-.,!?:;()"“”/]+$/u, "Unsupported characters in text."),
+  accent: ttsAccentSchema.default("us"),
+  rate: ttsRateSchema.default("normal"),
+  engine: ttsEngineSchema.default("auto"),
+});
+
+export type TtsAccent = z.infer<typeof ttsAccentSchema>;
+export type TtsRate = z.infer<typeof ttsRateSchema>;
+export type TtsEngine = z.infer<typeof ttsEngineSchema>;
+export type TtsRequest = z.infer<typeof ttsRequestSchema>;

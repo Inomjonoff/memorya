@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Edit3, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeft, Edit3, Trash2 } from "lucide-react";
+import { PronunciationControls, SpeakButton } from "@/components/ui/speak-button";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,15 +39,6 @@ export function WordDetailClient({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  function speak() {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(word.word);
-      utterance.lang = "en-US";
-      window.speechSynthesis.speak(utterance);
-    }
-  }
 
   async function handleDelete() {
     setDeleting(true);
@@ -134,10 +126,7 @@ export function WordDetailClient({
               </div>
             </div>
 
-            <Button type="button" variant="secondary" onClick={speak}>
-              <Volume2 className="h-4 w-4" />
-              <span>Listen</span>
-            </Button>
+            <PronunciationControls text={word.word} />
           </div>
 
           <div className="space-y-3">
@@ -176,9 +165,17 @@ export function WordDetailClient({
                     key={ex.id}
                     className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5 text-sm space-y-1"
                   >
-                    <p className="font-medium text-[#142130]">
-                      {i + 1}. {ex.english_sentence}
-                    </p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium text-[#142130]">
+                        {i + 1}. {ex.english_sentence}
+                      </p>
+                      <SpeakButton
+                        text={ex.english_sentence}
+                        variant="ghost"
+                        compact
+                        ariaLabel={`Pronounce example ${i + 1}`}
+                      />
+                    </div>
                     {ex.uzbek_translation && (
                       <p className="text-xs text-[#134a49]">UZ: {ex.uzbek_translation}</p>
                     )}

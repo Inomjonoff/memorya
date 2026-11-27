@@ -109,7 +109,7 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                     </Link>
                   </Button>
                   <Button asChild variant="outline" size="lg">
-                    <Link href="/login?mode=setup">
+                    <Link href="/login?mode=signup">
                       <span>{dict.welcome.ctaSetup}</span>
                     </Link>
                   </Button>

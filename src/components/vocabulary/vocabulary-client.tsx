@@ -1,5 +1,7 @@
 "use client";
 
+import { SpeakButton } from "@/components/ui/speak-button";
+
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,7 +13,6 @@ import {
   Search,
   Sparkles,
   Trash2,
-  Volume2,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
@@ -118,15 +119,6 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
       );
     });
   }, [words, search, cefrFilter, sourceFilter, statusFilter]);
-
-  function speak(word: string) {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(word);
-      utterance.lang = "en-US";
-      window.speechSynthesis.speak(utterance);
-    }
-  }
 
   async function handleConfirmDelete() {
     if (!deletingWord) return;
@@ -345,15 +337,11 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
                         </div>
 
                         <div className="flex items-center gap-1 shrink-0">
-                          <Button
-                            type="button"
+                          <SpeakButton
+                            text={item.word}
                             variant="ghost"
-                            size="icon"
-                            aria-label={`Pronounce ${item.word}`}
-                            onClick={() => speak(item.word)}
-                          >
-                            <Volume2 className="h-4 w-4" />
-                          </Button>
+                            ariaLabel={`Pronounce ${item.word}`}
+                          />
                           <Button
                             type="button"
                             variant="ghost"

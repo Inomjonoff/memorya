@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Brain, CheckCircle2, Eye, Volume2 } from "lucide-react";
+import { Brain, CheckCircle2, Eye } from "lucide-react";
+import { PronunciationControls } from "@/components/ui/speak-button";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,15 +63,6 @@ export function ReviewClient({
       setIntervals,
     );
   }, [currentWord]);
-
-  function speak(text: string) {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US";
-      window.speechSynthesis.speak(u);
-    }
-  }
 
   async function handleRate(rating: 1 | 2 | 3 | 4) {
     if (!currentWord) return;
@@ -201,15 +193,7 @@ export function ReviewClient({
                 )}
               </div>
 
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                aria-label="Listen pronunciation"
-                onClick={() => speak(currentWord.word)}
-              >
-                <Volume2 className="h-5 w-5" />
-              </Button>
+              <PronunciationControls text={currentWord.word} />
             </div>
 
             {!revealed ? (

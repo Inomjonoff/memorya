@@ -1,5 +1,7 @@
 "use client";
 
+import { PronunciationControls } from "@/components/ui/speak-button";
+
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -9,7 +11,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Volume2,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
@@ -83,15 +84,6 @@ export function LearnClient({
     const id = queueIds[index];
     return words.find((w) => w.id === id) ?? null;
   }, [queueIds, index, words]);
-
-  function speak(text: string) {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US";
-      window.speechSynthesis.speak(u);
-    }
-  }
 
   function startNewSession() {
     const chosen = unstudiedPool.slice(0, batchSize).map((w) => w.id);
@@ -427,15 +419,7 @@ export function LearnClient({
                 )}
               </div>
 
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                aria-label="Listen"
-                onClick={() => speak(currentWord.word)}
-              >
-                <Volume2 className="h-5 w-5" />
-              </Button>
+              <PronunciationControls text={currentWord.word} />
             </div>
 
             <p className="text-base leading-relaxed text-[#142130]">

@@ -1,5 +1,7 @@
 "use client";
 
+import { PronunciationControls } from "@/components/ui/speak-button";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -8,7 +10,6 @@ import {
   CloudOff,
   Loader2,
   Sparkles,
-  Volume2,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
@@ -51,15 +52,6 @@ export function AiWordAnalyzer({
   useEffect(() => {
     void getOfflineAiDrafts().then(setDrafts);
   }, []);
-
-  function speakTerm(text: string) {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "en-US";
-      window.speechSynthesis.speak(utterance);
-    }
-  }
 
   async function handleAnalyze(e?: React.FormEvent, overrideTerm?: string) {
     if (e) e.preventDefault();
@@ -333,22 +325,16 @@ export function AiWordAnalyzer({
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-[#556372]">Word / Phrase</label>
-                <div className="flex gap-1.5">
+                <div className="space-y-1.5">
                   <Input
                     value={preview.originalWord}
                     onChange={(e) =>
                       setPreview({ ...preview, originalWord: e.target.value })
                     }
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label="Listen pronunciation"
-                    onClick={() => speakTerm(preview.originalWord)}
-                  >
-                    <Volume2 className="h-4 w-4" />
-                  </Button>
+                  {preview.originalWord.trim() ? (
+                    <PronunciationControls text={preview.originalWord} />
+                  ) : null}
                 </div>
               </div>
               <div className="space-y-1">
