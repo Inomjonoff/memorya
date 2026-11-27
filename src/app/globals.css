@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #faf8f4;
+  --color-paper-elevated: #ffffff;
+  --color-paper-muted: #f2efe8;
+  --color-ink: #142130;
+  --color-ink-muted: #556372;
+  --color-ink-subtle: #7c8794;
+  --color-stone-border: #e5dfd3;
+  --color-stone-strong: #d3cab9;
+  --color-teal: #1f6e6c;
+  --color-teal-soft: #e6f2f1;
+  --color-teal-ink: #134a49;
+  --color-ochre: #c27d2c;
+  --color-ochre-soft: #fbf2e3;
+  --color-crimson: #b4433d;
+  --color-crimson-soft: #fae9e8;
+  --color-sage: #2d7a4f;
+  --color-sage-soft: #e8f5ed;
+}
+
+@layer base {
+  html {
+    background-color: #faf8f4;
+    color: #142130;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: #faf8f4;
+    color: #142130;
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #d6ecea;
+    color: #142130;
+  }
+}
+
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle editorial fade entrance */
+@keyframes folioEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-folio {
+  animation: folioEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}

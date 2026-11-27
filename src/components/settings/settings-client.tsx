@@ -1,0 +1,393 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  Download,
+  RefreshCw,
+  Save,
+  Upload,
+} from "lucide-react";
+import { useAppContext } from "@/components/providers/app-provider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/input";
+import type {
+  CefrLevelCode,
+  InterfaceLanguage,
+  Profile,
+  ReviewOrder,
+} from "@/types/database";
+
+export function SettingsClient({
+  initialProfile,
+  userEmail,
+}: {
+  initialProfile: Profile;
+  userEmail: string | null;
+}) {
+  const router = useRouter();
+  const {
+    dict,
+    setLanguage,
+    setProfile,
+    isOnline,
+    syncStatus,
+    triggerSync,
+    refreshCache,
+  } = useAppContext();
+
+  const [displayName, setDisplayName] = useState(initialProfile.display_name);
+  const [dailyGoal, setDailyGoal] = useState(initialProfile.daily_new_word_goal);
+  const [interfaceLanguage, setInterfaceLanguage] = useState<InterfaceLanguage>(
+    initialProfile.interface_language,
+  );
+  const [translationLangs, setTranslationLangs] = useState<string[]>(
+    initialProfile.translation_languages,
+  );
+  const [defaultCefr, setDefaultCefr] = useState<CefrLevelCode>(
+    initialProfile.default_cefr_level,
+  );
+  const [reviewOrder, setReviewOrder] = useState<ReviewOrder>(
+    initialProfile.review_order,
+  );
+  const [reminderEnabled, setReminderEnabled] = useState(
+    initialProfile.reminder_enabled,
+  );
+  const [reminderTime, setReminderTime] = useState(initialProfile.reminder_time);
+
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  function toggleTranslationLang(code: "uz" | "ru") {
+    setTranslationLangs((prev) => {
+      if (prev.includes(code)) {
+        const next = prev.filter((item) => item !== code);
+        return next.length > 0 ? next : prev;
+      }
+      return [...prev, code];
+    });
+  }
+
+  async function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setErrorMsg(null);
+    setSaveMessage(null);
+
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          display_name: displayName.trim(),
+          daily_new_word_goal: dailyGoal,
+          interface_language: interfaceLanguage,
+          translation_languages: translationLangs,
+          default_cefr_level: defaultCefr,
+          review_order: reviewOrder,
+          reminder_enabled: reminderEnabled,
+          reminder_time: reminderTime,
+        }),
+      });
+      const payload = (await res.json()) as { profile?: Profile; error?: string };
+      if (!res.ok || !payload.profile) {
+        setErrorMsg(payload.error || "Could not update settings.");
+        return;
+      }
+
+      setProfile(payload.profile);
+      setLanguage(payload.profile.interface_language);
+      setSaveMessage("Settings saved.");
+      router.refresh();
+    } catch {
+      setErrorMsg("Network error while saving settings.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleExport(format: "csv" | "json") {
+    try {
+      const res = await fetch(`/api/vocabulary/export?format=${format}`);
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download =
+        format === "csv"
+          ? `memorya-vocabulary-${new Date().toISOString().slice(0, 10)}.csv`
+          : `memorya-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setErrorMsg("Failed to export vocabulary.");
+    }
+  }
+
+  return (
+    <div className="space-y-5 max-w-3xl mx-auto">
+      <div>
+        <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          {dict.settings.title}
+        </h1>
+        <p className="mt-1 text-sm text-[#556372]">{dict.settings.subtitle}</p>
+      </div>
+
+      {/* Learning & Language Preferences */}
+      <form onSubmit={(e) => void handleSaveSettings(e)}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Learning & Interface Preferences</CardTitle>
+            <CardDescription>
+              Default interface language is Uzbek; switchable anytime.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[#556372]">
+                  {dict.settings.account} (Name)
+                </label>
+                <Input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[#556372]">
+                  {dict.settings.dailyGoal}
+                </label>
+                <Input
+                  type="number"
+                  min={5}
+                  max={250}
+                  value={dailyGoal}
+                  onChange={(e) => setDailyGoal(Number(e.target.value))}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[#556372]">
+                  {dict.settings.interfaceLang}
+                </label>
+                <Select
+                  value={interfaceLanguage}
+                  onChange={(e) =>
+                    setInterfaceLanguage(e.target.value as InterfaceLanguage)
+                  }
+                >
+                  <option value="uz">O&apos;zbekcha (Default)</option>
+                  <option value="en">English</option>
+                  <option value="ru">Русский</option>
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[#556372]">
+                  {dict.settings.defaultCefr}
+                </label>
+                <Select
+                  value={defaultCefr}
+                  onChange={(e) => setDefaultCefr(e.target.value as CefrLevelCode)}
+                >
+                  {(["A1", "A2", "B1", "B2", "C1", "C2"] as CefrLevelCode[]).map(
+                    (lvl) => (
+                      <option key={lvl} value={lvl}>
+                        {lvl}
+                      </option>
+                    ),
+                  )}
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-[#556372]">
+                  {dict.settings.reviewOrder}
+                </label>
+                <Select
+                  value={reviewOrder}
+                  onChange={(e) => setReviewOrder(e.target.value as ReviewOrder)}
+                >
+                  <option value="due_first">Due earliest first</option>
+                  <option value="hard_first">Difficult / weak first</option>
+                  <option value="random">Randomized due queue</option>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-[#556372]">
+                {dict.settings.translationLangs}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {(["uz", "ru"] as const).map((code) => {
+                  const active = translationLangs.includes(code);
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => toggleTranslationLang(code)}
+                      className={`min-h-11 rounded-xl border px-4 text-sm font-medium cursor-pointer ${
+                        active
+                          ? "border-[#1f6e6c] bg-[#e6f2f1] text-[#134a49]"
+                          : "border-[#d3cab9] bg-white text-[#556372]"
+                      }`}
+                    >
+                      {code === "uz" ? dict.common.uzbek : dict.common.russian}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-[#142130] cursor-pointer min-h-11">
+                <input
+                  type="checkbox"
+                  checked={reminderEnabled}
+                  onChange={(e) => setReminderEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-[#1f6e6c]"
+                />
+                <span>{dict.settings.reminders}</span>
+              </label>
+              <div className="space-y-1">
+                <label className="text-xs text-[#556372]">Reminder time</label>
+                <Input
+                  type="time"
+                  value={reminderTime}
+                  disabled={!reminderEnabled}
+                  onChange={(e) => setReminderTime(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {errorMsg && (
+              <p className="text-xs text-[#b4433d] font-medium">{errorMsg}</p>
+            )}
+            {saveMessage && (
+              <div className="flex items-center gap-1.5 text-xs text-[#1e5c39] font-medium">
+                <Check className="h-4 w-4" />
+                <span>{saveMessage}</span>
+              </div>
+            )}
+
+            <Button type="submit" variant="primary" disabled={!isOnline || saving}>
+              <Save className="h-4 w-4" />
+              <span>{saving ? dict.common.loading : dict.common.save}</span>
+            </Button>
+          </CardContent>
+        </Card>
+      </form>
+
+      {/* Offline Synchronization Status */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{dict.settings.offlineSync}</CardTitle>
+          <CardDescription>
+            IndexedDB local persistence for offline study and automatic deduplicated sync.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge variant={isOnline ? "sage" : "ochre"}>
+              {isOnline ? dict.status.online : dict.status.offline}
+            </Badge>
+            <Badge variant="neutral" className="font-mono">
+              Pending: {syncStatus.pendingCount}
+            </Badge>
+            {syncStatus.lastSyncedAt && (
+              <span className="text-[#556372]">
+                Last synced: {new Date(syncStatus.lastSyncedAt).toLocaleString()}
+              </span>
+            )}
+          </div>
+          {syncStatus.lastError && (
+            <p className="text-xs text-[#b4433d]">{syncStatus.lastError}</p>
+          )}
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!isOnline || syncStatus.isSyncing}
+              onClick={() => void triggerSync()}
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${syncStatus.isSyncing ? "animate-spin" : ""}`}
+              />
+              <span>{dict.status.syncNow}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!isOnline}
+              onClick={() => void refreshCache()}
+            >
+              <span>Download latest words offline</span>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Data Export & CSV Import */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data Export & Import</CardTitle>
+          <CardDescription>
+            Export all vocabulary and spaced repetition progress or import CSV datasets.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!isOnline}
+            onClick={() => void handleExport("csv")}
+          >
+            <Download className="h-4 w-4" />
+            <span>{dict.settings.exportCsv}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!isOnline}
+            onClick={() => void handleExport("json")}
+          >
+            <Download className="h-4 w-4" />
+            <span>{dict.settings.exportJson}</span>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link href="/vocabulary?tab=import">
+              <Upload className="h-4 w-4" />
+              <span>{dict.vocabulary.importCsv}</span>
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Account */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{dict.settings.account}</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-[#556372]">
+          Signed in as <span className="font-medium text-[#142130]">{userEmail}</span>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
