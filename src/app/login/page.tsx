@@ -1,17 +1,65 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, KeyRound, Lock, Mail } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
+import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { getDictionary } from "@/lib/i18n/messages";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import type { InterfaceLanguage } from "@/types/database";
+
+const UI_LANG_STORAGE_KEY = "memorya_ui_lang";
+
+function subscribeStorage(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
+function getStoredLangSnapshot(): InterfaceLanguage {
+  if (typeof window === "undefined") return "uz";
+  try {
+    const saved = window.localStorage.getItem(UI_LANG_STORAGE_KEY);
+    if (saved === "en" || saved === "ru" || saved === "uz") return saved;
+  } catch {
+    // Ignore storage read errors
+  }
+  return "uz";
+}
+
+function getServerLangSnapshot(): InterfaceLanguage {
+  return "uz";
+}
 
 export default function LoginPage() {
   const router = useRouter();
   const configured = isSupabaseConfigured();
+
+  const storedLanguage = useSyncExternalStore(
+    subscribeStorage,
+    getStoredLangSnapshot,
+    getServerLangSnapshot,
+  );
+  const [selectedLanguage, setSelectedLanguage] = useState<InterfaceLanguage | null>(
+    null,
+  );
+  const language = selectedLanguage ?? storedLanguage;
+  const dict = getDictionary(language);
+
+  function handleLanguageChange(nextLang: InterfaceLanguage) {
+    setSelectedLanguage(nextLang);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(UI_LANG_STORAGE_KEY, nextLang);
+      } catch {
+        // Ignore storage write errors
+      }
+      document.documentElement.lang = nextLang;
+    }
+  }
 
   const [mode, setMode] = useState<"signin" | "setup">("signin");
   const [email, setEmail] = useState("");
@@ -24,9 +72,7 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!configured) {
-      setErrorMsg(
-        "Supabase environment variables are not configured yet. Update .env.local first.",
-      );
+      setErrorMsg(dict.auth.setupNoticeBody);
       return;
     }
 
@@ -44,6 +90,13 @@ export default function LoginPage() {
         if (error) {
           setErrorMsg(error.message);
           return;
+        }
+        if (selectedLanguage) {
+          await fetch("/api/profile", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ interface_language: selectedLanguage }),
+          }).catch(() => undefined);
         }
         router.push("/dashboard");
         router.refresh();
@@ -63,12 +116,17 @@ export default function LoginPage() {
           return;
         }
         if (data.session) {
+          if (selectedLanguage) {
+            await fetch("/api/profile", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ interface_language: selectedLanguage }),
+            }).catch(() => undefined);
+          }
           router.push("/dashboard");
           router.refresh();
         } else {
-          setInfoMsg(
-            "Owner account created. Check your email confirmation link or confirm the user in Supabase Auth Dashboard.",
-          );
+          setInfoMsg(dict.auth.accountCreatedMsg);
         }
       }
     } catch (error) {
@@ -79,12 +137,21 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#faf8f4] px-4 py-10 flex flex-col items-center justify-center">
+    <div className="min-h-dvh bg-[#faf8f4] px-4 py-8 flex flex-col items-center justify-center relative">
+      <div className="w-full max-w-md flex justify-end mb-4">
+        <InterfaceLanguageSwitch
+          value={language}
+          onChange={handleLanguageChange}
+          label={dict.langSwitch.label}
+          className="w-36"
+        />
+      </div>
+
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
           <MemoryaLogo />
           <p className="text-sm text-[#556372] max-w-sm pt-2">
-            Shaxsiy ingliz tili lug&apos;ati · CEFR A1–C2 · FSRS aqlli takrorlash · Gemini AI
+            {dict.auth.tagline}
           </p>
         </div>
 
@@ -92,13 +159,9 @@ export default function LoginPage() {
           <div className="rounded-2xl border border-[#ebd4b0] bg-[#fbf2e3] p-4 text-xs text-[#8a5415] space-y-1.5">
             <div className="flex items-center gap-2 font-semibold">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>Supabase sozlanishi kutilmoqda (.env.local)</span>
+              <span>{dict.auth.setupNoticeTitle}</span>
             </div>
-            <p className="leading-relaxed">
-              <code>NEXT_PUBLIC_SUPABASE_URL</code> va{" "}
-              <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> qiymatlarini{" "}
-              <code>.env.local</code> fayliga kiriting va migratsiyalarni ishga tushiring.
-            </p>
+            <p className="leading-relaxed">{dict.auth.setupNoticeBody}</p>
           </div>
         )}
 
@@ -118,7 +181,7 @@ export default function LoginPage() {
                     : "text-[#556372]"
                 }`}
               >
-                Kirish / Sign in
+                {dict.auth.signInTab}
               </button>
               <button
                 type="button"
@@ -133,19 +196,19 @@ export default function LoginPage() {
                     : "text-[#556372]"
                 }`}
               >
-                Egasi hisobi / Owner Setup
+                {dict.auth.setupTab}
               </button>
             </div>
             <div>
               <CardTitle>
                 {mode === "signin"
-                  ? "Shaxsiy kabinetga kirish"
-                  : "Shaxsiy egasi hisobini yaratish"}
+                  ? dict.auth.signInTitle
+                  : dict.auth.setupTitle}
               </CardTitle>
               <CardDescription>
                 {mode === "signin"
-                  ? "MEMORYA faqat shaxsiy foydalanish uchun himoyalangan."
-                  : "Ilovani birinchi marta ishga tushirishda asosiy hisob yarating (Supabase Dashboard orqali ochiq ro'yxatdan o'tishni o'chirib qo'yish tavsiya etiladi)."}
+                  ? dict.auth.signInDesc
+                  : dict.auth.setupDesc}
               </CardDescription>
             </div>
           </CardHeader>
@@ -155,13 +218,13 @@ export default function LoginPage() {
               {mode === "setup" && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-[#556372]" htmlFor="displayName">
-                    Ismingiz / Display name
+                    {dict.auth.displayNameLabel}
                   </label>
                   <Input
                     id="displayName"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Masalan: Naim"
+                    placeholder={dict.auth.displayNamePlaceholder}
                     autoComplete="name"
                   />
                 </div>
@@ -169,7 +232,7 @@ export default function LoginPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#556372]" htmlFor="email">
-                  Email
+                  {dict.auth.emailLabel}
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
@@ -188,7 +251,7 @@ export default function LoginPage() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#556372]" htmlFor="password">
-                  Parol / Password
+                  {dict.auth.passwordLabel}
                 </label>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
@@ -227,10 +290,10 @@ export default function LoginPage() {
                 <Lock className="h-4 w-4" />
                 <span>
                   {loading
-                    ? "Kutilmoqda..."
+                    ? dict.auth.waitingBtn
                     : mode === "signin"
-                      ? "Kirish"
-                      : "Hisob yaratish"}
+                      ? dict.auth.signInBtn
+                      : dict.auth.createAccountBtn}
                 </span>
                 <ArrowRight className="h-4 w-4" />
               </Button>

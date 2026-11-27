@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
+import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
 import { useAppContext } from "@/components/providers/app-provider";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,8 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { dict, isOnline, syncStatus, triggerSync } = useAppContext();
+  const { dict, language, setLanguage, isOnline, syncStatus, triggerSync } =
+    useAppContext();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const navItems = [
@@ -94,6 +96,18 @@ export function AppShell({
         </div>
 
         <div className="space-y-3 border-t border-[#e5dfd3] pt-4">
+          {/* Interface-only language switcher */}
+          <div className="space-y-1.5">
+            <p className="px-1 text-[11px] font-medium uppercase tracking-wider text-[#7c8794]">
+              {dict.langSwitch.label}
+            </p>
+            <InterfaceLanguageSwitch
+              value={language}
+              onChange={setLanguage}
+              label={dict.langSwitch.label}
+            />
+          </div>
+
           {/* Connection & Sync Pill */}
           <div className="rounded-xl border border-[#e5dfd3] bg-white p-3 text-xs space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -157,7 +171,14 @@ export function AppShell({
           <MemoryaLogo />
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <InterfaceLanguageSwitch
+            value={language}
+            onChange={setLanguage}
+            variant="cycle"
+            label={dict.langSwitch.label}
+          />
+
           <button
             type="button"
             onClick={() => {
@@ -249,7 +270,7 @@ export function AppShell({
             )}
           >
             {moreOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            <span>More</span>
+            <span>{dict.nav.more}</span>
           </button>
         </div>
       </nav>
@@ -286,18 +307,31 @@ export function AppShell({
                 );
               })}
             </div>
-            <div className="mt-2.5 flex items-center justify-between border-t border-[#e5dfd3] pt-2.5 px-1">
-              <span className="truncate text-xs text-[#556372]">
-                {userEmail ?? "Owner"}
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#b4433d] hover:bg-[#fae9e8] cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-                {dict.common.signOut}
-              </button>
+            <div className="mt-2.5 border-t border-[#e5dfd3] pt-2.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="text-xs font-medium text-[#556372]">
+                  {dict.langSwitch.label}
+                </span>
+                <InterfaceLanguageSwitch
+                  value={language}
+                  onChange={setLanguage}
+                  label={dict.langSwitch.label}
+                  className="w-36"
+                />
+              </div>
+              <div className="flex items-center justify-between px-1">
+                <span className="truncate text-xs text-[#556372]">
+                  {userEmail ?? "Owner"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#b4433d] hover:bg-[#fae9e8] cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" />
+                  {dict.common.signOut}
+                </button>
+              </div>
             </div>
           </div>
         </div>

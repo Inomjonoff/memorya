@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeStreakDays } from "@/lib/data/vocabulary-service";
+import { getDictionary } from "@/lib/i18n/messages";
 import {
   analyzeWordRequestSchema,
   geminiWordAnalysisSchema,
@@ -99,5 +100,18 @@ describe("Validation Schemas & Streak Calculation", () => {
 
     // Empty history -> 0
     expect(computeStreakDays([], today)).toBe(0);
+  });
+
+  it("provides complete interface-only dictionaries for uz, en, and ru", () => {
+    const uz = getDictionary("uz");
+    const en = getDictionary("en");
+    const ru = getDictionary("ru");
+
+    expect(uz.nav.dashboard).toBeTruthy();
+    expect(en.nav.dashboard).toBe("Dashboard");
+    expect(ru.nav.dashboard).toBe("Главная");
+    expect(uz.nav.more).toBeTruthy();
+    expect(en.langSwitch.label).toBe("Interface language");
+    expect(ru.auth.signInBtn).toBeTruthy();
   });
 });

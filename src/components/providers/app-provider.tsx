@@ -9,6 +9,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { getDictionary, type Dictionary } from "@/lib/i18n/messages";
+import { cacheProfileOffline } from "@/lib/offline/db";
 import {
   getSyncStatusSnapshot,
   refreshOfflineSnapshot,
@@ -17,6 +18,8 @@ import {
   type SyncStatusSnapshot,
 } from "@/lib/offline/sync";
 import type { InterfaceLanguage, Profile } from "@/types/database";
+
+const UI_LANG_STORAGE_KEY = "memorya_ui_lang";
 
 interface AppContextValue {
   profile: Profile | null;
@@ -120,10 +123,38 @@ export function AppProvider({
     };
   }, [refreshSyncBadge, triggerSync]);
 
-  const setLanguage = useCallback((lang: InterfaceLanguage) => {
-    setLanguageState(lang);
-    setProfile((prev) => (prev ? { ...prev, interface_language: lang } : prev));
-  }, []);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const setLanguage = useCallback(
+    (lang: InterfaceLanguage) => {
+      setLanguageState(lang);
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(UI_LANG_STORAGE_KEY, lang);
+        } catch {
+          // Ignore storage errors in restricted browsing modes
+        }
+      }
+
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, interface_language: lang };
+        void cacheProfileOffline(updated);
+        return updated;
+      });
+
+      if (profile && (typeof navigator === "undefined" || navigator.onLine)) {
+        void fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ interface_language: lang }),
+        }).catch(() => undefined);
+      }
+    },
+    [profile],
+  );
 
   const dict = getDictionary(language);
 

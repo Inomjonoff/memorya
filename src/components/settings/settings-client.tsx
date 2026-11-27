@@ -38,6 +38,7 @@ export function SettingsClient({
   const router = useRouter();
   const {
     dict,
+    language,
     setLanguage,
     setProfile,
     isOnline,
@@ -48,9 +49,6 @@ export function SettingsClient({
 
   const [displayName, setDisplayName] = useState(initialProfile.display_name);
   const [dailyGoal, setDailyGoal] = useState(initialProfile.daily_new_word_goal);
-  const [interfaceLanguage, setInterfaceLanguage] = useState<InterfaceLanguage>(
-    initialProfile.interface_language,
-  );
   const [translationLangs, setTranslationLangs] = useState<string[]>(
     initialProfile.translation_languages,
   );
@@ -92,7 +90,7 @@ export function SettingsClient({
         body: JSON.stringify({
           display_name: displayName.trim(),
           daily_new_word_goal: dailyGoal,
-          interface_language: interfaceLanguage,
+          interface_language: language,
           translation_languages: translationLangs,
           default_cefr_level: defaultCefr,
           review_order: reviewOrder,
@@ -186,9 +184,9 @@ export function SettingsClient({
                   {dict.settings.interfaceLang}
                 </label>
                 <Select
-                  value={interfaceLanguage}
+                  value={language}
                   onChange={(e) =>
-                    setInterfaceLanguage(e.target.value as InterfaceLanguage)
+                    setLanguage(e.target.value as InterfaceLanguage)
                   }
                 >
                   <option value="uz">O&apos;zbekcha (Default)</option>
