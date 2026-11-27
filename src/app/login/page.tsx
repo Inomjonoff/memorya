@@ -22,8 +22,9 @@ function LoginFormContent() {
     usePublicInterfaceLanguage();
   const dict = getDictionary(language);
 
-  const [mode, setMode] = useState<"signin" | "setup">(() =>
-    searchParams.get("mode") === "setup" ? "setup" : "signin",
+  const initialMode = searchParams.get("mode");
+  const [mode, setMode] = useState<"signin" | "signup">(() =>
+    initialMode === "signup" || initialMode === "setup" ? "signup" : "signin",
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -157,12 +158,12 @@ function LoginFormContent() {
               <button
                 type="button"
                 onClick={() => {
-                  setMode("setup");
+                  setMode("signup");
                   setErrorMsg(null);
                   setInfoMsg(null);
                 }}
                 className={`min-h-11 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                  mode === "setup"
+                  mode === "signup"
                     ? "bg-white text-[#142130] shadow-xs"
                     : "text-[#556372]"
                 }`}
@@ -186,7 +187,7 @@ function LoginFormContent() {
 
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "setup" && (
+              {mode === "signup" && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-[#556372]" htmlFor="displayName">
                     {dict.auth.displayNameLabel}
@@ -213,7 +214,7 @@ function LoginFormContent() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="owner@example.com"
+                    placeholder="you@example.com"
                     autoComplete="email"
                     className="pl-10"
                   />
