@@ -252,3 +252,44 @@ export type TtsAccent = z.infer<typeof ttsAccentSchema>;
 export type TtsRate = z.infer<typeof ttsRateSchema>;
 export type TtsEngine = z.infer<typeof ttsEngineSchema>;
 export type TtsRequest = z.infer<typeof ttsRequestSchema>;
+
+export const aiBatchEntrySchema = z.object({
+  word: z.string().trim().min(1).max(120),
+  lemma: z.string().trim().min(1).max(120),
+  ipa: z.string().trim().max(120).default(""),
+  partOfSpeech: z.string().trim().min(1).max(60),
+  cefrLevel: cefrLevelSchema,
+  englishDefinition: z.string().trim().min(2).max(600),
+  uzbekTranslation: z.string().trim().min(1).max(300),
+  russianTranslation: z.string().trim().min(1).max(300),
+  exampleSentence: z.string().trim().max(400).default(""),
+  exampleUzbek: z.string().trim().max(400).default(""),
+  exampleRussian: z.string().trim().max(400).default(""),
+});
+
+export type AiBatchEntry = z.infer<typeof aiBatchEntrySchema>;
+
+export const geminiBatchWordsSchema = z.object({
+  entries: z.array(aiBatchEntrySchema).min(1).max(50),
+});
+
+export const aiBatchModeSchema = z.enum(["prompt", "movie_words"]);
+
+export const aiBatchRequestSchema = z.object({
+  mode: aiBatchModeSchema,
+  input: z
+    .string()
+    .trim()
+    .min(2, "Enter a prompt or at least one English word.")
+    .max(4000, "Input must be 4000 characters or fewer."),
+  requestedCount: z.number().int().min(1).max(50).optional(),
+  autoSave: z.boolean().default(true),
+  unitTitle: z.string().trim().max(160).nullable().optional(),
+  excludeWords: z.array(z.string().trim().max(120)).max(500).default([]),
+});
+
+export const vocabularyBatchSaveSchema = z.object({
+  entries: z.array(aiBatchEntrySchema).min(1).max(120),
+  sourceType: wordSourceSchema.default("gemini"),
+  unitTitle: z.string().trim().max(160).nullable().optional(),
+});

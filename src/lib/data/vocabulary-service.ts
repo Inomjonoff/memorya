@@ -1019,3 +1019,189 @@ export class DuplicateWordError extends Error {
     this.existingWordId = existingWordId;
   }
 }
+
+export async function createWordsBatchForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  entries: Array<{
+    word: string;
+    lemma: string;
+    ipa?: string | null;
+    partOfSpeech: string;
+    cefrLevel: CefrLevelCode;
+    englishDefinition: string;
+    uzbekTranslation: string;
+    russianTranslation: string;
+    exampleSentence?: string;
+    exampleUzbek?: string;
+    exampleRussian?: string;
+  }>,
+  options?: {
+    sourceType?: WordSourceType;
+    unitTitle?: string | null;
+    modelUsed?: string;
+  },
+): Promise<{
+  savedWords: WordBundle[];
+  skippedDuplicates: Array<{ word: string; existingWordId?: string }>;
+}> {
+  const sourceType = options?.sourceType ?? "gemini";
+  const unitId = options?.unitTitle?.trim()
+    ? await resolveOrCreateUnit(supabase, userId, {
+        source_type: sourceType,
+        unit_title: options.unitTitle.trim(),
+      })
+    : null;
+
+  const { data: existingRows, error: existingErr } = await supabase
+    .from("words")
+    .select("id, normalized_word, part_of_speech")
+    .eq("user_id", userId);
+
+  if (existingErr) {
+    throw new Error(`Failed to check existing vocabulary: ${existingErr.message}`);
+  }
+
+  const existingByKey = new Map<string, string>();
+  const existingByNormalized = new Map<string, string>();
+  for (const row of existingRows ?? []) {
+    const norm = String(row.normalized_word);
+    const pos = String(row.part_of_speech).toLowerCase();
+    const id = String(row.id);
+    existingByKey.set(`${norm}::${pos}`, id);
+    if (!existingByNormalized.has(norm)) {
+      existingByNormalized.set(norm, id);
+    }
+  }
+
+  const skippedDuplicates: Array<{ word: string; existingWordId?: string }> = [];
+  const prepared: Array<{
+    wordRow: Record<string, unknown>;
+    example?: {
+      english_sentence: string;
+      uzbek_translation: string;
+      russian_translation: string;
+    };
+  }> = [];
+
+  for (const entry of entries) {
+    const cleanWord = entry.word.trim();
+    const norm = normalizeWord(cleanWord);
+    const pos = entry.partOfSpeech.trim().toLowerCase() || "noun";
+    if (!norm) continue;
+
+    const dupId =
+      existingByKey.get(`${norm}::${pos}`) ?? existingByNormalized.get(norm);
+    if (dupId) {
+      skippedDuplicates.push({ word: cleanWord, existingWordId: dupId });
+      continue;
+    }
+
+    existingByKey.set(`${norm}::${pos}`, "pending");
+    existingByNormalized.set(norm, "pending");
+
+    prepared.push({
+      wordRow: {
+        user_id: userId,
+        is_public: false,
+        word: cleanWord,
+        normalized_word: norm,
+        lemma: normalizeWord(entry.lemma || cleanWord),
+        ipa: entry.ipa?.trim() || null,
+        part_of_speech: pos,
+        cefr_level: entry.cefrLevel,
+        source_type: sourceType,
+        unit_id: unitId,
+        english_definition: entry.englishDefinition.trim(),
+        uzbek_translation: entry.uzbekTranslation.trim(),
+        russian_translation: entry.russianTranslation.trim(),
+        ai_metadata: options?.modelUsed
+          ? {
+              model: options.modelUsed,
+              analyzedAt: new Date().toISOString(),
+            }
+          : null,
+      },
+      example: entry.exampleSentence?.trim()
+        ? {
+            english_sentence: entry.exampleSentence.trim(),
+            uzbek_translation: entry.exampleUzbek?.trim() ?? "",
+            russian_translation: entry.exampleRussian?.trim() ?? "",
+          }
+        : undefined,
+    });
+  }
+
+  if (prepared.length === 0) {
+    return { savedWords: [], skippedDuplicates };
+  }
+
+  const { data: insertedWords, error: insertErr } = await supabase
+    .from("words")
+    .insert(prepared.map((p) => p.wordRow))
+    .select("*");
+
+  if (insertErr || !insertedWords) {
+    throw new Error(`Failed to batch save words: ${insertErr?.message ?? "unknown"}`);
+  }
+
+  const typedWords = insertedWords as WordRecord[];
+  const exampleRows: Array<Record<string, unknown>> = [];
+  const progressRows: Array<Record<string, unknown>> = [];
+
+  typedWords.forEach((created, index) => {
+    progressRows.push({
+      user_id: userId,
+      word_id: created.id,
+      status: "new",
+    });
+
+    const ex = prepared[index]?.example;
+    if (ex) {
+      exampleRows.push({
+        word_id: created.id,
+        user_id: userId,
+        english_sentence: ex.english_sentence,
+        uzbek_translation: ex.uzbek_translation,
+        russian_translation: ex.russian_translation,
+        sort_order: 0,
+      });
+    }
+  });
+
+  const [examplesRes, progressRes] = await Promise.all([
+    exampleRows.length > 0
+      ? supabase.from("word_examples").insert(exampleRows).select("*")
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from("user_word_progress").insert(progressRows).select("*"),
+  ]);
+
+  if (examplesRes.error) {
+    throw new Error(`Failed to save batch examples: ${examplesRes.error.message}`);
+  }
+  if (progressRes.error) {
+    throw new Error(`Failed to initialize batch progress: ${progressRes.error.message}`);
+  }
+
+  const exampleMap = new Map<string, WordExample[]>();
+  for (const row of (examplesRes.data ?? []) as WordExample[]) {
+    const list = exampleMap.get(row.word_id) ?? [];
+    list.push(row);
+    exampleMap.set(row.word_id, list);
+  }
+
+  const progressMap = new Map<string, UserWordProgress>();
+  for (const row of (progressRes.data ?? []) as UserWordProgress[]) {
+    progressMap.set(row.word_id, row);
+  }
+
+  const savedWords: WordBundle[] = typedWords.map((word) => ({
+    ...word,
+    examples: exampleMap.get(word.id) ?? [],
+    relations: [],
+    progress: progressMap.get(word.id) ?? null,
+    unit: null,
+  }));
+
+  return { savedWords, skippedDuplicates };
+}

@@ -25,7 +25,7 @@ export class TtsUnavailableError extends Error {
   }
 }
 
-const DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts";
+const DEFAULT_GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
 const GEMINI_TIMEOUT_MS = 12_000;
 const EDGE_TIMEOUT_MS = 10_000;
 const DICTIONARY_TIMEOUT_MS = 5_000;
@@ -51,8 +51,12 @@ function hasGeminiApiKey(): boolean {
   return Boolean(key && key !== "your-gemini-api-key");
 }
 
-function getGeminiTtsModel(): string {
-  return process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_GEMINI_TTS_MODEL;
+function getGeminiTtsModels(): string[] {
+  const configured = process.env.GEMINI_TTS_MODEL?.trim();
+  const candidates = [configured, DEFAULT_GEMINI_TTS_MODEL].filter(
+    (m): m is string => Boolean(m),
+  );
+  return Array.from(new Set(candidates));
 }
 
 export function normalizeTtsText(text: string): string {
@@ -209,8 +213,11 @@ export async function synthesizeWithGeminiTts(params: {
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
-  const model = getGeminiTtsModel();
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { apiVersion: "v1beta" },
+  });
+  const models = getGeminiTtsModels();
   const cleanText = normalizeTtsText(params.text);
   const dialectLabel = params.accent === "gb" ? "British English" : "American English";
   const paceDirective =
@@ -220,55 +227,66 @@ export async function synthesizeWithGeminiTts(params: {
 
   const prompt = `Read this ${dialectLabel} word or sentence ${paceDirective}, outputting spoken pronunciation only:\n${cleanText}`;
 
-  const response = await withTimeout(
-    ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        responseModalities: [Modality.AUDIO],
-        speechConfig: {
-          languageCode: params.accent === "gb" ? "en-GB" : "en-US",
-          voiceConfig: {
-            prebuiltVoiceConfig: {
-              voiceName: GEMINI_VOICES[params.accent],
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            responseModalities: [Modality.AUDIO],
+            speechConfig: {
+              languageCode: params.accent === "gb" ? "en-GB" : "en-US",
+              voiceConfig: {
+                prebuiltVoiceConfig: {
+                  voiceName: GEMINI_VOICES[params.accent],
+                },
+              },
             },
           },
-        },
-      },
-    }),
-    GEMINI_TIMEOUT_MS,
-    "Gemini TTS",
-  );
+        }),
+        GEMINI_TIMEOUT_MS,
+        `Gemini TTS (${model})`,
+      );
 
-  const parts = response.candidates?.[0]?.content?.parts ?? [];
-  const audioPart = parts.find(
-    (part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith("audio/"),
-  );
+      const parts = response.candidates?.[0]?.content?.parts ?? [];
+      const audioPart = parts.find(
+        (part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith("audio/"),
+      );
 
-  if (!audioPart?.inlineData?.data) {
-    throw new Error("Gemini TTS response contained no audio payload.");
+      if (!audioPart?.inlineData?.data) {
+        throw new Error("Gemini TTS response contained no audio payload.");
+      }
+
+      const rawBytes = Buffer.from(audioPart.inlineData.data, "base64");
+      if (rawBytes.byteLength === 0) {
+        throw new Error("Gemini TTS returned an empty audio buffer.");
+      }
+
+      const mimeType = (audioPart.inlineData.mimeType ?? "").toLowerCase();
+      if (mimeType.includes("mpeg") || mimeType.includes("mp3")) {
+        return {
+          buffer: rawBytes,
+          contentType: "audio/mpeg",
+          provider: "gemini",
+        };
+      }
+
+      const wavBuffer = wrapPcmAsWav(rawBytes, parseSampleRateFromMimeType(mimeType));
+      return {
+        buffer: wavBuffer,
+        contentType: "audio/wav",
+        provider: "gemini",
+      };
+    } catch (error) {
+      lastError = error;
+    }
   }
 
-  const rawBytes = Buffer.from(audioPart.inlineData.data, "base64");
-  if (rawBytes.byteLength === 0) {
-    throw new Error("Gemini TTS returned an empty audio buffer.");
-  }
-
-  const mimeType = (audioPart.inlineData.mimeType ?? "").toLowerCase();
-  if (mimeType.includes("mpeg") || mimeType.includes("mp3")) {
-    return {
-      buffer: rawBytes,
-      contentType: "audio/mpeg",
-      provider: "gemini",
-    };
-  }
-
-  const wavBuffer = wrapPcmAsWav(rawBytes, parseSampleRateFromMimeType(mimeType));
-  return {
-    buffer: wavBuffer,
-    contentType: "audio/wav",
-    provider: "gemini",
-  };
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Gemini TTS models failed.");
 }
 
 export async function synthesizeWithEdgeTts(params: {

@@ -45,8 +45,8 @@ Fill in `.env.local`:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Your Supabase anon/publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server-only** | Supabase service role key (never prefix with `NEXT_PUBLIC_`) |
 | `GEMINI_API_KEY` | **Server-only** | Google AI Studio API key |
-| `GEMINI_MODEL` | **Server-only** | Gemini model ID (default: `gemini-3.8-flash`) |
-| `GEMINI_TTS_MODEL` | **Server-only** | Optional Gemini native TTS model (default: `gemini-3.8-flash-lite-tts`) |
+| `GEMINI_MODEL` | **Server-only** | Gemini model ID (default: `gemini-3.5-flash-lite`) |
+| `GEMINI_TTS_MODEL` | **Server-only** | Optional Gemini native TTS model (default: `gemini-2.5-flash-preview-tts`) |
 | `NEXT_PUBLIC_SITE_URL` | Public | `http://localhost:3000` locally or your production Vercel URL |
 
 Run locally:

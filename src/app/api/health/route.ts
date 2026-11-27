@@ -13,8 +13,8 @@ export async function GET() {
     app: "MEMORYA",
     supabaseConfigured,
     geminiConfigured,
-    geminiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-    geminiTtsModel: process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-lite-tts",
+    geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    geminiTtsModel: process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts",
     ttsProviders: geminiConfigured
       ? ["gemini", "edge-neural", "dictionary", "browser-fallback"]
       : ["edge-neural", "dictionary", "browser-fallback"],

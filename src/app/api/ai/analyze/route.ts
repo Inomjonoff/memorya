@@ -9,6 +9,8 @@ import { checkRateLimit, jsonError, requireApiUser } from "@/lib/api/route-helpe
 import { findDuplicateWord } from "@/lib/data/vocabulary-service";
 import { analyzeWordRequestSchema } from "@/lib/validation/schemas";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const auth = await requireApiUser();
   if (!auth.ok) return auth.response;

@@ -212,6 +212,17 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
             setWords((prev) => [saved, ...prev]);
             void upsertCachedWord(saved);
           }}
+          onWordsSaved={(savedList) => {
+            if (savedList.length === 0) return;
+            setWords((prev) => {
+              const seenIds = new Set(prev.map((w) => w.id));
+              const fresh = savedList.filter((w) => !seenIds.has(w.id));
+              return [...fresh, ...prev];
+            });
+            for (const item of savedList) {
+              void upsertCachedWord(item);
+            }
+          }}
         />
       )}
 
