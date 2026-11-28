@@ -80,6 +80,9 @@ npm run build
 5. Under **Authentication → URL Configuration**, add your local and production callback URLs:
    - `http://localhost:3000/auth/callback`
    - `https://<your-vercel-domain>/auth/callback`
+6. **Optional — Enable Google & Apple Sign-In**:
+   - In Supabase Dashboard → **Authentication → Providers**, enable **Google** (Google Cloud OAuth Web Client ID/Secret) and/or **Apple** (Apple Developer Services ID & Secret Key).
+   - Register `https://<your-project-ref>.supabase.co/auth/v1/callback` as the Authorized Redirect URI in both Google Cloud Console and Apple Developer Portal.
 
 ---
 

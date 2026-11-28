@@ -1,10 +1,12 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { computeWeaknessScore, isWordDue, scheduleWordReview } from "@/lib/srs/fsrs";
+import { resolveAuthDisplayName } from "@/lib/supabase/auth-helpers";
 import { normalizeWord, toIsoDateKey } from "@/lib/utils";
 import type {
   CefrLevelCode,
   DailyStat,
   DashboardSummary,
+  InterfaceLanguage,
   LearningStatus,
   Profile,
   QuizResult,
@@ -30,6 +32,7 @@ const CEFR_ORDER: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export async function ensureUserProfile(
   supabase: SupabaseClient,
   user: User,
+  preferredLanguage?: InterfaceLanguage,
 ): Promise<Profile> {
   const { data: existing, error } = await supabase
     .from("profiles")
@@ -45,11 +48,10 @@ export async function ensureUserProfile(
     return existing as Profile;
   }
 
-  const fallbackName =
-    (typeof user.user_metadata?.display_name === "string" &&
-      user.user_metadata.display_name) ||
-    user.email?.split("@")[0] ||
-    "Learner";
+  const fallbackName = resolveAuthDisplayName({
+    email: user.email,
+    userMetadata: user.user_metadata as Record<string, unknown> | undefined,
+  });
 
   const { data: created, error: insertErr } = await supabase
     .from("profiles")
@@ -57,7 +59,7 @@ export async function ensureUserProfile(
       id: user.id,
       display_name: fallbackName,
       daily_new_word_goal: 50,
-      interface_language: "uz",
+      interface_language: preferredLanguage ?? "uz",
       translation_languages: ["uz", "ru"],
       default_cefr_level: "B1",
     })

@@ -3,7 +3,15 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRight, KeyRound, Lock, Mail } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  KeyRound,
+  Loader2,
+  Lock,
+  Mail,
+} from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
 import { Button } from "@/components/ui/button";
@@ -11,7 +19,46 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { usePublicInterfaceLanguage } from "@/lib/i18n/client-lang";
 import { getDictionary } from "@/lib/i18n/messages";
+import {
+  isUnsupportedOAuthProviderError,
+  sanitizeAuthNextPath,
+} from "@/lib/supabase/auth-helpers";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A11.99 11.99 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.19 7.19 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.61H1.28A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
+      />
+    </svg>
+  );
+}
+
+function AppleIcon() {
+  return (
+    <svg
+      className="h-4 w-4 shrink-0 fill-current"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z" />
+    </svg>
+  );
+}
 
 function LoginFormContent() {
   const router = useRouter();
@@ -23,6 +70,9 @@ function LoginFormContent() {
   const dict = getDictionary(language);
 
   const initialMode = searchParams.get("mode");
+  const safeNext = sanitizeAuthNextPath(searchParams.get("next"));
+  const callbackError = searchParams.get("error");
+
   const [mode, setMode] = useState<"signin" | "signup">(() =>
     initialMode === "signup" || initialMode === "setup" ? "signup" : "signin",
   );
@@ -30,8 +80,78 @@ function LoginFormContent() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [oauthProvider, setOauthProvider] = useState<"google" | "apple" | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  async function handleOAuth(provider: "google" | "apple") {
+    if (!configured) {
+      setErrorMsg(dict.auth.setupNoticeBody);
+      return;
+    }
+
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setOauthProvider(provider);
+
+    try {
+      const supabase = createClient();
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", safeNext);
+      callbackUrl.searchParams.set("lang", selectedLanguage || language);
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: callbackUrl.toString(),
+          skipBrowserRedirect: true,
+        },
+      });
+
+      if (error) {
+        setErrorMsg(
+          isUnsupportedOAuthProviderError(error.message)
+            ? `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`
+            : error.message,
+        );
+        setOauthProvider(null);
+        return;
+      }
+
+      if (data?.url) {
+        // Verify provider URL before following redirect cleanly
+        const authCheck = await fetch(data.url, { redirect: "manual" }).catch(
+          () => null,
+        );
+        if (authCheck && authCheck.status >= 400) {
+          const errPayload = (await authCheck.json().catch(() => null)) as {
+            msg?: string;
+            error_description?: string;
+          } | null;
+          const rawMsg =
+            errPayload?.msg ||
+            errPayload?.error_description ||
+            dict.auth.oauthProviderNotEnabled;
+          setErrorMsg(
+            isUnsupportedOAuthProviderError(rawMsg)
+              ? `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`
+              : rawMsg,
+          );
+          setOauthProvider(null);
+          return;
+        }
+
+        window.location.href = data.url;
+      } else {
+        setOauthProvider(null);
+      }
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : "OAuth authentication failed.",
+      );
+      setOauthProvider(null);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -62,7 +182,7 @@ function LoginFormContent() {
             body: JSON.stringify({ interface_language: selectedLanguage }),
           }).catch(() => undefined);
         }
-        router.push("/dashboard");
+        router.push(safeNext);
         router.refresh();
       } else {
         const { data, error } = await supabase.auth.signUp({
@@ -72,7 +192,7 @@ function LoginFormContent() {
             data: {
               display_name: displayName.trim() || email.split("@")[0],
             },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}&lang=${selectedLanguage || language}`,
           },
         });
         if (error) {
@@ -87,7 +207,7 @@ function LoginFormContent() {
               body: JSON.stringify({ interface_language: selectedLanguage }),
             }).catch(() => undefined);
           }
-          router.push("/dashboard");
+          router.push(safeNext);
           router.refresh();
         } else {
           setInfoMsg(dict.auth.accountCreatedMsg);
@@ -99,6 +219,16 @@ function LoginFormContent() {
       setLoading(false);
     }
   }
+
+  const displayedError =
+    errorMsg ??
+    (callbackError === "auth_callback_failed"
+      ? "Authentication verification failed. Please try again."
+      : callbackError);
+
+  const supabaseCallbackUri = process.env.NEXT_PUBLIC_SUPABASE_URL
+    ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/callback`
+    : "";
 
   return (
     <div className="min-h-dvh bg-[#faf8f4] px-4 py-8 flex flex-col items-center justify-center relative">
@@ -185,7 +315,46 @@ function LoginFormContent() {
             </div>
           </CardHeader>
 
-          <CardContent>
+          <CardContent className="space-y-4">
+            {/* OAuth Providers: Google & Apple */}
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={loading || oauthProvider !== null}
+                onClick={() => void handleOAuth("google")}
+                className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-[#d3cab9] bg-white px-4 text-sm font-medium text-[#142130] transition-colors hover:bg-[#f7f4ed] disabled:opacity-50 cursor-pointer"
+              >
+                {oauthProvider === "google" ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#1f6e6c]" />
+                ) : (
+                  <GoogleIcon />
+                )}
+                <span>{dict.auth.continueWithGoogle}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={loading || oauthProvider !== null}
+                onClick={() => void handleOAuth("apple")}
+                className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-[#142130] bg-[#142130] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1e2f44] disabled:opacity-50 cursor-pointer"
+              >
+                {oauthProvider === "apple" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <AppleIcon />
+                )}
+                <span>{dict.auth.continueWithApple}</span>
+              </button>
+            </div>
+
+            <div className="relative flex items-center py-1">
+              <div className="grow border-t border-[#e5dfd3]" />
+              <span className="shrink-0 px-3 text-xs text-[#7c8794]">
+                {dict.auth.orWithEmail}
+              </span>
+              <div className="grow border-t border-[#e5dfd3]" />
+            </div>
+
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "signup" && (
                 <div className="space-y-1.5">
@@ -241,9 +410,15 @@ function LoginFormContent() {
                 </div>
               </div>
 
-              {errorMsg && (
-                <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] px-3.5 py-2.5 text-xs text-[#8f2e29]">
-                  {errorMsg}
+              {displayedError && (
+                <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] px-3.5 py-2.5 text-xs text-[#8f2e29] space-y-1">
+                  <p>{displayedError}</p>
+                  {displayedError.includes(dict.auth.oauthProviderNotEnabled) &&
+                    supabaseCallbackUri && (
+                      <p className="font-mono text-[10px] break-all opacity-90">
+                        {dict.auth.oauthRedirectHint} {supabaseCallbackUri}
+                      </p>
+                    )}
                 </div>
               )}
 
@@ -255,7 +430,7 @@ function LoginFormContent() {
 
               <Button
                 type="submit"
-                disabled={loading}
+                disabled={loading || oauthProvider !== null}
                 className="w-full"
                 size="lg"
               >
