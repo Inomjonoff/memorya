@@ -81,6 +81,7 @@ function LoginFormContent() {
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
   const [oauthProvider, setOauthProvider] = useState<"google" | "apple" | null>(null);
+  const [appleNotice, setAppleNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -100,11 +101,13 @@ function LoginFormContent() {
 
     setErrorMsg(null);
     setInfoMsg(null);
+    setAppleNotice(null);
     setOauthProvider(provider);
 
     try {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      let appleEnabled = false;
       if (supabaseUrl && anonKey) {
         const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
           headers: { apikey: anonKey },
@@ -113,14 +116,25 @@ function LoginFormContent() {
           const settings = (await settingsRes.json().catch(() => null)) as {
             external?: Record<string, boolean>;
           } | null;
+          appleEnabled = Boolean(settings?.external?.apple);
           if (settings?.external && settings.external[provider] === false) {
-            setErrorMsg(
-              `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`,
-            );
+            if (provider === "apple") {
+              setAppleNotice(dict.auth.appleComingSoon);
+            } else {
+              setErrorMsg(
+                `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`,
+              );
+            }
             setOauthProvider(null);
             return;
           }
         }
+      }
+
+      if (provider === "apple" && !appleEnabled) {
+        setAppleNotice(dict.auth.appleComingSoon);
+        setOauthProvider(null);
+        return;
       }
 
       const supabase = createClient();
@@ -137,11 +151,15 @@ function LoginFormContent() {
       });
 
       if (error) {
-        setErrorMsg(
-          isUnsupportedOAuthProviderError(error.message)
-            ? `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`
-            : error.message,
-        );
+        if (provider === "apple" && isUnsupportedOAuthProviderError(error.message)) {
+          setAppleNotice(dict.auth.appleComingSoon);
+        } else {
+          setErrorMsg(
+            isUnsupportedOAuthProviderError(error.message)
+              ? `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`
+              : error.message,
+          );
+        }
         setOauthProvider(null);
       }
     } catch (error) {
@@ -345,6 +363,12 @@ function LoginFormContent() {
                 )}
                 <span>{dict.auth.continueWithApple}</span>
               </button>
+
+              {appleNotice && (
+                <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] px-3.5 py-2.5 text-xs text-[#134a49]">
+                  {appleNotice}
+                </div>
+              )}
             </div>
 
             <div className="relative flex items-center py-1">
