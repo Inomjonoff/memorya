@@ -103,17 +103,36 @@ function LoginFormContent() {
     setOauthProvider(provider);
 
     try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (supabaseUrl && anonKey) {
+        const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+          headers: { apikey: anonKey },
+        }).catch(() => null);
+        if (settingsRes?.ok) {
+          const settings = (await settingsRes.json().catch(() => null)) as {
+            external?: Record<string, boolean>;
+          } | null;
+          if (settings?.external && settings.external[provider] === false) {
+            setErrorMsg(
+              `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`,
+            );
+            setOauthProvider(null);
+            return;
+          }
+        }
+      }
+
       const supabase = createClient();
       persistOAuthStateCookies();
 
-      // Keep redirectTo free of query parameters so exact Supabase Redirect URL allowlist entries match without falling back to Site URL.
+      // Keep redirectTo free of query parameters so exact Supabase Redirect URL allowlist entries match cleanly.
       const callbackUrl = new URL("/auth/callback", window.location.origin).toString();
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
           redirectTo: callbackUrl,
-          skipBrowserRedirect: true,
         },
       });
 
@@ -123,35 +142,6 @@ function LoginFormContent() {
             ? `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`
             : error.message,
         );
-        setOauthProvider(null);
-        return;
-      }
-
-      if (data?.url) {
-        // Verify provider URL before following redirect cleanly
-        const authCheck = await fetch(data.url, { redirect: "manual" }).catch(
-          () => null,
-        );
-        if (authCheck && authCheck.status >= 400) {
-          const errPayload = (await authCheck.json().catch(() => null)) as {
-            msg?: string;
-            error_description?: string;
-          } | null;
-          const rawMsg =
-            errPayload?.msg ||
-            errPayload?.error_description ||
-            dict.auth.oauthProviderNotEnabled;
-          setErrorMsg(
-            isUnsupportedOAuthProviderError(rawMsg)
-              ? `${dict.auth.oauthProviderNotEnabled} (${provider.toUpperCase()})`
-              : rawMsg,
-          );
-          setOauthProvider(null);
-          return;
-        }
-
-        window.location.href = data.url;
-      } else {
         setOauthProvider(null);
       }
     } catch (error) {
