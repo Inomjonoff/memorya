@@ -194,7 +194,7 @@ export function RecommendationsClient({
           <CardHeader>
             <CardTitle>{dict.common.empty}</CardTitle>
             <CardDescription>
-              Tap &ldquo;{dict.recommendations.generate}&rdquo; to let Gemini suggest
+              Tap &ldquo;{dict.recommendations.generate}&rdquo; to let EmirAI suggest
               related vocabulary tailored to your current CEFR progress.
             </CardDescription>
           </CardHeader>

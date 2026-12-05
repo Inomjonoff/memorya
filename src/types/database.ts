@@ -44,6 +44,27 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface SourceDictionary {
+  id: string;
+  user_id: string | null;
+  source_type: WordSourceType;
+  book_number: number | null;
+  unit_number: number | null;
+  title: string;
+  cefr_level: CefrLevelCode | null;
+  word_count: number;
+  created_at: string;
+}
+
+export interface GrammarTopicProgress {
+  topicSlug: string;
+  cefrLevel: CefrLevelCode;
+  completed: boolean;
+  bestScorePct: number;
+  attempts: number;
+  lastPracticedAt: string;
+}
+
 export interface Unit {
   id: string;
   user_id: string | null;

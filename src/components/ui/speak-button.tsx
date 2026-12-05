@@ -107,7 +107,7 @@ interface PronunciationControlsProps {
 function formatProviderBadge(provider: TtsProviderLabel | null): string | null {
   switch (provider) {
     case "gemini":
-      return "Gemini HD";
+      return "EmirAI HD";
     case "edge-neural":
       return "Neural";
     case "dictionary":

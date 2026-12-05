@@ -11,7 +11,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input, Select, Textarea } from "@/components/ui/input";
-import type { CefrLevelCode, WordBundle, WordSourceType } from "@/types/database";
+import type {
+  CefrLevelCode,
+  SourceDictionary,
+  WordBundle,
+  WordSourceType,
+} from "@/types/database";
 
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
@@ -19,6 +24,7 @@ interface WordFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingWord?: WordBundle | null;
+  dictionaries?: SourceDictionary[];
   onSaved: (word: WordBundle, isEdit: boolean) => void;
 }
 
@@ -26,6 +32,7 @@ export function WordFormModal({
   open,
   onOpenChange,
   editingWord,
+  dictionaries = [],
   onSaved,
 }: WordFormModalProps) {
   return (
@@ -35,6 +42,7 @@ export function WordFormModal({
           key={editingWord?.id ?? "new"}
           onOpenChange={onOpenChange}
           editingWord={editingWord}
+          dictionaries={dictionaries}
           onSaved={onSaved}
         />
       )}
@@ -45,6 +53,7 @@ export function WordFormModal({
 function WordFormBody({
   onOpenChange,
   editingWord,
+  dictionaries = [],
   onSaved,
 }: Omit<WordFormModalProps, "open">) {
   const { dict, profile } = useAppContext();
@@ -60,6 +69,7 @@ function WordFormBody({
   const [sourceType, setSourceType] = useState<WordSourceType>(
     editingWord?.source_type ?? "user",
   );
+  const [unitId, setUnitId] = useState(editingWord?.unit_id ?? "");
   const [bookNumber, setBookNumber] = useState(
     editingWord?.unit?.book_number ? String(editingWord.unit.book_number) : "",
   );
@@ -137,6 +147,7 @@ function WordFormBody({
       part_of_speech: partOfSpeech.trim(),
       cefr_level: cefrLevel,
       source_type: sourceType,
+      unit_id: unitId || null,
       book_number: bookNumber ? Number.parseInt(bookNumber, 10) : null,
       unit_number: unitNumber ? Number.parseInt(unitNumber, 10) : null,
       english_definition: englishDefinition.trim(),
@@ -245,6 +256,25 @@ function WordFormBody({
               </Select>
             </div>
           </div>
+
+          {dictionaries.length > 0 && (
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[#556372]">
+                Source dictionary (optional)
+              </label>
+              <Select
+                value={unitId}
+                onChange={(e) => setUnitId(e.target.value)}
+              >
+                <option value="">— None / Use book & unit below —</option>
+                {dictionaries.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title} ({d.word_count})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">

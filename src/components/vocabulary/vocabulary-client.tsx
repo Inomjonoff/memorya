@@ -9,9 +9,11 @@ import {
   BookOpen,
   Edit3,
   FileSpreadsheet,
+  FolderKanban,
   Plus,
   Search,
   Sparkles,
+  Table2,
   Trash2,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
@@ -28,6 +30,8 @@ import {
 import { Input, Select } from "@/components/ui/input";
 import { AiWordAnalyzer } from "@/components/vocabulary/ai-word-analyzer";
 import { CsvImportPanel } from "@/components/vocabulary/csv-import-panel";
+import { SourceDictionariesManager } from "@/components/vocabulary/dictionaries-manager";
+import { ReferenceTablesPanel } from "@/components/vocabulary/reference-tables-panel";
 import { WordFormModal } from "@/components/vocabulary/word-form-modal";
 import {
   cacheWordsOffline,
@@ -38,37 +42,52 @@ import {
 import type {
   CefrLevelCode,
   LearningStatus,
+  SourceDictionary,
   WordBundle,
   WordSourceType,
 } from "@/types/database";
 
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
-export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] }) {
+export function VocabularyClient({
+  initialWords,
+  initialDictionaries = [],
+}: {
+  initialWords: WordBundle[];
+  initialDictionaries?: SourceDictionary[];
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { dict, isOnline } = useAppContext();
+  const { dict, language, isOnline } = useAppContext();
 
   const tabParam = searchParams.get("tab");
-  const activeTab: "library" | "analyze" | "import" =
-    tabParam === "analyze"
-      ? "analyze"
-      : tabParam === "import"
-        ? "import"
-        : "library";
+  const activeTab: "library" | "tables" | "analyze" | "import" =
+    tabParam === "tables"
+      ? "tables"
+      : tabParam === "analyze"
+        ? "analyze"
+        : tabParam === "import"
+          ? "import"
+          : "library";
 
   const [words, setWords] = useState<WordBundle[]>(initialWords);
+  const [dictionaries, setDictionaries] =
+    useState<SourceDictionary[]>(initialDictionaries);
+  const [showDictionaries, setShowDictionaries] = useState(
+    initialDictionaries.length > 0,
+  );
   const [search, setSearch] = useState("");
   const [cefrFilter, setCefrFilter] = useState<CefrLevelCode | "all">("all");
   const [sourceFilter, setSourceFilter] = useState<WordSourceType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<LearningStatus | "all">("all");
+  const [dictionaryFilter, setDictionaryFilter] = useState<string | "all">("all");
 
   const [formOpen, setFormOpen] = useState(() => tabParam === "add");
   const [editingWord, setEditingWord] = useState<WordBundle | null>(null);
   const [deletingWord, setDeletingWord] = useState<WordBundle | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
-  function selectTab(nextTab: "library" | "analyze" | "import") {
+  function selectTab(nextTab: "library" | "tables" | "analyze" | "import") {
     router.replace(
       nextTab === "library" ? "/vocabulary" : `/vocabulary?tab=${nextTab}`,
       { scroll: false },
@@ -87,12 +106,23 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
 
   async function reloadWords() {
     try {
-      const res = await fetch("/api/vocabulary", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as { words?: WordBundle[] };
+      const [vocabRes, dictRes] = await Promise.all([
+        fetch("/api/vocabulary", { cache: "no-store" }),
+        fetch("/api/dictionaries", { cache: "no-store" }),
+      ]);
+      if (vocabRes.ok) {
+        const data = (await vocabRes.json()) as { words?: WordBundle[] };
         if (data.words) {
           setWords(data.words);
           await cacheWordsOffline(data.words);
+        }
+      }
+      if (dictRes.ok) {
+        const dData = (await dictRes.json()) as {
+          dictionaries?: SourceDictionary[];
+        };
+        if (dData.dictionaries) {
+          setDictionaries(dData.dictionaries);
         }
       }
     } catch {
@@ -102,11 +132,27 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
     router.refresh();
   }
 
+  const sourceCounts = useMemo(() => {
+    const counts: Record<WordSourceType, number> = {
+      cefr: 0,
+      essential_4000: 0,
+      user: 0,
+      gemini: 0,
+    };
+    for (const w of words) {
+      counts[w.source_type] = (counts[w.source_type] ?? 0) + 1;
+    }
+    return counts;
+  }, [words]);
+
   const filteredWords = useMemo(() => {
     const q = search.trim().toLowerCase();
     return words.filter((item) => {
       if (cefrFilter !== "all" && item.cefr_level !== cefrFilter) return false;
       if (sourceFilter !== "all" && item.source_type !== sourceFilter) return false;
+      if (dictionaryFilter !== "all" && item.unit_id !== dictionaryFilter) {
+        return false;
+      }
       const st = item.progress?.status ?? "new";
       if (statusFilter !== "all" && st !== statusFilter) return false;
       if (!q) return true;
@@ -118,7 +164,7 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
         item.english_definition.toLowerCase().includes(q)
       );
     });
-  }, [words, search, cefrFilter, sourceFilter, statusFilter]);
+  }, [words, search, cefrFilter, sourceFilter, dictionaryFilter, statusFilter]);
 
   async function handleConfirmDelete() {
     if (!deletingWord) return;
@@ -131,12 +177,21 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
         setWords((prev) => prev.filter((w) => w.id !== deletingWord.id));
         await deleteCachedWord(deletingWord.id);
         setDeletingWord(null);
-        router.refresh();
+        void reloadWords();
       }
     } finally {
       setDeletingBusy(false);
     }
   }
+
+  const tablesTabLabel =
+    language === "uz" ? "Jadvallar" : language === "ru" ? "Таблицы" : "Tables";
+  const dictionariesBtnLabel =
+    language === "uz"
+      ? "Manbalar"
+      : language === "ru"
+        ? "Словари"
+        : "Dictionaries";
 
   return (
     <div className="space-y-5">
@@ -148,22 +203,37 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
           </h1>
           <p className="mt-1 text-sm text-[#556372]">{dict.vocabulary.subtitle}</p>
         </div>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!isOnline}
-          onClick={() => {
-            setEditingWord(null);
-            setFormOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          <span>{dict.vocabulary.addManual}</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant={showDictionaries ? "secondary" : "outline"}
+            onClick={() => {
+              if (activeTab !== "library") selectTab("library");
+              setShowDictionaries((prev) => !prev);
+            }}
+          >
+            <FolderKanban className="h-4 w-4" />
+            <span>
+              {dictionariesBtnLabel} ({dictionaries.length})
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={!isOnline}
+            onClick={() => {
+              setEditingWord(null);
+              setFormOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            <span>{dict.vocabulary.addManual}</span>
+          </Button>
+        </div>
       </section>
 
       {/* Section Mode Switcher */}
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#e5dfd3] bg-[#f2efe8] p-1.5">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#e5dfd3] bg-[#f2efe8] p-1.5 sm:grid-cols-4">
         <button
           type="button"
           onClick={() => selectTab("library")}
@@ -177,6 +247,19 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
           <span className="truncate">
             {dict.nav.vocabulary} ({words.length})
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => selectTab("tables")}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+            activeTab === "tables"
+              ? "bg-white text-[#134a49] shadow-xs"
+              : "text-[#556372] hover:text-[#142130]"
+          }`}
+        >
+          <Table2 className="h-4 w-4 shrink-0 text-[#1f6e6c]" />
+          <span className="truncate">{tablesTabLabel}</span>
         </button>
 
         <button
@@ -206,11 +289,20 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
         </button>
       </div>
 
+      {activeTab === "tables" && (
+        <ReferenceTablesPanel
+          dictionaries={dictionaries}
+          onPackChanged={() => void reloadWords()}
+        />
+      )}
+
       {activeTab === "analyze" && (
         <AiWordAnalyzer
+          dictionaries={dictionaries}
           onWordSaved={(saved) => {
             setWords((prev) => [saved, ...prev]);
             void upsertCachedWord(saved);
+            void reloadWords();
           }}
           onWordsSaved={(savedList) => {
             if (savedList.length === 0) return;
@@ -222,16 +314,30 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
             for (const item of savedList) {
               void upsertCachedWord(item);
             }
+            void reloadWords();
           }}
         />
       )}
 
       {activeTab === "import" && (
-        <CsvImportPanel onImported={() => void reloadWords()} />
+        <CsvImportPanel
+          dictionaries={dictionaries}
+          onImported={() => void reloadWords()}
+        />
       )}
 
       {activeTab === "library" && (
         <>
+          {showDictionaries && (
+            <SourceDictionariesManager
+              dictionaries={dictionaries}
+              activeDictionaryId={dictionaryFilter}
+              onSelectDictionary={setDictionaryFilter}
+              sourceCounts={sourceCounts}
+              onChanged={() => void reloadWords()}
+            />
+          )}
+
           {/* Search & Filters */}
           <Card>
             <CardContent className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -406,12 +512,14 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
                           <Badge variant="neutral">
                             {dict.vocabulary.sources[item.source_type]}
                           </Badge>
-                          {item.unit?.book_number && (
+                          {item.unit?.book_number ? (
                             <Badge variant="ochre">
                               B{item.unit.book_number}
                               {item.unit.unit_number ? `·U${item.unit.unit_number}` : ""}
                             </Badge>
-                          )}
+                          ) : item.unit?.title ? (
+                            <Badge variant="teal">{item.unit.title}</Badge>
+                          ) : null}
                         </div>
 
                         <Link
@@ -435,6 +543,7 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
         open={formOpen}
         onOpenChange={setFormOpen}
         editingWord={editingWord}
+        dictionaries={dictionaries}
         onSaved={(saved, isEdit) => {
           setWords((prev) =>
             isEdit
@@ -442,7 +551,7 @@ export function VocabularyClient({ initialWords }: { initialWords: WordBundle[] 
               : [saved, ...prev],
           );
           void upsertCachedWord(saved);
-          router.refresh();
+          void reloadWords();
         }}
       />
 

@@ -76,7 +76,7 @@ function getGeminiClient(): { ai: GoogleGenAI; models: string[] } {
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new GeminiUpstreamError("Gemini API request timed out. Please retry."));
+      reject(new GeminiUpstreamError("EmirAI API request timed out. Please retry."));
     }, ms);
     promise
       .then((value) => {
@@ -118,21 +118,21 @@ function classifyGeminiError(error: unknown): never {
 
   if (lower.includes("429") || lower.includes("quota") || lower.includes("rate limit")) {
     throw new GeminiQuotaError(
-      "Gemini API rate limit or quota was reached. Wait a moment before trying again.",
+      "EmirAI API rate limit or quota was reached. Wait a moment before trying again.",
     );
   }
 
   if (lower.includes("api key") || lower.includes("401") || lower.includes("403")) {
-    throw new GeminiConfigError("Gemini API credentials are invalid or unauthorized.");
+    throw new GeminiConfigError("EmirAI API credentials are invalid or unauthorized.");
   }
 
   if (lower.includes("503") || lower.includes("unavailable") || lower.includes("high demand")) {
     throw new GeminiUpstreamError(
-      "Gemini servers are temporarily busy. Please retry in a few seconds.",
+      "EmirAI servers are temporarily busy. Please retry in a few seconds.",
     );
   }
 
-  throw new GeminiUpstreamError("Failed to generate a valid structured response from Gemini.");
+  throw new GeminiUpstreamError("Failed to generate a valid structured response from EmirAI.");
 }
 
 function sanitizeUntrustedText(raw: string, maxLen = 100): string {
@@ -174,7 +174,7 @@ export function toGeminiResponseSchema(schema: z.ZodTypeAny): Record<string, unk
   return cleanNode(z.toJSONSchema(schema)) as Record<string, unknown>;
 }
 
-async function generateStructuredWithFallback<T>(params: {
+export async function generateStructuredWithFallback<T>(params: {
   systemInstruction: string;
   userText: string;
   schema: z.ZodType<T>;
@@ -209,7 +209,7 @@ async function generateStructuredWithFallback<T>(params: {
 
       const text = response.text?.trim();
       if (!text) {
-        throw new GeminiUpstreamError("Gemini returned an empty response.");
+        throw new GeminiUpstreamError("EmirAI returned an empty response.");
       }
 
       const parsedJson = JSON.parse(text) as unknown;
@@ -225,7 +225,7 @@ async function generateStructuredWithFallback<T>(params: {
 
   if (lastError instanceof z.ZodError) {
     throw new GeminiUpstreamError(
-      "Gemini returned malformed structured output that failed schema validation.",
+      "EmirAI returned malformed structured output that failed schema validation.",
     );
   }
   return classifyGeminiError(lastError);

@@ -6,6 +6,8 @@ export const dictionaries = {
     nav: {
       dashboard: "Bosh sahifa",
       vocabulary: "Lug'atim",
+      grammar: "Grammatika",
+      instructor: "EmirAI Live",
       learn: "O'rganish",
       review: "Takrorlash",
       quiz: "Test",
@@ -18,7 +20,7 @@ export const dictionaries = {
       label: "Interfeys tili",
     },
     auth: {
-      tagline: "Shaxsiy ingliz tili lug'ati · CEFR A1–C2 · FSRS aqlli takrorlash · Gemini AI",
+      tagline: "Shaxsiy ingliz tili lug'ati · CEFR A1–C2 · FSRS aqlli takrorlash · EmirAI",
       signInTab: "Kirish",
       setupTab: "Ro'yxatdan o'tish",
       signInTitle: "Shaxsiy kabinetga kirish",
@@ -44,9 +46,9 @@ export const dictionaries = {
       backToWelcome: "Bosh sahifa",
     },
     welcome: {
-      eyebrow: "CEFR A1–C2 · FSRS-6 · GEMINI AI",
+      eyebrow: "CEFR A1–C2 · FSRS-6 · EMIRAI",
       title: "Inglizcha so'zlarni tizimli o'rganing, eslab qoling va rivojlaning.",
-      subtitle: "MEMORYA — bu A1 dan C2 gacha bo'lgan lug'at boyligini qurish, Gemini AI orqali chuqur tahlil qilish va ilmiy intervalli takrorlash (FSRS) bilan mustahkamlash uchun shaxsiy raqamli muhit.",
+      subtitle: "MEMORYA — bu A1 dan C2 gacha bo'lgan lug'at boyligini qurish, EmirAI orqali chuqur tahlil qilish va ilmiy intervalli takrorlash (FSRS) bilan mustahkamlash uchun shaxsiy raqamli muhit.",
       ctaOpenApp: "Boshqaruv paneliga kirish",
       ctaSignIn: "Kirish",
       ctaSetup: "Ro'yxatdan o'tish",
@@ -61,7 +63,7 @@ export const dictionaries = {
           body: "O'zingizning CEFR yoki 4000 Essential Words CSV to'plamlaringizni kitob va bo'limlar kesimida tartibli saqlang.",
         },
         {
-          title: "Gemini AI So'z Tahlilchisi",
+          title: "EmirAI So'z Tahlilchisi",
           body: "IPA talaffuzi, o'zbek va rus tarjimalari, 3 ta misol gap, kollokatsiyalar va ko'p uchraydigan xatolar izohi.",
         },
         {
@@ -126,7 +128,7 @@ export const dictionaries = {
       analyzeWord: "AI bilan so'z tahlil qilish",
       loadStarter: "Ochiq CEFR boshlang'ich to'plamini yuklash",
       emptyTitle: "Shaxsiy lug'atingizni boshlang",
-      emptyBody: "Hali lug'atingiz bo'sh. Yangi so'z qo'shing, Gemini AI tahlilidan foydalaning yoki tayyor CSV faylingizni yuklang.",
+      emptyBody: "Hali lug'atingiz bo'sh. Yangi so'z qo'shing, EmirAI tahlilidan foydalaning yoki tayyor CSV faylingizni yuklang.",
     },
     vocabulary: {
       title: "Mening lug'atim",
@@ -145,7 +147,7 @@ export const dictionaries = {
         cefr: "CEFR A1–C2",
         essential_4000: "4000 Essential Words",
         user: "Shaxsiy",
-        gemini: "Gemini AI",
+        gemini: "EmirAI",
       },
       statuses: {
         new: "Yangi",
@@ -169,7 +171,7 @@ export const dictionaries = {
       targetCountLabel: "So'zlar soni",
       autoSaveLabel: "Tayyor bo'lishi bilan bazaga qo'shish",
       analyzeBtn: "Tahlil qilish",
-      analyzing: "Gemini ishlamoqda...",
+      analyzing: "EmirAI ishlamoqda...",
       generatePackBtn: "AI bilan yaratish",
       translateMovieBtn: "Tarjima qilib bazaga qo'shish",
       approveSelectedBtn: "Tanlanganlarni bazaga qo'shish",
@@ -229,7 +231,7 @@ export const dictionaries = {
     },
     recommendations: {
       title: "AI Lug'at Tavsiyalari",
-      subtitle: "Bilgan so'zlaringiz va CEFR darajangiz asosida Gemini tavsiya etadigan yangi so'zlar.",
+      subtitle: "Bilgan so'zlaringiz va CEFR darajangiz asosida EmirAI tavsiya etadigan yangi so'zlar.",
       generate: "Yangi tavsiyalar olish",
       generating: "Tavsiyalar tayyorlanmoqda...",
       accept: "Qabul qilish",
@@ -266,6 +268,8 @@ export const dictionaries = {
     nav: {
       dashboard: "Dashboard",
       vocabulary: "My Vocabulary",
+      grammar: "Grammar",
+      instructor: "EmirAI Live",
       learn: "Learn",
       review: "Review",
       quiz: "Quiz",
@@ -278,7 +282,7 @@ export const dictionaries = {
       label: "Interface language",
     },
     auth: {
-      tagline: "Personal English lexicon · CEFR A1–C2 · FSRS spaced repetition · Gemini AI",
+      tagline: "Personal English lexicon · CEFR A1–C2 · FSRS spaced repetition · EmirAI",
       signInTab: "Sign in",
       setupTab: "Sign up",
       signInTitle: "Sign in to your workspace",
@@ -304,9 +308,9 @@ export const dictionaries = {
       backToWelcome: "Welcome",
     },
     welcome: {
-      eyebrow: "CEFR A1–C2 · FSRS-6 · GEMINI AI",
+      eyebrow: "CEFR A1–C2 · FSRS-6 · EMIRAI",
       title: "Learn, remember, and master English vocabulary systematically.",
-      subtitle: "MEMORYA is a quiet personal learning workspace combining structured CEFR A1–C2 progression, Gemini linguistic analysis, FSRS spaced repetition, and offline iPhone study.",
+      subtitle: "MEMORYA is a quiet personal learning workspace combining structured CEFR A1–C2 progression, EmirAI linguistic analysis, FSRS spaced repetition, and offline iPhone study.",
       ctaOpenApp: "Open Dashboard",
       ctaSignIn: "Sign in",
       ctaSetup: "Sign up",
@@ -321,7 +325,7 @@ export const dictionaries = {
           body: "Organize manual entries, phrases, and user-provided 4000 Essential English Words datasets by book and unit.",
         },
         {
-          title: "Gemini AI Word Analyzer",
+          title: "EmirAI Word Analyzer",
           body: "IPA transcription, Uzbek and Russian meanings, three bilingual examples, collocations, and usage pitfalls.",
         },
         {
@@ -386,7 +390,7 @@ export const dictionaries = {
       analyzeWord: "Analyze word with AI",
       loadStarter: "Load open CEFR starter pack",
       emptyTitle: "Begin your personal lexicon",
-      emptyBody: "Your vocabulary is empty. Add a word manually, analyze one with Gemini AI, or import a CSV dataset.",
+      emptyBody: "Your vocabulary is empty. Add a word manually, analyze one with EmirAI, or import a CSV dataset.",
     },
     vocabulary: {
       title: "My Vocabulary",
@@ -405,7 +409,7 @@ export const dictionaries = {
         cefr: "CEFR A1–C2",
         essential_4000: "4000 Essential Words",
         user: "User-added",
-        gemini: "Gemini AI",
+        gemini: "EmirAI",
       },
       statuses: {
         new: "New",
@@ -429,7 +433,7 @@ export const dictionaries = {
       targetCountLabel: "Word count",
       autoSaveLabel: "Automatically add results to vocabulary",
       analyzeBtn: "Analyze",
-      analyzing: "Gemini is working...",
+      analyzing: "EmirAI is working...",
       generatePackBtn: "Generate Pack",
       translateMovieBtn: "Translate & Add Words",
       approveSelectedBtn: "Add Selected to Vocabulary",
@@ -526,6 +530,8 @@ export const dictionaries = {
     nav: {
       dashboard: "Главная",
       vocabulary: "Мой словарь",
+      grammar: "Грамматика",
+      instructor: "EmirAI Live",
       learn: "Учить",
       review: "Повторение",
       quiz: "Тест",
@@ -538,7 +544,7 @@ export const dictionaries = {
       label: "Язык интерфейса",
     },
     auth: {
-      tagline: "Личный словарь английского · CEFR A1–C2 · Интервальное повторение FSRS · Gemini AI",
+      tagline: "Личный словарь английского · CEFR A1–C2 · Интервальное повторение FSRS · EmirAI",
       signInTab: "Войти",
       setupTab: "Регистрация",
       signInTitle: "Вход в личный кабинет",
@@ -564,9 +570,9 @@ export const dictionaries = {
       backToWelcome: "Главная",
     },
     welcome: {
-      eyebrow: "CEFR A1–C2 · FSRS-6 · GEMINI AI",
+      eyebrow: "CEFR A1–C2 · FSRS-6 · EMIRAI",
       title: "Изучайте, запоминайте и осваивайте английскую лексику системно.",
-      subtitle: "MEMORYA — личная учебная среда, объединяющая уровни CEFR A1–C2, лингвистический разбор через Gemini AI, интервальное повторение FSRS и офлайн-режим для iPhone.",
+      subtitle: "MEMORYA — личная учебная среда, объединяющая уровни CEFR A1–C2, лингвистический разбор через EmirAI, интервальное повторение FSRS и офлайн-режим для iPhone.",
       ctaOpenApp: "Открыть кабинет",
       ctaSignIn: "Войти",
       ctaSetup: "Регистрация",
@@ -581,7 +587,7 @@ export const dictionaries = {
           body: "Храните личные слова, фразы и наборы 4000 Essential English Words с разбивкой по книгам и юнитам.",
         },
         {
-          title: "AI Анализатор слов Gemini",
+          title: "AI Анализатор слов EmirAI",
           body: "Транскрипция IPA, переводы на узбекский и русский, 3 примера предложений, коллокации и частые ошибки.",
         },
         {
@@ -646,7 +652,7 @@ export const dictionaries = {
       analyzeWord: "Разобрать слово с AI",
       loadStarter: "Загрузить открытый стартовый набор CEFR",
       emptyTitle: "Начните личный словарь",
-      emptyBody: "Словарь пока пуст. Добавьте слово вручную, проанализируйте его через Gemini AI или импортируйте CSV.",
+      emptyBody: "Словарь пока пуст. Добавьте слово вручную, проанализируйте его через EmirAI или импортируйте CSV.",
     },
     vocabulary: {
       title: "Мой словарь",
@@ -665,7 +671,7 @@ export const dictionaries = {
         cefr: "CEFR A1–C2",
         essential_4000: "4000 Essential Words",
         user: "Личное",
-        gemini: "Gemini AI",
+        gemini: "EmirAI",
       },
       statuses: {
         new: "Новое",
@@ -689,7 +695,7 @@ export const dictionaries = {
       targetCountLabel: "Количество слов",
       autoSaveLabel: "Сразу добавлять в словарь",
       analyzeBtn: "Анализировать",
-      analyzing: "Gemini работает...",
+      analyzing: "EmirAI работает...",
       generatePackBtn: "Создать набор",
       translateMovieBtn: "Перевести и добавить",
       approveSelectedBtn: "Добавить выбранные",

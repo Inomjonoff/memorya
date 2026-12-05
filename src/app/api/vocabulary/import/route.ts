@@ -10,6 +10,7 @@ const importRequestSchema = z.object({
   fileName: z.string().trim().min(1).max(200).default("vocabulary-import.csv"),
   csvText: z.string().min(1).max(5_000_000),
   defaultSource: wordSourceSchema.default("cefr"),
+  unitId: z.string().uuid().nullable().optional(),
 });
 
 export async function POST(request: Request) {
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
           part_of_speech: row.data.part_of_speech,
           cefr_level: row.data.cefr_level,
           source_type: row.data.source_type,
+          unit_id: parsed.data.unitId ?? null,
           book_number: row.data.book_number ?? null,
           unit_number: row.data.unit_number ?? null,
           unit_title: row.data.unit_title || null,

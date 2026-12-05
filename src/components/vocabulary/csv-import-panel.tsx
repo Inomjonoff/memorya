@@ -13,11 +13,18 @@ import {
 } from "@/components/ui/card";
 import { Select, Textarea } from "@/components/ui/input";
 import { CSV_TEMPLATE_SAMPLE } from "@/lib/csv/vocab-csv";
-import type { WordSourceType } from "@/types/database";
+import type { SourceDictionary, WordSourceType } from "@/types/database";
 
-export function CsvImportPanel({ onImported }: { onImported: () => void }) {
+export function CsvImportPanel({
+  dictionaries = [],
+  onImported,
+}: {
+  dictionaries?: SourceDictionary[];
+  onImported: () => void;
+}) {
   const { dict, isOnline } = useAppContext();
   const [sourceType, setSourceType] = useState<WordSourceType>("essential_4000");
+  const [unitId, setUnitId] = useState("");
   const [fileName, setFileName] = useState("vocabulary.csv");
   const [csvText, setCsvText] = useState("");
   const [importing, setImporting] = useState(false);
@@ -62,6 +69,7 @@ export function CsvImportPanel({ onImported }: { onImported: () => void }) {
           fileName,
           csvText,
           defaultSource: sourceType,
+          unitId: unitId || null,
         }),
       });
       const payload = (await res.json()) as {
@@ -140,6 +148,25 @@ export function CsvImportPanel({ onImported }: { onImported: () => void }) {
               />
             </div>
           </div>
+
+          {dictionaries.length > 0 && (
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[#556372]">
+                Target source dictionary (optional)
+              </label>
+              <Select
+                value={unitId}
+                onChange={(e) => setUnitId(e.target.value)}
+              >
+                <option value="">— Use CSV unit columns / default —</option>
+                {dictionaries.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title} ({d.word_count})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-1">
             <label className="text-xs font-medium text-[#556372]">

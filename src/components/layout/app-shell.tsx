@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  BookMarked,
   BookOpen,
+  Bot,
   Brain,
   CheckCircle2,
   CloudOff,
@@ -44,6 +46,8 @@ export function AppShell({
     { href: "/vocabulary", label: dict.nav.vocabulary, icon: BookOpen },
     { href: "/learn", label: dict.nav.learn, icon: GraduationCap },
     { href: "/review", label: dict.nav.review, icon: Brain },
+    { href: "/grammar", label: dict.nav.grammar, icon: BookMarked },
+    { href: "/instructor", label: dict.nav.instructor, icon: Bot },
     { href: "/quiz", label: dict.nav.quiz, icon: CheckCircle2 },
     { href: "/recommendations", label: dict.nav.recommendations, icon: Sparkles },
     { href: "/statistics", label: dict.nav.statistics, icon: BarChart3 },

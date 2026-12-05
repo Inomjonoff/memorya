@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   }
 
   if (!userId && parsed.data.engine === "gemini") {
-    return jsonError("Authentication required for Gemini TTS.", 401);
+    return jsonError("Authentication required for EmirAI TTS.", 401);
   }
 
   try {

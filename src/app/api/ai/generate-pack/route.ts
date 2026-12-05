@@ -67,6 +67,7 @@ export async function POST(request: Request) {
           entries,
           {
             sourceType: "gemini",
+            unitId: parsed.data.unitId ?? null,
             unitTitle: parsed.data.unitTitle || "Movie & Media Notes",
             modelUsed: model,
           },

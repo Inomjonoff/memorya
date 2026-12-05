@@ -38,7 +38,11 @@ import {
   type AiDraftItem,
 } from "@/lib/offline/db";
 import type { AiBatchEntry, GeminiWordAnalysis } from "@/lib/validation/schemas";
-import type { CefrLevelCode, WordBundle } from "@/types/database";
+import type {
+  CefrLevelCode,
+  SourceDictionary,
+  WordBundle,
+} from "@/types/database";
 
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const PRESET_COUNTS = [10, 25, 50, 100] as const;
@@ -56,14 +60,17 @@ interface BatchResultEntry extends AiBatchEntry {
 }
 
 export function AiWordAnalyzer({
+  dictionaries = [],
   onWordSaved,
   onWordsSaved,
 }: {
+  dictionaries?: SourceDictionary[];
   onWordSaved: (word: WordBundle) => void;
   onWordsSaved?: (words: WordBundle[]) => void;
 }) {
   const { dict, isOnline } = useAppContext();
   const [mode, setMode] = useState<AnalyzerInputMode>("single");
+  const [targetUnitId, setTargetUnitId] = useState<string>("");
 
   // Single-word deep lookup state
   const [term, setTerm] = useState("");
@@ -130,7 +137,7 @@ export function AiWordAnalyzer({
       const accumulatedEntries: BatchResultEntry[] = [];
       const accumulatedSaved: WordBundle[] = [];
       let totalSkipped = 0;
-      let latestModel = "gemini";
+      let latestModel = "EmirAI";
 
       if (targetMode === "movie_words") {
         const terms = parseMovieWordsList(cleanInput, 60);
@@ -162,7 +169,10 @@ export function AiWordAnalyzer({
               mode: "movie_words",
               input: chunks[i]!.join("\n"),
               autoSave,
-              unitTitle: movieTag.trim() || "Movie & Media Notes",
+              unitId: targetUnitId || null,
+              unitTitle: targetUnitId
+                ? null
+                : movieTag.trim() || "Movie & Media Notes",
             }),
           });
 
@@ -234,6 +244,7 @@ export function AiWordAnalyzer({
               input: cleanInput,
               requestedCount: chunkTarget,
               autoSave,
+              unitId: targetUnitId || null,
               excludeWords: excludeSoFar,
             }),
           });
@@ -334,7 +345,12 @@ export function AiWordAnalyzer({
         body: JSON.stringify({
           entries: picked,
           sourceType: "gemini",
-          unitTitle: mode === "movie_words" ? movieTag.trim() || "Movie & Media Notes" : null,
+          unitId: targetUnitId || null,
+          unitTitle: targetUnitId
+            ? null
+            : mode === "movie_words"
+              ? movieTag.trim() || "Movie & Media Notes"
+              : null,
         }),
       });
 
@@ -463,6 +479,7 @@ export function AiWordAnalyzer({
           cefr_level: preview.cefrLevel,
           cefr_confidence: preview.cefrConfidence,
           source_type: "gemini",
+          unit_id: targetUnitId || null,
           english_definition: preview.englishDefinition,
           uzbek_translation: preview.uzbekTranslation,
           russian_translation: preview.russianTranslation,
@@ -595,6 +612,27 @@ export function AiWordAnalyzer({
               <span className="truncate">{dict.analyzer.modeMovie}</span>
             </button>
           </div>
+
+          {dictionaries.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dfd3] bg-[#faf8f4] px-3 py-2">
+              <span className="text-xs font-medium text-[#556372]">
+                Manba lug&apos;at (ixtiyoriy):
+              </span>
+              <Select
+                aria-label="Target source dictionary"
+                value={targetUnitId}
+                onChange={(e) => setTargetUnitId(e.target.value)}
+                className="sm:max-w-xs h-9 text-xs"
+              >
+                <option value="">— Umumiy lug&apos;at / avtomatik —</option>
+                {dictionaries.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title} ({d.word_count})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
 
           {!isOnline && (
             <div className="flex items-start gap-2.5 rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs text-[#8a5415]">
@@ -861,7 +899,7 @@ export function AiWordAnalyzer({
               <div>
                 <Badge variant="teal">
                   {batchEntries.length} ta natija
-                  {batchSummary ? ` · ${batchSummary.model}` : ""}
+                  {batchSummary ? " · EmirAI" : ""}
                 </Badge>
                 <p className="mt-1.5 text-xs text-[#556372]">
                   {autoSave

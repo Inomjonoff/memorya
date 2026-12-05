@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { getReferencePackById } from "@/lib/data/reference-tables";
 import { computeWeaknessScore, isWordDue, scheduleWordReview } from "@/lib/srs/fsrs";
 import { resolveAuthDisplayName } from "@/lib/supabase/auth-helpers";
 import { normalizeWord, toIsoDateKey } from "@/lib/utils";
@@ -11,6 +12,7 @@ import type {
   Profile,
   QuizResult,
   ReviewLog,
+  SourceDictionary,
   Unit,
   UserWordProgress,
   WordBundle,
@@ -73,6 +75,32 @@ export async function ensureUserProfile(
   return created as Profile;
 }
 
+const IN_CHUNK_SIZE = 200;
+
+async function fetchByIdChunks<T>(
+  ids: string[],
+  fetcher: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  if (ids.length === 0) return [];
+  if (ids.length <= IN_CHUNK_SIZE) {
+    const res = await fetcher(ids);
+    if (res.error) throw new Error(res.error.message);
+    return res.data ?? [];
+  }
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK_SIZE) {
+    chunks.push(ids.slice(i, i + IN_CHUNK_SIZE));
+  }
+  const results = await Promise.all(chunks.map((chunk) => fetcher(chunk)));
+  const merged: T[] = [];
+  for (const res of results) {
+    if (res.error) throw new Error(res.error.message);
+    if (res.data) merged.push(...res.data);
+  }
+  return merged;
+}
+
 export async function listUserWords(
   supabase: SupabaseClient,
   userId: string,
@@ -113,37 +141,34 @@ export async function listUserWords(
     new Set(words.map((w) => w.unit_id).filter((id): id is string => Boolean(id))),
   );
 
-  const [examplesRes, relationsRes, progressRes, unitsRes] = await Promise.all([
-    supabase
-      .from("word_examples")
-      .select("*")
-      .in("word_id", wordIds)
-      .order("sort_order", { ascending: true }),
-    supabase.from("word_relations").select("*").in("word_id", wordIds),
-    supabase
-      .from("user_word_progress")
-      .select("*")
-      .eq("user_id", userId)
-      .in("word_id", wordIds),
-    unitIds.length > 0
-      ? supabase.from("units").select("*").in("id", unitIds)
-      : Promise.resolve({ data: [], error: null }),
+  const [examplesData, relationsData, progressRes, unitsData] = await Promise.all([
+    fetchByIdChunks<WordExample>(wordIds, (chunk) =>
+      supabase
+        .from("word_examples")
+        .select("*")
+        .in("word_id", chunk)
+        .order("sort_order", { ascending: true }),
+    ),
+    fetchByIdChunks<WordRelation>(wordIds, (chunk) =>
+      supabase.from("word_relations").select("*").in("word_id", chunk),
+    ),
+    supabase.from("user_word_progress").select("*").eq("user_id", userId),
+    fetchByIdChunks<Unit>(unitIds, (chunk) =>
+      supabase.from("units").select("*").in("id", chunk),
+    ),
   ]);
 
-  if (examplesRes.error) throw new Error(examplesRes.error.message);
-  if (relationsRes.error) throw new Error(relationsRes.error.message);
   if (progressRes.error) throw new Error(progressRes.error.message);
-  if (unitsRes.error) throw new Error(unitsRes.error.message);
 
   const examplesByWord = new Map<string, WordExample[]>();
-  for (const ex of (examplesRes.data ?? []) as WordExample[]) {
+  for (const ex of examplesData) {
     const arr = examplesByWord.get(ex.word_id) ?? [];
     arr.push(ex);
     examplesByWord.set(ex.word_id, arr);
   }
 
   const relationsByWord = new Map<string, WordRelation[]>();
-  for (const rel of (relationsRes.data ?? []) as WordRelation[]) {
+  for (const rel of relationsData) {
     const arr = relationsByWord.get(rel.word_id) ?? [];
     arr.push(rel);
     relationsByWord.set(rel.word_id, arr);
@@ -155,7 +180,7 @@ export async function listUserWords(
   }
 
   const unitById = new Map<string, Unit>();
-  for (const u of (unitsRes.data ?? []) as Unit[]) {
+  for (const u of unitsData) {
     unitById.set(u.id, u);
   }
 
@@ -184,6 +209,49 @@ export async function listUserWords(
   }
 
   return bundles;
+}
+
+/**
+ * Lightweight summary fetch for Dashboard & Analytics: skips examples, relations, and units.
+ */
+async function listUserWordSummaries(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<WordBundle[]> {
+  const [wordsRes, progressRes] = await Promise.all([
+    supabase
+      .from("words")
+      .select(
+        "id, user_id, is_public, word, normalized_word, lemma, ipa, part_of_speech, cefr_level, cefr_confidence, source_type, unit_id, import_batch_id, english_definition, uzbek_translation, russian_translation, created_at, updated_at",
+      )
+      .or(`user_id.eq.${userId},and(is_public.eq.true,user_id.is.null)`)
+      .order("created_at", { ascending: false }),
+    supabase.from("user_word_progress").select("*").eq("user_id", userId),
+  ]);
+
+  if (wordsRes.error) {
+    throw new Error(`Failed to load dashboard vocabulary: ${wordsRes.error.message}`);
+  }
+  if (progressRes.error) {
+    throw new Error(progressRes.error.message);
+  }
+
+  const progressByWord = new Map<string, UserWordProgress>();
+  for (const prog of (progressRes.data ?? []) as UserWordProgress[]) {
+    progressByWord.set(prog.word_id, prog);
+  }
+
+  return (wordsRes.data ?? []).map((row) => ({
+    ...(row as WordRecord),
+    usage_notes: null,
+    common_mistakes: null,
+    difficulty_explanation: null,
+    ai_metadata: null,
+    examples: [],
+    relations: [],
+    progress: progressByWord.get(String(row.id)) ?? null,
+    unit: null,
+  }));
 }
 
 export async function getWordBundleById(
@@ -244,6 +312,22 @@ export async function getWordBundleById(
   };
 }
 
+async function resolveOwnedUnitId(
+  supabase: SupabaseClient,
+  userId: string,
+  unitId: string | null | undefined,
+): Promise<string | null> {
+  if (!unitId) return null;
+  const { data } = await supabase
+    .from("units")
+    .select("id")
+    .eq("id", unitId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  return data?.id ? String(data.id) : null;
+}
+
 async function resolveOrCreateUnit(
   supabase: SupabaseClient,
   userId: string,
@@ -275,6 +359,10 @@ async function resolveOrCreateUnit(
     query = query.eq("unit_number", params.unit_number);
   } else {
     query = query.is("unit_number", null);
+  }
+
+  if (params.book_number == null && params.unit_number == null && params.unit_title?.trim()) {
+    query = query.ilike("title", params.unit_title.trim());
   }
 
   const { data: existing } = await query.maybeSingle();
@@ -346,13 +434,16 @@ export async function createWordForUser(
     );
   }
 
-  const unitId = await resolveOrCreateUnit(supabase, userId, {
-    source_type: input.source_type,
-    book_number: input.book_number ?? null,
-    unit_number: input.unit_number ?? null,
-    unit_title: input.unit_title ?? null,
-    cefr_level: input.cefr_level,
-  });
+  const explicitUnitId = await resolveOwnedUnitId(supabase, userId, input.unit_id);
+  const unitId =
+    explicitUnitId ??
+    (await resolveOrCreateUnit(supabase, userId, {
+      source_type: input.source_type,
+      book_number: input.book_number ?? null,
+      unit_number: input.unit_number ?? null,
+      unit_title: input.unit_title ?? null,
+      cefr_level: input.cefr_level,
+    }));
 
   const { data: createdWord, error: wordErr } = await supabase
     .from("words")
@@ -473,6 +564,9 @@ export async function updateWordForUser(
   if (input.cefr_level !== undefined) patch.cefr_level = input.cefr_level;
   if (input.cefr_confidence !== undefined) patch.cefr_confidence = input.cefr_confidence;
   if (input.source_type !== undefined) patch.source_type = input.source_type;
+  if (input.unit_id !== undefined) {
+    patch.unit_id = await resolveOwnedUnitId(supabase, userId, input.unit_id);
+  }
   if (input.english_definition !== undefined)
     patch.english_definition = input.english_definition.trim();
   if (input.uzbek_translation !== undefined)
@@ -561,7 +655,7 @@ export async function deleteWordForUser(
   return Array.isArray(data) && data.length > 0;
 }
 
-async function incrementDailyStats(
+export async function incrementDailyStats(
   supabase: SupabaseClient,
   userId: string,
   statDate: string,
@@ -850,7 +944,7 @@ export async function getDashboardAndAnalytics(
   };
 }> {
   const [words, dailyStatsRes, recentLogsRes, quizRes] = await Promise.all([
-    listUserWords(supabase, userId),
+    listUserWordSummaries(supabase, userId),
     supabase
       .from("daily_stats")
       .select("*")
@@ -1034,12 +1128,15 @@ export async function createWordsBatchForUser(
     englishDefinition: string;
     uzbekTranslation: string;
     russianTranslation: string;
+    usageNotes?: string | null;
+    commonMistakes?: string | null;
     exampleSentence?: string;
     exampleUzbek?: string;
     exampleRussian?: string;
   }>,
   options?: {
     sourceType?: WordSourceType;
+    unitId?: string | null;
     unitTitle?: string | null;
     modelUsed?: string;
   },
@@ -1048,11 +1145,24 @@ export async function createWordsBatchForUser(
   skippedDuplicates: Array<{ word: string; existingWordId?: string }>;
 }> {
   const sourceType = options?.sourceType ?? "gemini";
-  const unitId = options?.unitTitle?.trim()
-    ? await resolveOrCreateUnit(supabase, userId, {
-        source_type: sourceType,
-        unit_title: options.unitTitle.trim(),
-      })
+  const explicitUnitId = await resolveOwnedUnitId(supabase, userId, options?.unitId);
+  const unitId =
+    explicitUnitId ??
+    (options?.unitTitle?.trim()
+      ? await resolveOrCreateUnit(supabase, userId, {
+          source_type: sourceType,
+          unit_title: options.unitTitle.trim(),
+        })
+      : null);
+
+  const unitRecord = unitId
+    ? ((
+        await supabase
+          .from("units")
+          .select("*")
+          .eq("id", unitId)
+          .maybeSingle()
+      ).data as Unit | null)
     : null;
 
   const { data: existingRows, error: existingErr } = await supabase
@@ -1117,6 +1227,8 @@ export async function createWordsBatchForUser(
         english_definition: entry.englishDefinition.trim(),
         uzbek_translation: entry.uzbekTranslation.trim(),
         russian_translation: entry.russianTranslation.trim(),
+        usage_notes: entry.usageNotes?.trim() || null,
+        common_mistakes: entry.commonMistakes?.trim() || null,
         ai_metadata: options?.modelUsed
           ? {
               model: options.modelUsed,
@@ -1202,8 +1314,276 @@ export async function createWordsBatchForUser(
     examples: exampleMap.get(word.id) ?? [],
     relations: [],
     progress: progressMap.get(word.id) ?? null,
-    unit: null,
+    unit: unitRecord,
   }));
 
   return { savedWords, skippedDuplicates };
+}
+
+export async function listUserDictionaries(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<SourceDictionary[]> {
+  const [unitsRes, wordsRes] = await Promise.all([
+    supabase
+      .from("units")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("words")
+      .select("unit_id")
+      .eq("user_id", userId)
+      .not("unit_id", "is", null),
+  ]);
+
+  if (unitsRes.error) {
+    throw new Error(`Failed to load source dictionaries: ${unitsRes.error.message}`);
+  }
+  if (wordsRes.error) {
+    throw new Error(`Failed to count dictionary words: ${wordsRes.error.message}`);
+  }
+
+  const counts = new Map<string, number>();
+  for (const row of wordsRes.data ?? []) {
+    if (!row.unit_id) continue;
+    const key = String(row.unit_id);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return ((unitsRes.data ?? []) as Unit[]).map((unit) => ({
+    id: unit.id,
+    user_id: unit.user_id,
+    source_type: unit.source_type,
+    book_number: unit.book_number,
+    unit_number: unit.unit_number,
+    title: unit.title,
+    cefr_level: unit.cefr_level,
+    word_count: counts.get(unit.id) ?? 0,
+    created_at: unit.created_at,
+  }));
+}
+
+export async function createUserDictionary(
+  supabase: SupabaseClient,
+  userId: string,
+  input: {
+    title: string;
+    sourceType: WordSourceType;
+    cefrLevel?: CefrLevelCode | null;
+  },
+): Promise<SourceDictionary> {
+  const cleanTitle = input.title.trim();
+
+  const { data: existing, error: existingErr } = await supabase
+    .from("units")
+    .select("*")
+    .eq("user_id", userId)
+    .ilike("title", cleanTitle)
+    .is("book_number", null)
+    .is("unit_number", null)
+    .maybeSingle();
+
+  if (existingErr) {
+    throw new Error(`Failed to check existing dictionaries: ${existingErr.message}`);
+  }
+
+  if (existing) {
+    const { count } = await supabase
+      .from("words")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("unit_id", existing.id);
+
+    const typed = existing as Unit;
+    return {
+      ...typed,
+      word_count: count ?? 0,
+    };
+  }
+
+  const { data: created, error } = await supabase
+    .from("units")
+    .insert({
+      user_id: userId,
+      source_type: input.sourceType,
+      book_number: null,
+      unit_number: null,
+      title: cleanTitle,
+      cefr_level: input.cefrLevel ?? null,
+    })
+    .select("*")
+    .single();
+
+  if (error || !created) {
+    throw new Error(`Failed to create dictionary: ${error?.message ?? "unknown"}`);
+  }
+
+  const typed = created as Unit;
+  return {
+    ...typed,
+    word_count: 0,
+  };
+}
+
+export async function deleteUserDictionary(
+  supabase: SupabaseClient,
+  userId: string,
+  dictionaryId: string,
+  deleteWords: boolean,
+): Promise<{ deletedWordsCount: number; deletedDictionary: boolean }> {
+  const { data: owned, error: findErr } = await supabase
+    .from("units")
+    .select("id")
+    .eq("id", dictionaryId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (findErr) {
+    throw new Error(`Failed to inspect dictionary: ${findErr.message}`);
+  }
+  if (!owned) {
+    return { deletedWordsCount: 0, deletedDictionary: false };
+  }
+
+  let deletedWordsCount = 0;
+  if (deleteWords) {
+    const { data: deletedWords, error: delWordsErr } = await supabase
+      .from("words")
+      .delete()
+      .eq("user_id", userId)
+      .eq("unit_id", dictionaryId)
+      .select("id");
+
+    if (delWordsErr) {
+      throw new Error(`Failed to delete dictionary words: ${delWordsErr.message}`);
+    }
+    deletedWordsCount = deletedWords?.length ?? 0;
+  } else {
+    const { error: detachErr } = await supabase
+      .from("words")
+      .update({ unit_id: null })
+      .eq("user_id", userId)
+      .eq("unit_id", dictionaryId);
+
+    if (detachErr) {
+      throw new Error(`Failed to detach dictionary words: ${detachErr.message}`);
+    }
+  }
+
+  const { error: delUnitErr } = await supabase
+    .from("units")
+    .delete()
+    .eq("id", dictionaryId)
+    .eq("user_id", userId);
+
+  if (delUnitErr) {
+    throw new Error(`Failed to delete dictionary: ${delUnitErr.message}`);
+  }
+
+  return { deletedWordsCount, deletedDictionary: true };
+}
+
+export async function deleteWordsBySourceType(
+  supabase: SupabaseClient,
+  userId: string,
+  sourceType: WordSourceType,
+): Promise<{ deletedWordsCount: number }> {
+  const { data: deletedWords, error } = await supabase
+    .from("words")
+    .delete()
+    .eq("user_id", userId)
+    .eq("source_type", sourceType)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to delete words for source "${sourceType}": ${error.message}`);
+  }
+
+  return { deletedWordsCount: deletedWords?.length ?? 0 };
+}
+
+export async function importReferencePackForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  packId: string,
+): Promise<{
+  dictionary: SourceDictionary;
+  savedWords: WordBundle[];
+  skippedDuplicates: Array<{ word: string; existingWordId?: string }>;
+}> {
+  const pack = getReferencePackById(packId);
+  if (!pack) {
+    throw new Error(`Unknown reference pack: ${packId}`);
+  }
+
+  const dictionary = await createUserDictionary(supabase, userId, {
+    title: pack.dictionaryTitle,
+    sourceType: "cefr",
+    cefrLevel: pack.items[0]?.cefrLevel ?? null,
+  });
+
+  const { savedWords, skippedDuplicates } = await createWordsBatchForUser(
+    supabase,
+    userId,
+    pack.items.map((item) => ({
+      word: item.word,
+      lemma: item.lemma,
+      ipa: item.ipa,
+      partOfSpeech: item.partOfSpeech,
+      cefrLevel: item.cefrLevel,
+      englishDefinition: item.englishDefinition,
+      uzbekTranslation: item.uzbekTranslation,
+      russianTranslation: item.russianTranslation,
+      usageNotes: `${item.tableTag} · ${item.helperForm}. ${item.usageNotes}`,
+      commonMistakes: item.commonMistakes,
+      exampleSentence: item.exampleSentence,
+      exampleUzbek: item.exampleUzbek,
+      exampleRussian: item.exampleRussian,
+    })),
+    {
+      sourceType: "cefr",
+      unitId: dictionary.id,
+      modelUsed: "curated-reference-table",
+    },
+  );
+
+  return {
+    dictionary: {
+      ...dictionary,
+      word_count: dictionary.word_count + savedWords.length,
+    },
+    savedWords,
+    skippedDuplicates,
+  };
+}
+
+export async function deleteReferencePackForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  packId: string,
+): Promise<{ deletedWordsCount: number; deletedDictionary: boolean }> {
+  const pack = getReferencePackById(packId);
+  if (!pack) {
+    throw new Error(`Unknown reference pack: ${packId}`);
+  }
+
+  const { data: existing, error } = await supabase
+    .from("units")
+    .select("id")
+    .eq("user_id", userId)
+    .ilike("title", pack.dictionaryTitle)
+    .is("book_number", null)
+    .is("unit_number", null)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to find reference pack dictionary: ${error.message}`);
+  }
+
+  if (!existing?.id) {
+    return { deletedWordsCount: 0, deletedDictionary: false };
+  }
+
+  return deleteUserDictionary(supabase, userId, String(existing.id), true);
 }

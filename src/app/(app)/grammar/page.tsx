@@ -1,0 +1,15 @@
+import { redirect } from "next/navigation";
+import { GrammarHubClient } from "@/components/grammar/grammar-hub-client";
+import { readGrammarProgressFromUser } from "@/lib/grammar/progress";
+import { getRequestAuthContext } from "@/lib/supabase/request-context";
+
+export const dynamic = "force-dynamic";
+
+export default async function GrammarPage() {
+  const ctx = await getRequestAuthContext();
+  if (!ctx) redirect("/login");
+
+  const progress = readGrammarProgressFromUser(ctx.user);
+
+  return <GrammarHubClient initialProgress={progress} />;
+}

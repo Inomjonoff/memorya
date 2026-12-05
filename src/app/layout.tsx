@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s · MEMORYA",
   },
   description:
-    "Personal AI-powered English vocabulary platform with CEFR A1–C2 progression, Gemini analysis, and FSRS spaced repetition.",
+    "Personal AI-powered English vocabulary platform with CEFR A1–C2 progression, EmirAI analysis, grammar lessons, and FSRS spaced repetition.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

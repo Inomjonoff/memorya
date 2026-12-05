@@ -1,22 +1,18 @@
 import { redirect } from "next/navigation";
 import { RecommendationsClient } from "@/components/recommendations/recommendations-client";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuthContext } from "@/lib/supabase/request-context";
 import type { AiRecommendation } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 export default async function RecommendationsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const ctx = await getRequestAuthContext();
+  if (!ctx) redirect("/login");
 
-  if (!user) redirect("/login");
-
-  const { data } = await supabase
+  const { data } = await ctx.supabase
     .from("ai_recommendations")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", ctx.user.id)
     .in("status", ["pending", "saved_for_later"])
     .order("created_at", { ascending: false })
     .limit(40);

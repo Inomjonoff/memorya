@@ -1,24 +1,26 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { VocabularyClient } from "@/components/vocabulary/vocabulary-client";
-import { listUserWords } from "@/lib/data/vocabulary-service";
-import { createClient } from "@/lib/supabase/server";
+import {
+  listUserDictionaries,
+  listUserWords,
+} from "@/lib/data/vocabulary-service";
+import { getRequestAuthContext } from "@/lib/supabase/request-context";
 
 export const dynamic = "force-dynamic";
 
 export default async function VocabularyPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const ctx = await getRequestAuthContext();
+  if (!ctx) redirect("/login");
 
-  if (!user) redirect("/login");
-
-  const words = await listUserWords(supabase, user.id);
+  const [words, dictionaries] = await Promise.all([
+    listUserWords(ctx.supabase, ctx.user.id),
+    listUserDictionaries(ctx.supabase, ctx.user.id),
+  ]);
 
   return (
     <Suspense fallback={<div className="py-10 text-sm text-[#556372]">Loading vocabulary...</div>}>
-      <VocabularyClient initialWords={words} />
+      <VocabularyClient initialWords={words} initialDictionaries={dictionaries} />
     </Suspense>
   );
 }

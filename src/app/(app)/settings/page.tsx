@@ -1,24 +1,17 @@
 import { redirect } from "next/navigation";
 import { SettingsClient } from "@/components/settings/settings-client";
-import { ensureUserProfile } from "@/lib/data/vocabulary-service";
-import { createClient } from "@/lib/supabase/server";
+import { getRequestAuthContext } from "@/lib/supabase/request-context";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect("/login");
-
-  const profile = await ensureUserProfile(supabase, user);
+  const ctx = await getRequestAuthContext();
+  if (!ctx) redirect("/login");
 
   return (
     <SettingsClient
-      initialProfile={profile}
-      userEmail={user.email ?? null}
+      initialProfile={ctx.profile}
+      userEmail={ctx.user.email ?? null}
     />
   );
 }

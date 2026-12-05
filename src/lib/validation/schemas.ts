@@ -36,6 +36,7 @@ export const wordInputSchema = z.object({
   cefr_level: cefrLevelSchema.default("B1"),
   cefr_confidence: z.number().min(0).max(1).nullable().optional(),
   source_type: wordSourceSchema.default("user"),
+  unit_id: z.string().uuid().nullable().optional(),
   book_number: z.number().int().min(1).max(12).nullable().optional(),
   unit_number: z.number().int().min(1).max(100).nullable().optional(),
   unit_title: z.string().trim().max(160).nullable().optional(),
@@ -284,6 +285,7 @@ export const aiBatchRequestSchema = z.object({
     .max(4000, "Input must be 4000 characters or fewer."),
   requestedCount: z.number().int().min(1).max(50).optional(),
   autoSave: z.boolean().default(true),
+  unitId: z.string().uuid().nullable().optional(),
   unitTitle: z.string().trim().max(160).nullable().optional(),
   excludeWords: z.array(z.string().trim().max(120)).max(500).default([]),
 });
@@ -291,5 +293,27 @@ export const aiBatchRequestSchema = z.object({
 export const vocabularyBatchSaveSchema = z.object({
   entries: z.array(aiBatchEntrySchema).min(1).max(120),
   sourceType: wordSourceSchema.default("gemini"),
+  unitId: z.string().uuid().nullable().optional(),
   unitTitle: z.string().trim().max(160).nullable().optional(),
+});
+
+export const sourceDictionaryCreateSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(2, "Dictionary title must be at least 2 characters.")
+    .max(120, "Dictionary title must be 120 characters or fewer."),
+  sourceType: wordSourceSchema.default("user"),
+  cefrLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]).nullable().optional(),
+});
+
+export const referencePackImportSchema = z.object({
+  packId: z.string().trim().min(2).max(80),
+});
+
+export const grammarAttemptSchema = z.object({
+  topicSlug: z.string().trim().min(2).max(100),
+  cefrLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
+  correctCount: z.number().int().min(0).max(100),
+  totalCount: z.number().int().min(1).max(100),
 });

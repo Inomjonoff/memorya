@@ -34,6 +34,7 @@ export async function POST(request: Request) {
       parsed.data.entries,
       {
         sourceType: parsed.data.sourceType,
+        unitId: parsed.data.unitId ?? null,
         unitTitle: parsed.data.unitTitle ?? null,
       },
     );
