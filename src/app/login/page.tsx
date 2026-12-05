@@ -84,6 +84,14 @@ function LoginFormContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
+  function persistOAuthStateCookies() {
+    const chosenLang = selectedLanguage || language;
+    const isHttps = window.location.protocol === "https:";
+    const cookieFlags = `Path=/; Max-Age=600; SameSite=Lax${isHttps ? "; Secure" : ""}`;
+    document.cookie = `memorya_auth_next=${encodeURIComponent(safeNext)}; ${cookieFlags}`;
+    document.cookie = `memorya_auth_lang=${encodeURIComponent(chosenLang)}; ${cookieFlags}`;
+  }
+
   async function handleOAuth(provider: "google" | "apple") {
     if (!configured) {
       setErrorMsg(dict.auth.setupNoticeBody);
@@ -96,14 +104,15 @@ function LoginFormContent() {
 
     try {
       const supabase = createClient();
-      const callbackUrl = new URL("/auth/callback", window.location.origin);
-      callbackUrl.searchParams.set("next", safeNext);
-      callbackUrl.searchParams.set("lang", selectedLanguage || language);
+      persistOAuthStateCookies();
+
+      // Keep redirectTo free of query parameters so exact Supabase Redirect URL allowlist entries match without falling back to Site URL.
+      const callbackUrl = new URL("/auth/callback", window.location.origin).toString();
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: callbackUrl.toString(),
+          redirectTo: callbackUrl,
           skipBrowserRedirect: true,
         },
       });
@@ -185,6 +194,7 @@ function LoginFormContent() {
         router.push(safeNext);
         router.refresh();
       } else {
+        persistOAuthStateCookies();
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -192,7 +202,7 @@ function LoginFormContent() {
             data: {
               display_name: displayName.trim() || email.split("@")[0],
             },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}&lang=${selectedLanguage || language}`,
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
         });
         if (error) {
