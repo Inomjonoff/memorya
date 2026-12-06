@@ -162,8 +162,12 @@ interface MemoryaAndroidBridge {
   speak?: (text: string, accent: string, rate: number) => void;
   stopSpeech?: () => void;
   vibrateTap?: () => void;
+  isOnline?: () => boolean;
+  startGoogleSignIn?: (startUrl: string) => void;
+  flushCookies?: () => void;
   openOfflineStudio?: () => void;
   openCloudWorkspace?: () => void;
+  openExternalUrl?: (url: string) => void;
 }
 
 declare global {

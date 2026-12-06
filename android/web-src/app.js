@@ -127,8 +127,8 @@
       navCloud: "Cloud & AI",
       online: "Onlayn",
       offline: "Oflayn",
-      subtitle: "Android Oflayn Studiya",
-      fallbackMsg: "Internet ulanmagani uchun MEMORYA Oflayn Studiya ochildi. Barcha lug'at, jadvallar va 36 ta grammatika darsi internetsiz ishlaydi.",
+      subtitle: "Android Oflayn Rejim",
+      fallbackMsg: "Ilova birinchi marta internetsiz ochildi. Hozir o'rnatilgan oflayn rejim ishlayapti; bir marta internetga ulansangiz to'liq MEMORYA interfeysi avtomatik saqlanadi.",
       heroTitle: "Internetsiz ham to'liq ingliz tili mashg'uloti",
       heroDesc: "Oflayn so'z yodlash, 5 ta tayyor jadval (Countable / Uncountable), A1–C2 grammatika va Android ovozli talaffuz.",
       openCloudBtn: "Cloud Workspace'ni ochish (EmirAI)",
@@ -187,8 +187,8 @@
       navCloud: "Cloud & AI",
       online: "Online",
       offline: "Offline",
-      subtitle: "Android Offline Studio",
-      fallbackMsg: "Opened Offline Studio because network is unavailable. Vocabulary, tables, and all 36 A1–C2 grammar lessons work offline.",
+      subtitle: "Android Offline Bootstrap",
+      fallbackMsg: "Opened without cache on first offline launch. Connect online once so the full MEMORYA app caches automatically for offline use.",
       heroTitle: "Full English mastery — even with zero internet",
       heroDesc: "Offline flashcards, 5 curated reference tables (Countable/Uncountable), complete A1–C2 grammar & Android native TTS.",
       openCloudBtn: "Open Cloud Workspace (EmirAI)",
@@ -247,8 +247,8 @@
       navCloud: "Cloud и AI",
       online: "Онлайн",
       offline: "Офлайн",
-      subtitle: "Android Офлайн-студия",
-      fallbackMsg: "Открыта Офлайн-студия (нет сети). Словарь, таблицы и все 36 уроков A1–C2 доступны без интернета.",
+      subtitle: "Android Офлайн-режим",
+      fallbackMsg: "Первый запуск без сети. Подключите интернет один раз, чтобы полный интерфейс MEMORYA автоматически сохранился для офлайна.",
       heroTitle: "Полноценная учёба без интернета",
       heroDesc: "Флеш-карточки, 5 таблиц (исчисляемые/неисчисляемые), вся грамматика A1–C2 и встроенная озвучка Android.",
       openCloudBtn: "Открыть облако (EmirAI)",
@@ -400,9 +400,19 @@
     var bannerEl = document.getElementById("bannerContainer");
     if (window.location.search.indexOf("fallback=1") >= 0 && !bannerEl.dataset.dismissed) {
       bannerEl.innerHTML =
-        '<div style="padding:10px 14px 0"><div class="card card-warn row-between" style="padding:12px 14px;font-size:12px;"><span>' +
+        '<div style="padding:10px 14px 0"><div class="card card-warn" style="padding:12px 14px;font-size:12px;display:flex;flex-direction:column;gap:8px;"><span>' +
         esc(d.fallbackMsg) +
-        '</span><button class="btn btn-sm btn-outline" id="dismissFallbackBtn">OK</button></div></div>';
+        '</span><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-sm btn-teal" id="retryCloudBtn">' +
+        esc(d.openCloudBtn) +
+        '</button><button class="btn btn-sm btn-outline" id="dismissFallbackBtn">OK</button></div></div></div>';
+      var rc = document.getElementById("retryCloudBtn");
+      if (rc) {
+        rc.onclick = function () {
+          if (window.MemoryaAndroid && window.MemoryaAndroid.openCloudWorkspace) {
+            window.MemoryaAndroid.openCloudWorkspace();
+          }
+        };
+      }
       var db = document.getElementById("dismissFallbackBtn");
       if (db) {
         db.onclick = function () {

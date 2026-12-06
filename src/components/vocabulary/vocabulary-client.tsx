@@ -41,6 +41,10 @@ import {
   getCachedWords,
   upsertCachedWord,
 } from "@/lib/offline/db";
+import {
+  resolveClientDictionaries,
+  resolveClientWords,
+} from "@/lib/offline/hydration";
 import type {
   CefrLevelCode,
   LearningStatus,
@@ -97,20 +101,18 @@ export function VocabularyClient({
   }
 
   useEffect(() => {
-    if (initialWords.length > 0) {
-      void cacheWordsOffline(initialWords);
-    } else if (!isOnline) {
-      void getCachedWords().then((cached) => {
-        if (cached.length > 0) setWords(cached);
-      });
-    }
-    if (initialDictionaries.length > 0) {
-      void cacheDictionariesOffline(initialDictionaries);
-    } else if (!isOnline) {
-      void getCachedDictionaries().then((cached) => {
-        if (cached.length > 0) setDictionaries(cached);
-      });
-    }
+    let active = true;
+    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+      if (active) setWords(resolved);
+    });
+    void resolveClientDictionaries(initialDictionaries, isOnline).then(
+      (resolved) => {
+        if (active) setDictionaries(resolved);
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [initialWords, initialDictionaries, isOnline]);
 
   async function reloadWords() {

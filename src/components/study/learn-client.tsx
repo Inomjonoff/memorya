@@ -24,11 +24,10 @@ import {
 } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import {
-  cacheWordsOffline,
   enqueueOfflineMutation,
-  getCachedWords,
   upsertCachedWord,
 } from "@/lib/offline/db";
+import { resolveClientWords } from "@/lib/offline/hydration";
 import { scheduleWordReview } from "@/lib/srs/fsrs";
 import { createUuid } from "@/lib/utils";
 import type { CefrLevelCode, StudySession, WordBundle } from "@/types/database";
@@ -62,13 +61,13 @@ export function LearnClient({
   const [sessionDone, setSessionDone] = useState(false);
 
   useEffect(() => {
-    if (initialWords.length > 0) {
-      void cacheWordsOffline(initialWords);
-    } else if (!isOnline) {
-      void getCachedWords().then((cached) => {
-        if (cached.length > 0) setWords(cached);
-      });
-    }
+    let active = true;
+    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+      if (active) setWords(resolved);
+    });
+    return () => {
+      active = false;
+    };
   }, [initialWords, isOnline]);
 
   const unstudiedPool = useMemo(() => {

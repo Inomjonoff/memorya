@@ -86,6 +86,7 @@ function LoginFormContent() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [inAndroidApp, setInAndroidApp] = useState(false);
+  const [hasNativeGoogleBridge, setHasNativeGoogleBridge] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -93,6 +94,10 @@ function LoginFormContent() {
       if (!active) return;
       const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
       setInAndroidApp(isRunningInMemoryaAndroid() || /; wv\)/i.test(ua));
+      setHasNativeGoogleBridge(
+        typeof window !== "undefined" &&
+          Boolean(window.MemoryaAndroid?.startGoogleSignIn),
+      );
     });
     return () => {
       active = false;
@@ -148,6 +153,19 @@ function LoginFormContent() {
       if (provider === "apple" && !appleEnabled) {
         setAppleNotice(dict.auth.appleComingSoon);
         setOauthProvider(null);
+        return;
+      }
+
+      const chosenLang = selectedLanguage || language;
+
+      if (provider === "google" && isRunningInMemoryaAndroid() && window.MemoryaAndroid?.startGoogleSignIn) {
+        const startUrl = new URL("/auth/android-start", window.location.origin);
+        startUrl.searchParams.set("next", safeNext);
+        startUrl.searchParams.set("lang", chosenLang);
+        window.MemoryaAndroid.startGoogleSignIn(startUrl.toString());
+        setTimeout(() => {
+          setOauthProvider(null);
+        }, 1500);
         return;
       }
 
@@ -384,26 +402,15 @@ function LoginFormContent() {
                 </div>
               )}
 
-              {inAndroidApp && (
+              {inAndroidApp && !hasNativeGoogleBridge && (
                 <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] px-3.5 py-2.5 text-xs text-[#8a5415] space-y-2">
                   <p>
                     {language === "uz"
-                      ? "Android ilova ichida Google kirish cheklangan bo'lishi mumkin — quyidagi Email va parol orqali kiring."
+                      ? "Android ilova ichida Google kirish uchun yangi APK versiyasini yuklang yoki quyidagi Email va parol orqali kiring."
                       : language === "ru"
-                        ? "Внутри Android-приложения вход через Google может блокироваться — войдите по Email и паролю ниже."
-                        : "Inside the Android app, Google OAuth may require Chrome; sign in directly with Email & password below."}
+                        ? "Для входа через Google обновите APK или войдите по Email и паролю ниже."
+                        : "Update the APK for Chrome Custom Tab Google Sign-In or sign in with Email & password below."}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => window.MemoryaAndroid?.openOfflineStudio?.()}
-                    className="font-semibold text-[#134a49] underline cursor-pointer"
-                  >
-                    {language === "uz"
-                      ? "Oflayn studiyaga qaytish →"
-                      : language === "ru"
-                        ? "Вернуться в офлайн-студию →"
-                        : "Return to Offline Studio →"}
-                  </button>
                 </div>
               )}
             </div>

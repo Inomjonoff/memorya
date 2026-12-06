@@ -27,6 +27,7 @@ export interface SyncStatusSnapshot {
 }
 
 let activeSyncPromise: Promise<SyncResult> | null = null;
+let activePrewarmPromise: Promise<void> | null = null;
 
 export interface SyncResult {
   syncedCount: number;
@@ -37,12 +38,92 @@ export interface SyncResult {
 const OFFLINE_PREWARM_ROUTES = [
   "/dashboard",
   "/vocabulary",
+  "/vocabulary?tab=tables",
+  "/grammar",
+  "/grammar/a1-present-simple-habits",
   "/learn",
   "/review",
   "/quiz",
-  "/grammar",
+  "/statistics",
   "/settings",
+  "/recommendations",
+  "/analyzer",
+  "/instructor",
 ];
+
+function extractStaticAssetUrlsFromHtml(html: string): string[] {
+  const discovered = new Set<string>();
+  const pattern = /\/_next\/static\/(?:chunks|css|media)\/[^"'\s<>\\)]+/g;
+  let match = pattern.exec(html);
+  while (match !== null) {
+    discovered.add(match[0]);
+    match = pattern.exec(html);
+  }
+  return Array.from(discovered);
+}
+
+async function prewarmRouteShells(extraWordId?: string): Promise<void> {
+  if (typeof window === "undefined" || !navigator.onLine) return;
+  if (activePrewarmPromise) return activePrewarmPromise;
+
+  activePrewarmPromise = (async () => {
+    try {
+      const routes = extraWordId
+        ? [...OFFLINE_PREWARM_ROUTES, `/vocabulary/${extraWordId}`]
+        : OFFLINE_PREWARM_ROUTES;
+
+      const staticAssetUrls = new Set<string>();
+
+      // Fetch full HTML documents (triggers Service Worker HTML + template cache)
+      const htmlResults = await Promise.allSettled(
+        routes.map(async (route) => {
+          const res = await fetch(route, {
+            credentials: "same-origin",
+            headers: {
+              "X-Memorya-Prewarm": "1",
+              Accept: "text/html",
+            },
+          });
+          if (res.ok && !res.redirected) {
+            const text = await res.text();
+            for (const asset of extractStaticAssetUrlsFromHtml(text)) {
+              staticAssetUrls.add(asset);
+            }
+          }
+        }),
+      );
+      void htmlResults;
+
+      // Pre-warm all discovered Next.js JS/CSS/font chunks
+      const assetList = Array.from(staticAssetUrls);
+      const batchSize = 8;
+      for (let i = 0; i < assetList.length; i += batchSize) {
+        const chunk = assetList.slice(i, i + batchSize);
+        await Promise.allSettled(
+          chunk.map((assetUrl) =>
+            fetch(assetUrl, { credentials: "same-origin" }).catch(() => undefined),
+          ),
+        );
+      }
+
+      // Pre-warm RSC flight payloads so <Link> navigation is instant offline
+      await Promise.allSettled(
+        routes.map((route) =>
+          fetch(route, {
+            credentials: "same-origin",
+            headers: {
+              RSC: "1",
+            },
+          }).catch(() => undefined),
+        ),
+      );
+    } finally {
+      activePrewarmPromise = null;
+    }
+  })();
+
+  return activePrewarmPromise;
+}
 
 export async function syncPendingMutations(): Promise<SyncResult> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -80,23 +161,26 @@ export async function syncPendingMutations(): Promise<SyncResult> {
       });
 
       if (!response.ok) {
-        const errPayload = (await response.json().catch(() => null)) as { error?: string } | null;
-        const msg = errPayload?.error || `Sync failed with HTTP ${response.status}`;
+        const text = await response.text();
         for (const item of queue) {
-          await updatePendingMutationError(item.clientEventId, msg);
+          await updatePendingMutationError(
+            item.clientEventId,
+            `HTTP ${response.status}: ${text.slice(0, 120)}`,
+          );
         }
-        await setSyncMeta("lastSyncError", msg);
-        return { syncedCount: 0, failedCount: queue.length, errorMessage: msg };
+        const err = `Sync failed (${response.status})`;
+        await setSyncMeta("lastSyncError", err);
+        return { syncedCount: 0, failedCount: queue.length, errorMessage: err };
       }
 
-      const result = (await response.json()) as {
-        acknowledgedIds?: string[];
-        failedIds?: Array<{ id: string; reason: string }>;
+      const data = (await response.json()) as {
+        syncedEventIds?: string[];
+        failed?: Array<{ id: string; error: string }>;
       };
 
-      const acked = new Set(result.acknowledgedIds ?? []);
+      const syncedSet = new Set(data.syncedEventIds ?? []);
       const failedMap = new Map(
-        (result.failedIds ?? []).map((entry) => [entry.id, entry.reason]),
+        (data.failed ?? []).map((item) => [item.id, item.error]),
       );
 
       let syncedCount = 0;
@@ -108,11 +192,11 @@ export async function syncPendingMutations(): Promise<SyncResult> {
             ? item.payload.clientEventId
             : item.kind === "quiz"
               ? item.payload.clientQuizId
-              : item.kind === "session"
-                ? item.payload.clientSessionId
-                : item.payload.clientEventId;
+              : item.kind === "grammar"
+                ? item.payload.clientEventId
+                : item.payload.clientSessionId;
 
-        if (acked.has(key) || !failedMap.has(key)) {
+        if (syncedSet.has(key)) {
           await removePendingMutation(item.clientEventId);
           syncedCount += 1;
         } else {
@@ -161,10 +245,16 @@ export async function refreshOfflineSnapshot(prewarmShell = false): Promise<bool
       fetch("/api/dictionaries", { cache: "no-store" }),
     ]);
 
+    let firstWordId: string | undefined;
+    const pendingNow = await getPendingMutations();
+
     if (vocabRes.ok) {
       const data = (await vocabRes.json()) as { words?: WordBundle[] };
       if (Array.isArray(data.words)) {
-        await cacheWordsOffline(data.words);
+        if (pendingNow.length === 0) {
+          await cacheWordsOffline(data.words);
+        }
+        firstWordId = data.words[0]?.id;
       }
     }
 
@@ -193,12 +283,8 @@ export async function refreshOfflineSnapshot(prewarmShell = false): Promise<bool
       }
     }
 
-    if (prewarmShell && typeof window !== "undefined") {
-      await Promise.allSettled(
-        OFFLINE_PREWARM_ROUTES.map((route) =>
-          fetch(route, { credentials: "same-origin" }).catch(() => undefined),
-        ),
-      );
+    if (prewarmShell) {
+      await prewarmRouteShells(firstWordId);
     }
 
     await setSyncMeta("lastSyncedAt", new Date().toISOString());
@@ -209,16 +295,16 @@ export async function refreshOfflineSnapshot(prewarmShell = false): Promise<bool
 }
 
 export async function getSyncStatusSnapshot(): Promise<SyncStatusSnapshot> {
-  const [queue, lastSyncedRaw, lastErrRaw] = await Promise.all([
+  const [pending, lastSyncedAt, lastError] = await Promise.all([
     getPendingMutations(),
     getSyncMeta("lastSyncedAt"),
     getSyncMeta("lastSyncError"),
   ]);
 
   return {
-    pendingCount: queue.length,
-    lastSyncedAt: typeof lastSyncedRaw === "string" ? lastSyncedRaw : null,
-    lastError: typeof lastErrRaw === "string" ? lastErrRaw : null,
-    isSyncing: activeSyncPromise !== null,
+    pendingCount: pending.length,
+    lastSyncedAt: typeof lastSyncedAt === "string" ? lastSyncedAt : null,
+    lastError: typeof lastError === "string" ? lastError : null,
+    isSyncing: Boolean(activeSyncPromise),
   };
 }

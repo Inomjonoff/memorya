@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Edit3, Trash2 } from "lucide-react";
 import { PronunciationControls, SpeakButton } from "@/components/ui/speak-button";
 import { useAppContext } from "@/components/providers/app-provider";
@@ -22,7 +22,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { WordFormModal } from "@/components/vocabulary/word-form-modal";
-import { deleteCachedWord, upsertCachedWord } from "@/lib/offline/db";
+import {
+  deleteCachedWord,
+  getCachedWords,
+  upsertCachedWord,
+} from "@/lib/offline/db";
 import { formatIntervalDays, formatShortDate } from "@/lib/utils";
 import type { ReviewLog, WordBundle } from "@/types/database";
 
@@ -33,12 +37,28 @@ export function WordDetailClient({
   initialWord: WordBundle;
   reviewHistory: ReviewLog[];
 }) {
+  const params = useParams<{ id?: string }>();
+  const routeId = typeof params?.id === "string" ? params.id : initialWord.id;
   const router = useRouter();
   const { dict, isOnline } = useAppContext();
   const [word, setWord] = useState<WordBundle>(initialWord);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!isOnline || routeId !== initialWord.id) {
+      void getCachedWords().then((cached) => {
+        if (!active) return;
+        const found = cached.find((item) => item.id === routeId);
+        if (found) setWord(found);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [initialWord.id, isOnline, routeId]);
 
   async function handleDelete() {
     setDeleting(true);

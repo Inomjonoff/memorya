@@ -113,7 +113,16 @@ export function AppProvider({
         if (snap.pendingCount > 0) {
           await syncPendingMutations();
         }
-        await refreshOfflineSnapshot();
+        let shouldPrewarm = false;
+        try {
+          if (window.sessionStorage.getItem("memorya_shell_prewarmed_v4") !== "1") {
+            shouldPrewarm = true;
+            window.sessionStorage.setItem("memorya_shell_prewarmed_v4", "1");
+          }
+        } catch {
+          shouldPrewarm = true;
+        }
+        await refreshOfflineSnapshot(shouldPrewarm);
         await refreshSyncBadge();
       }
     })();

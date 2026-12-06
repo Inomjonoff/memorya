@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -34,15 +34,42 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  getCachedProfile,
+  getCachedWords,
+  getPendingMutations,
+} from "@/lib/offline/db";
+import { buildOfflineDashboardSummary } from "@/lib/offline/hydration";
 import { formatShortDate } from "@/lib/utils";
 import type { DashboardSummary } from "@/types/database";
 
 export function DashboardClient({ initialData }: { initialData: DashboardSummary }) {
   const router = useRouter();
   const { dict, isOnline } = useAppContext();
-  const [data] = useState<DashboardSummary>(initialData);
+  const [data, setData] = useState<DashboardSummary>(initialData);
   const [loadingStarter, setLoadingStarter] = useState(false);
   const [starterMessage, setStarterMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      getCachedWords(),
+      getCachedProfile(),
+      getPendingMutations(),
+    ]).then(([cachedWords, cachedProfile, pending]) => {
+      if (!active) return;
+      if (!isOnline || pending.length > 0) {
+        setData(
+          buildOfflineDashboardSummary(initialData, cachedWords, cachedProfile),
+        );
+      } else {
+        setData(initialData);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialData, isOnline]);
 
   const progressPct = Math.min(
     100,

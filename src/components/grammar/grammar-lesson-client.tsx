@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -25,7 +25,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SpeakButton } from "@/components/ui/speak-button";
-import { gradeGrammarQuiz } from "@/lib/data/grammar-curriculum";
+import {
+  getGrammarLessonBySlug,
+  gradeGrammarQuiz,
+  GRAMMAR_LESSONS,
+} from "@/lib/data/grammar-curriculum";
 import type {
   GrammarLesson,
   GrammarQuizQuestion,
@@ -133,7 +137,46 @@ const COPY: Record<
   },
 };
 
-export function GrammarLessonClient({
+export function GrammarLessonClient(props: {
+  lesson: GrammarLesson;
+  initialTopicProgress: GrammarTopicProgress | null;
+  prevSlug: string | null;
+  prevTitle: string | null;
+  nextSlug: string | null;
+  nextTitle: string | null;
+}) {
+  const params = useParams<{ slug?: string }>();
+  const routeSlug =
+    typeof params?.slug === "string" ? params.slug : props.lesson.slug;
+  const activeLesson =
+    (routeSlug !== props.lesson.slug
+      ? getGrammarLessonBySlug(routeSlug)
+      : null) ?? props.lesson;
+
+  const matched = activeLesson.slug === props.lesson.slug;
+  const idx = matched
+    ? -1
+    : GRAMMAR_LESSONS.findIndex((item) => item.slug === activeLesson.slug);
+  const prevLesson = idx > 0 ? GRAMMAR_LESSONS[idx - 1]! : null;
+  const nextLesson =
+    idx >= 0 && idx < GRAMMAR_LESSONS.length - 1
+      ? GRAMMAR_LESSONS[idx + 1]!
+      : null;
+
+  return (
+    <GrammarLessonInner
+      key={activeLesson.slug}
+      lesson={activeLesson}
+      initialTopicProgress={matched ? props.initialTopicProgress : null}
+      prevSlug={matched ? props.prevSlug : (prevLesson?.slug ?? null)}
+      prevTitle={matched ? props.prevTitle : (prevLesson?.titleEn ?? null)}
+      nextSlug={matched ? props.nextSlug : (nextLesson?.slug ?? null)}
+      nextTitle={matched ? props.nextTitle : (nextLesson?.titleEn ?? null)}
+    />
+  );
+}
+
+function GrammarLessonInner({
   lesson,
   initialTopicProgress,
   prevSlug,

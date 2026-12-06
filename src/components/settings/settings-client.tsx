@@ -404,40 +404,59 @@ export function SettingsClient({
         </CardContent>
       </Card>
 
-      {/* Android Native APK & Offline Studio */}
+      {/* Android Native APK */}
       <Card className="border-[#bfe0dd] bg-[#f8fbfa]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Smartphone className="h-5 w-5 text-[#1f6e6c]" />
             <span>
               {language === "uz"
-                ? "Android ilova (.apk · Offline + Cloud)"
+                ? "Android ilova (.apk · Onlayn va Oflayn bir xil)"
                 : language === "ru"
-                  ? "Android-приложение (.apk · Офлайн + Облако)"
-                  : "Android App (.apk · Offline + Cloud)"}
+                  ? "Android-приложение (.apk · Онлайн и Офлайн 1:1)"
+                  : "Android App (.apk · Unified Online & Offline)"}
             </span>
           </CardTitle>
           <CardDescription>
             {androidNative
-              ? "Android Native TTS bridge and local Offline Studio are active on this device."
-              : "Install MEMORYA directly on Android with 36 built-in A1–C2 grammar lessons, 5 reference tables, offline native voice TTS, and instant cloud workspace sync."}
+              ? language === "uz"
+                ? "Siz Android ilova ichidasiz — onlayn interfeys, Google kirish, oflayn kesh va Android ovozli talaffuz faol."
+                : language === "ru"
+                  ? "Вы в Android-приложении — единый интерфейс, вход Google, офлайн-кэш и нативный голос активны."
+                  : "Android native wrapper active — unified MEMORYA UI, Chrome Custom Tab Google Sign-In, offline cache, and Android TTS voice enabled."
+              : language === "uz"
+                ? "Onlayn veb-ilova bilan bir xil interfeysga ega Android .apk: internetsiz ham lug'at, jadval, flashcard va 36 grammatika darslari ishlaydi."
+                : language === "ru"
+                  ? "Android .apk с тем же интерфейсом, что и веб-версия: словари, таблицы, карточки и 36 уроков грамматики работают без интернета."
+                  : "Install the MEMORYA Android .apk with the exact same UI online and offline, plus native Android voice TTS and Google Sign-In."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-2.5">
           {androidNative ? (
             <>
-              <Badge variant="teal">Android Native TTS Active</Badge>
+              <Badge variant="teal">Android Native App · Active</Badge>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => window.MemoryaAndroid?.openOfflineStudio?.()}
+                disabled={!isOnline || cachingOffline}
+                onClick={async () => {
+                  setCachingOffline(true);
+                  try {
+                    await refreshCache();
+                    const next = await getOfflineCacheSummary();
+                    setOfflineSummary(next);
+                  } finally {
+                    setCachingOffline(false);
+                  }
+                }}
               >
+                <Download className={`h-4 w-4 ${cachingOffline ? "animate-bounce" : ""}`} />
                 <span>
                   {language === "uz"
-                    ? "Oflayn studiyaga o'tish"
+                    ? "Oflayn keshni yangilash"
                     : language === "ru"
-                      ? "Открыть офлайн-студию"
-                      : "Switch to Offline Studio"}
+                      ? "Обновить офлайн-кэш"
+                      : "Refresh Offline Cache"}
                 </span>
               </Button>
             </>

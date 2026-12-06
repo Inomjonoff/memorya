@@ -15,6 +15,7 @@ import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -25,8 +26,9 @@ import android.webkit.WebViewClient;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String OFFLINE_URL = "file:///android_asset/index.html";
-    private static final String CLOUD_URL = "https://memorya-phi.vercel.app/dashboard";
+    private static final String APP_ORIGIN = "https://memorya-phi.vercel.app";
+    private static final String START_URL = APP_ORIGIN + "/dashboard";
+    private static final String FALLBACK_OFFLINE_URL = "file:///android_asset/index.html";
 
     private WebView webView;
     private TextToSpeech tts;
@@ -52,34 +54,47 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.parseColor("#FAF8F4"));
         setContentView(webView);
 
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            cookieManager.setAcceptThirdPartyCookies(webView, true);
+        }
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
-        settings.setAllowFileAccessFromFileURLs(true);
-        settings.setAllowUniversalAccessFromFileURLs(true);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setLoadsImagesAutomatically(true);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        updateWebViewCacheMode();
 
         webView.addJavascriptInterface(new MemoryaAndroidBridge(), "MemoryaAndroid");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                String url = request.getUrl().toString();
+                Uri uri = request.getUrl();
+                if (uri == null) return false;
+                String url = uri.toString();
+
+                if ("memorya".equalsIgnoreCase(uri.getScheme())) {
+                    handleAuthDeepLink(uri);
+                    return true;
+                }
                 if (url.startsWith("file:///")) {
                     return false;
                 }
                 if (url.contains("accounts.google.com")) {
-                    openExternal(url);
+                    openInCustomTabOrBrowser(url);
                     return true;
                 }
-                if (url.startsWith("https://memorya-phi.vercel.app") || url.contains("supabase.co")) {
+                if (url.startsWith(APP_ORIGIN) || url.contains("supabase.co")) {
                     return false;
                 }
                 openExternal(url);
@@ -87,18 +102,84 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                flushCookieStore();
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
                     String failing = request.getUrl() != null ? request.getUrl().toString() : "";
-                    if (!failing.startsWith("file:///")) {
-                        view.loadUrl(OFFLINE_URL + "?fallback=1");
+                    if (!failing.startsWith("file:///") && !failing.startsWith("memorya://")) {
+                        view.loadUrl(FALLBACK_OFFLINE_URL + "?fallback=1");
                     }
                 }
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient());
-        webView.loadUrl(OFFLINE_URL);
+
+        if (!handleAuthDeepLink(getIntent() != null ? getIntent().getData() : null)) {
+            webView.loadUrl(START_URL);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null) {
+            handleAuthDeepLink(intent.getData());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateWebViewCacheMode();
+    }
+
+    @Override
+    protected void onPause() {
+        flushCookieStore();
+        super.onPause();
+    }
+
+    private void updateWebViewCacheMode() {
+        if (webView == null) return;
+        webView.getSettings().setCacheMode(
+            hasNetworkConnection() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK
+        );
+    }
+
+    private void flushCookieStore() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                CookieManager.getInstance().flush();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private boolean handleAuthDeepLink(Uri uri) {
+        if (uri == null || !"memorya".equalsIgnoreCase(uri.getScheme())) {
+            return false;
+        }
+        String fragment = uri.getEncodedFragment();
+        String query = uri.getEncodedQuery();
+        updateWebViewCacheMode();
+
+        if (fragment != null && !fragment.isEmpty()) {
+            webView.loadUrl(APP_ORIGIN + "/auth/android-complete#" + fragment);
+            return true;
+        }
+        if (query != null && !query.isEmpty()) {
+            webView.loadUrl(APP_ORIGIN + "/auth/android-complete#" + query);
+            return true;
+        }
+        webView.loadUrl(START_URL);
+        return true;
     }
 
     private void configureSystemBars() {
@@ -116,6 +197,21 @@ public class MainActivity extends Activity {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             }
             decor.setSystemUiVisibility(flags);
+        }
+    }
+
+    private void openInCustomTabOrBrowser(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            Bundle extras = new Bundle();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+                extras.putBinder("android.support.customtabs.extra.SESSION", null);
+                intent.putExtras(extras);
+                intent.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", Color.parseColor("#FAF8F4"));
+            }
+            startActivity(intent);
+        } catch (Exception ignored) {
+            openExternal(url);
         }
     }
 
@@ -191,15 +287,32 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startGoogleSignIn(final String startUrl) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    openInCustomTabOrBrowser(startUrl);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void flushCookies() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    flushCookieStore();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void openCloudWorkspace() {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    if (hasNetworkConnection()) {
-                        webView.loadUrl(CLOUD_URL);
-                    } else {
-                        webView.loadUrl(OFFLINE_URL + "?fallback=1");
-                    }
+                    updateWebViewCacheMode();
+                    webView.loadUrl(START_URL);
                 }
             });
         }
@@ -209,7 +322,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    webView.loadUrl(OFFLINE_URL);
+                    webView.loadUrl(FALLBACK_OFFLINE_URL);
                 }
             });
         }
@@ -236,6 +349,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        flushCookieStore();
         if (tts != null) {
             tts.stop();
             tts.shutdown();

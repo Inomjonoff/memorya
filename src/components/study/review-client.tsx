@@ -9,11 +9,10 @@ import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  cacheWordsOffline,
   enqueueOfflineMutation,
-  getCachedWords,
   upsertCachedWord,
 } from "@/lib/offline/db";
+import { resolveClientWords } from "@/lib/offline/hydration";
 import {
   previewReviewIntervals,
   scheduleWordReview,
@@ -41,13 +40,13 @@ export function ReviewClient({
   });
 
   useEffect(() => {
-    if (initialWords.length > 0) {
-      void cacheWordsOffline(initialWords);
-    } else if (!isOnline) {
-      void getCachedWords().then((cached) => {
-        if (cached.length > 0) setWords(cached);
-      });
-    }
+    let active = true;
+    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+      if (active) setWords(resolved);
+    });
+    return () => {
+      active = false;
+    };
   }, [initialWords, isOnline]);
 
   const dueQueue = useMemo(

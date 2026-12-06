@@ -20,11 +20,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
-import {
-  cacheWordsOffline,
-  enqueueOfflineMutation,
-  getCachedWords,
-} from "@/lib/offline/db";
+import { enqueueOfflineMutation } from "@/lib/offline/db";
+import { resolveClientWords } from "@/lib/offline/hydration";
 import {
   checkQuizAnswer,
   generateQuizQuestions,
@@ -67,13 +64,13 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (initialWords.length > 0) {
-      void cacheWordsOffline(initialWords);
-    } else if (!isOnline) {
-      void getCachedWords().then((cached) => {
-        if (cached.length > 0) setWords(cached);
-      });
-    }
+    let active = true;
+    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+      if (active) setWords(resolved);
+    });
+    return () => {
+      active = false;
+    };
   }, [initialWords, isOnline]);
 
   async function handleStartQuiz() {
