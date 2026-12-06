@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import {
+  contributeAnalysisToDictionaryBase,
+  findDictionaryBaseEntryForTerm,
+} from "@/lib/ai/dictionary-base";
+import {
   analyzeEnglishEntryWithGemini,
   GeminiConfigError,
   GeminiQuotaError,
@@ -39,7 +43,33 @@ export async function POST(request: Request) {
   }
 
   try {
+    // 1. Check shared Dictionary Base first to avoid spending AI tokens
+    const baseHit = await findDictionaryBaseEntryForTerm(
+      auth.supabase,
+      parsed.data.term,
+    );
+
+    if (baseHit) {
+      const existing = await findDuplicateWord(
+        auth.supabase,
+        auth.user.id,
+        baseHit.analysis.originalWord,
+        baseHit.analysis.partOfSpeech,
+      );
+
+      return NextResponse.json({
+        previewOnly: true,
+        model: "dictionary-base",
+        cacheHit: true,
+        analysis: baseHit.analysis,
+        duplicateWordId: existing?.id ?? null,
+      });
+    }
+
+    // 2. Call EmirAI only when the shared base lacks a complete entry, then save it to the base
     const { analysis, model } = await analyzeEnglishEntryWithGemini(parsed.data.term);
+    await contributeAnalysisToDictionaryBase(auth.supabase, analysis, model);
+
     const existing = await findDuplicateWord(
       auth.supabase,
       auth.user.id,
@@ -47,10 +77,11 @@ export async function POST(request: Request) {
       analysis.partOfSpeech,
     );
 
-    // Return preview only — never auto-save to vocabulary without user approval!
+    // Return preview only — never auto-save to personal vocabulary without user approval!
     return NextResponse.json({
       previewOnly: true,
       model,
+      cacheHit: false,
       analysis,
       duplicateWordId: existing?.id ?? null,
     });

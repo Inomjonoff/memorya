@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contributeBatchToDictionaryBase } from "@/lib/ai/dictionary-base";
 import { jsonError, requireApiUser } from "@/lib/api/route-helpers";
 import {
   createWordForUser,
@@ -76,6 +77,30 @@ export async function POST(request: Request) {
 
   try {
     const word = await createWordForUser(auth.supabase, auth.user.id, parsed.data);
+    if (parsed.data.source_type === "gemini") {
+      const firstEx = parsed.data.examples[0];
+      await contributeBatchToDictionaryBase(
+        auth.supabase,
+        [
+          {
+            word: parsed.data.word,
+            lemma: parsed.data.lemma || parsed.data.word,
+            ipa: parsed.data.ipa ?? "",
+            partOfSpeech: parsed.data.part_of_speech,
+            cefrLevel: parsed.data.cefr_level,
+            englishDefinition: parsed.data.english_definition,
+            uzbekTranslation: parsed.data.uzbek_translation,
+            russianTranslation: parsed.data.russian_translation,
+            exampleSentence: firstEx?.english_sentence ?? "",
+            exampleUzbek: firstEx?.uzbek_translation ?? "",
+            exampleRussian: firstEx?.russian_translation ?? "",
+          },
+        ],
+        "emir_ai",
+        [],
+        "emir_ai",
+      );
+    }
     return NextResponse.json({ word }, { status: 201 });
   } catch (error) {
     if (error instanceof DuplicateWordError) {

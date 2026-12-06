@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { contributeBatchToDictionaryBase } from "@/lib/ai/dictionary-base";
 import { checkRateLimit, jsonError, requireApiUser } from "@/lib/api/route-helpers";
 import { createWordsBatchForUser } from "@/lib/data/vocabulary-service";
 import { vocabularyBatchSaveSchema } from "@/lib/validation/schemas";
@@ -38,6 +39,19 @@ export async function POST(request: Request) {
         unitTitle: parsed.data.unitTitle ?? null,
       },
     );
+
+    if (
+      parsed.data.sourceType === "gemini" ||
+      parsed.data.sourceType === "cefr"
+    ) {
+      await contributeBatchToDictionaryBase(
+        auth.supabase,
+        parsed.data.entries,
+        "user-curated-batch",
+        [],
+        parsed.data.sourceType === "gemini" ? "emir_ai" : "curated",
+      );
+    }
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

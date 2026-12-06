@@ -68,7 +68,7 @@ export function AiWordAnalyzer({
   onWordSaved: (word: WordBundle) => void;
   onWordsSaved?: (words: WordBundle[]) => void;
 }) {
-  const { dict, isOnline } = useAppContext();
+  const { dict, language, isOnline } = useAppContext();
   const [mode, setMode] = useState<AnalyzerInputMode>("single");
   const [targetUnitId, setTargetUnitId] = useState<string>("");
 
@@ -79,6 +79,7 @@ export function AiWordAnalyzer({
   const [drafts, setDrafts] = useState<AiDraftItem[]>([]);
   const [preview, setPreview] = useState<GeminiWordAnalysis | null>(null);
   const [modelUsed, setModelUsed] = useState<string | null>(null);
+  const [singleCacheHit, setSingleCacheHit] = useState(false);
   const [duplicateWordId, setDuplicateWordId] = useState<string | null>(null);
 
   // Batch prompt & movie watchlist capture state
@@ -95,6 +96,8 @@ export function AiWordAnalyzer({
   const [batchSummary, setBatchSummary] = useState<{
     savedCount: number;
     skippedCount: number;
+    cacheHitsCount: number;
+    aiGeneratedCount: number;
     model: string;
   } | null>(null);
 
@@ -137,6 +140,8 @@ export function AiWordAnalyzer({
       const accumulatedEntries: BatchResultEntry[] = [];
       const accumulatedSaved: WordBundle[] = [];
       let totalSkipped = 0;
+      let totalCacheHits = 0;
+      let totalAiGenerated = 0;
       let latestModel = "EmirAI";
 
       if (targetMode === "movie_words") {
@@ -180,6 +185,8 @@ export function AiWordAnalyzer({
             entries?: BatchResultEntry[];
             savedWords?: WordBundle[];
             skippedDuplicates?: Array<{ word: string; existingWordId?: string }>;
+            cacheHitsCount?: number;
+            aiGeneratedCount?: number;
             model?: string;
             error?: string;
           };
@@ -190,6 +197,8 @@ export function AiWordAnalyzer({
           }
 
           if (payload.model) latestModel = payload.model;
+          totalCacheHits += payload.cacheHitsCount ?? 0;
+          totalAiGenerated += payload.aiGeneratedCount ?? 0;
           const savedMap = new Map(
             (payload.savedWords ?? []).map((w) => [w.word.toLowerCase(), w.id]),
           );
@@ -253,6 +262,8 @@ export function AiWordAnalyzer({
             entries?: BatchResultEntry[];
             savedWords?: WordBundle[];
             skippedDuplicates?: Array<{ word: string; existingWordId?: string }>;
+            cacheHitsCount?: number;
+            aiGeneratedCount?: number;
             model?: string;
             error?: string;
           };
@@ -269,6 +280,8 @@ export function AiWordAnalyzer({
           }
 
           if (payload.model) latestModel = payload.model;
+          totalCacheHits += payload.cacheHitsCount ?? 0;
+          totalAiGenerated += payload.aiGeneratedCount ?? 0;
           const savedMap = new Map(
             (payload.savedWords ?? []).map((w) => [w.word.toLowerCase(), w.id]),
           );
@@ -304,6 +317,8 @@ export function AiWordAnalyzer({
       setBatchSummary({
         savedCount: accumulatedSaved.length,
         skippedCount: totalSkipped,
+        cacheHitsCount: totalCacheHits,
+        aiGeneratedCount: totalAiGenerated,
         model: latestModel,
       });
 
@@ -438,6 +453,7 @@ export function AiWordAnalyzer({
       const payload = (await res.json()) as {
         analysis?: GeminiWordAnalysis;
         model?: string;
+        cacheHit?: boolean;
         duplicateWordId?: string | null;
         error?: string;
       };
@@ -449,6 +465,7 @@ export function AiWordAnalyzer({
 
       setPreview(payload.analysis);
       setModelUsed(payload.model ?? null);
+      setSingleCacheHit(Boolean(payload.cacheHit));
       setDuplicateWordId(payload.duplicateWordId ?? null);
 
       await removeOfflineAiDraft(targetTerm.toLowerCase());
@@ -897,10 +914,21 @@ export function AiWordAnalyzer({
           <CardHeader className="border-b border-[#efeae0] bg-[#f7faf9] rounded-t-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <Badge variant="teal">
-                  {batchEntries.length} ta natija
-                  {batchSummary ? " · EmirAI" : ""}
-                </Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="teal">
+                    {batchEntries.length} ta natija
+                    {batchSummary ? " · Dictionary Base / EmirAI" : ""}
+                  </Badge>
+                  {batchSummary && batchSummary.cacheHitsCount > 0 && (
+                    <Badge variant="sage">
+                      {language === "uz"
+                        ? `${batchSummary.cacheHitsCount} bazadan (0 token) · ${batchSummary.aiGeneratedCount} EmirAI`
+                        : language === "ru"
+                          ? `${batchSummary.cacheHitsCount} из базы (0 токенов) · ${batchSummary.aiGeneratedCount} EmirAI`
+                          : `${batchSummary.cacheHitsCount} from Base (0 tokens) · ${batchSummary.aiGeneratedCount} EmirAI`}
+                    </Badge>
+                  )}
+                </div>
                 <p className="mt-1.5 text-xs text-[#556372]">
                   {autoSave
                     ? "Barcha yangi so'zlar tarjimalari va misollari bilan lug'atingizga saqlandi."
@@ -1069,7 +1097,16 @@ export function AiWordAnalyzer({
                   {dict.analyzer.previewNotice}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {singleCacheHit && (
+                  <Badge variant="sage">
+                    {language === "uz"
+                      ? "Tayyor bazadan (0 token)"
+                      : language === "ru"
+                        ? "Из общей базы (0 токенов)"
+                        : "Dictionary Base (0 tokens)"}
+                  </Badge>
+                )}
                 <CefrBadge level={preview.cefrLevel} />
                 <Badge variant="neutral" className="font-mono">
                   {dict.analyzer.confidence}: {Math.round(preview.cefrConfidence * 100)}%
