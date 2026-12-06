@@ -1250,63 +1250,71 @@ export async function createWordsBatchForUser(
     return { savedWords: [], skippedDuplicates };
   }
 
-  const { data: insertedWords, error: insertErr } = await supabase
-    .from("words")
-    .insert(prepared.map((p) => p.wordRow))
-    .select("*");
+  const BATCH_CHUNK = 150;
+  const typedWords: WordRecord[] = [];
+  const exampleMap = new Map<string, WordExample[]>();
+  const progressMap = new Map<string, UserWordProgress>();
 
-  if (insertErr || !insertedWords) {
-    throw new Error(`Failed to batch save words: ${insertErr?.message ?? "unknown"}`);
-  }
+  for (let start = 0; start < prepared.length; start += BATCH_CHUNK) {
+    const slice = prepared.slice(start, start + BATCH_CHUNK);
+    const { data: insertedWords, error: insertErr } = await supabase
+      .from("words")
+      .insert(slice.map((p) => p.wordRow))
+      .select("*");
 
-  const typedWords = insertedWords as WordRecord[];
-  const exampleRows: Array<Record<string, unknown>> = [];
-  const progressRows: Array<Record<string, unknown>> = [];
+    if (insertErr || !insertedWords) {
+      throw new Error(`Failed to batch save words: ${insertErr?.message ?? "unknown"}`);
+    }
 
-  typedWords.forEach((created, index) => {
-    progressRows.push({
-      user_id: userId,
-      word_id: created.id,
-      status: "new",
+    const chunkTyped = insertedWords as WordRecord[];
+    typedWords.push(...chunkTyped);
+
+    const exampleRows: Array<Record<string, unknown>> = [];
+    const progressRows: Array<Record<string, unknown>> = [];
+
+    chunkTyped.forEach((created, index) => {
+      progressRows.push({
+        user_id: userId,
+        word_id: created.id,
+        status: "new",
+      });
+
+      const ex = slice[index]?.example;
+      if (ex) {
+        exampleRows.push({
+          word_id: created.id,
+          user_id: userId,
+          english_sentence: ex.english_sentence,
+          uzbek_translation: ex.uzbek_translation,
+          russian_translation: ex.russian_translation,
+          sort_order: 0,
+        });
+      }
     });
 
-    const ex = prepared[index]?.example;
-    if (ex) {
-      exampleRows.push({
-        word_id: created.id,
-        user_id: userId,
-        english_sentence: ex.english_sentence,
-        uzbek_translation: ex.uzbek_translation,
-        russian_translation: ex.russian_translation,
-        sort_order: 0,
-      });
+    const [examplesRes, progressRes] = await Promise.all([
+      exampleRows.length > 0
+        ? supabase.from("word_examples").insert(exampleRows).select("*")
+        : Promise.resolve({ data: [], error: null }),
+      supabase.from("user_word_progress").insert(progressRows).select("*"),
+    ]);
+
+    if (examplesRes.error) {
+      throw new Error(`Failed to save batch examples: ${examplesRes.error.message}`);
     }
-  });
+    if (progressRes.error) {
+      throw new Error(`Failed to initialize batch progress: ${progressRes.error.message}`);
+    }
 
-  const [examplesRes, progressRes] = await Promise.all([
-    exampleRows.length > 0
-      ? supabase.from("word_examples").insert(exampleRows).select("*")
-      : Promise.resolve({ data: [], error: null }),
-    supabase.from("user_word_progress").insert(progressRows).select("*"),
-  ]);
+    for (const row of (examplesRes.data ?? []) as WordExample[]) {
+      const list = exampleMap.get(row.word_id) ?? [];
+      list.push(row);
+      exampleMap.set(row.word_id, list);
+    }
 
-  if (examplesRes.error) {
-    throw new Error(`Failed to save batch examples: ${examplesRes.error.message}`);
-  }
-  if (progressRes.error) {
-    throw new Error(`Failed to initialize batch progress: ${progressRes.error.message}`);
-  }
-
-  const exampleMap = new Map<string, WordExample[]>();
-  for (const row of (examplesRes.data ?? []) as WordExample[]) {
-    const list = exampleMap.get(row.word_id) ?? [];
-    list.push(row);
-    exampleMap.set(row.word_id, list);
-  }
-
-  const progressMap = new Map<string, UserWordProgress>();
-  for (const row of (progressRes.data ?? []) as UserWordProgress[]) {
-    progressMap.set(row.word_id, row);
+    for (const row of (progressRes.data ?? []) as UserWordProgress[]) {
+      progressMap.set(row.word_id, row);
+    }
   }
 
   const savedWords: WordBundle[] = typedWords.map((word) => ({

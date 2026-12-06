@@ -19,6 +19,14 @@ function transpileTsTree(srcFiles, outRoot) {
   for (const rel of srcFiles) {
     const absSrc = path.join(ROOT, rel);
     const sourceText = fs.readFileSync(absSrc, "utf8");
+
+    if (rel.endsWith(".json")) {
+      const absOut = path.join(outRoot, rel);
+      fs.mkdirSync(path.dirname(absOut), { recursive: true });
+      fs.writeFileSync(absOut, sourceText, "utf8");
+      continue;
+    }
+
     const result = ts.transpileModule(sourceText, {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
@@ -50,6 +58,7 @@ function loadOfflineData() {
     transpileTsTree(
       [
         "src/types/database.ts",
+        "src/lib/data/reference-tables-data.json",
         "src/lib/data/reference-tables.ts",
         "src/lib/data/grammar-types.ts",
         "src/lib/data/grammar-a1-b1.ts",

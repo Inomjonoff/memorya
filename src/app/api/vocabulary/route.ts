@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   const parsedLimit = limitParam ? Number.parseInt(limitParam, 10) : undefined;
   const limit =
     parsedLimit && Number.isFinite(parsedLimit) && parsedLimit > 0
-      ? Math.min(parsedLimit, 2000)
+      ? Math.min(parsedLimit, 3000)
       : undefined;
 
   try {

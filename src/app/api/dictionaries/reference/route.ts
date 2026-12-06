@@ -6,6 +6,8 @@ import {
 } from "@/lib/data/vocabulary-service";
 import { referencePackImportSchema } from "@/lib/validation/schemas";
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const auth = await requireApiUser();
   if (!auth.ok) return auth.response;

@@ -506,8 +506,9 @@
         );
       });
 
-      var rowsHtml = "";
-      for (var r = 0; r < rows.length; r++) {
+      var rowsHtml = '<div class="small muted mb-2">' + Math.min(rows.length, 60) + ' / ' + rows.length + ' entries</div>';
+      var limitCount = Math.min(rows.length, 60);
+      for (var r = 0; r < limitCount; r++) {
         var it = rows[r];
         rowsHtml +=
           '<div class="card">' +

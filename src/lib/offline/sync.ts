@@ -239,7 +239,7 @@ export async function refreshOfflineSnapshot(prewarmShell = false): Promise<bool
 
   try {
     const [vocabRes, profileRes, grammarRes, dictRes] = await Promise.all([
-      fetch("/api/vocabulary?limit=1000", { cache: "no-store" }),
+      fetch("/api/vocabulary?limit=3000", { cache: "no-store" }),
       fetch("/api/profile", { cache: "no-store" }),
       fetch("/api/grammar", { cache: "no-store" }),
       fetch("/api/dictionaries", { cache: "no-store" }),

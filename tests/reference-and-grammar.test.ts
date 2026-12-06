@@ -12,15 +12,21 @@ import {
 } from "@/lib/data/reference-tables";
 
 describe("Reference vocabulary tables", () => {
-  it("contains curated countable/uncountable and structured English packs", () => {
-    expect(REFERENCE_TABLE_PACKS.length).toBeGreaterThanOrEqual(5);
+  it("contains all 8 curated reference packs with over 1,400 complete entries", () => {
+    expect(REFERENCE_TABLE_PACKS.length).toBe(8);
 
     const cuPack = getReferencePackById("countable-uncountable");
     expect(cuPack).toBeDefined();
-    expect(cuPack?.items.length).toBeGreaterThanOrEqual(15);
+    expect(cuPack?.items.length).toBeGreaterThanOrEqual(400);
 
+    expect(getReferencePackById("phrasal-verbs")?.items.length).toBeGreaterThanOrEqual(70);
+    expect(getReferencePackById("collocations")?.items.length).toBeGreaterThanOrEqual(110);
+    expect(getReferencePackById("word-families")?.items.length).toBeGreaterThanOrEqual(40);
+
+    let totalItems = 0;
     for (const pack of REFERENCE_TABLE_PACKS) {
       expect(pack.dictionaryTitle.length).toBeGreaterThan(3);
+      totalItems += pack.items.length;
       for (const item of pack.items) {
         expect(item.word.trim().length).toBeGreaterThan(0);
         expect(item.uzbekTranslation.trim().length).toBeGreaterThan(0);
@@ -28,8 +34,10 @@ describe("Reference vocabulary tables", () => {
         expect(item.englishDefinition.trim().length).toBeGreaterThan(5);
         expect(item.commonMistakes.trim().length).toBeGreaterThan(5);
         expect(item.exampleSentence.trim().length).toBeGreaterThan(5);
+        expect(["A1", "A2", "B1", "B2", "C1", "C2"]).toContain(item.cefrLevel);
       }
     }
+    expect(totalItems).toBeGreaterThanOrEqual(1400);
   });
 });
 

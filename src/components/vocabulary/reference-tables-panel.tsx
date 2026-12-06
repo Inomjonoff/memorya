@@ -57,7 +57,7 @@ const UI_COPY: Record<
   uz: {
     headerTitle: "Ingliz tili tizimli so'z jadvallari",
     headerSubtitle:
-      "Countable / Uncountable otlar, noto'g'ri ko'plik va fe'llar, chalg'ituvchi juftliklar va predlogli fe'llarni o'rganing yoki 1 bosishda shaxsiy lug'atingizga qo'shing.",
+      "Countable / Uncountable otlar, noto'g'ri ko'plik va fe'llar, chalg'ituvchi juftliklar, predloglar, frazali fe'llar, kollokatsiyalar va so'z oilalarini o'rganing yoki 1 bosishda lug'atingizga qo'shing.",
     searchPlaceholder: "Jadval ichidan qidirish (so'z, o'lchov shakli, tarjima)...",
     importBtn: "Jadvalni lug'atimga qo'shish",
     syncMissingBtn: "Yetishmayotganlarini qo'shish",
@@ -79,7 +79,7 @@ const UI_COPY: Record<
   en: {
     headerTitle: "Structured English Reference Tables",
     headerSubtitle:
-      "Browse curated Countable/Uncountable nouns, irregular plurals, irregular verbs, confusing pairs, and dependent prepositions — or import them as a Source Dictionary in 1 click.",
+      "Browse 1,400+ curated Countable/Uncountable nouns, irregular plurals & verbs, confusing pairs, dependent prepositions, phrasal verbs, collocations, and word families — or import any table in 1 click.",
     searchPlaceholder: "Filter table (word, form, translation)...",
     importBtn: "Add table to my vocabulary",
     syncMissingBtn: "Sync missing words",
@@ -102,7 +102,7 @@ const UI_COPY: Record<
   ru: {
     headerTitle: "Структурированные таблицы английской лексики",
     headerSubtitle:
-      "Изучайте исчисляемые и неисчисляемые существительные, неправильные глаголы, множественное число, схожие пары и предлоги — или добавьте таблицу как отдельный словарь в 1 клик.",
+      "Изучайте более 1 400 слов и выражений: исчисляемые/неисчисляемые, неправильные глаголы и формы, схожие пары, предлоги, фразовые глаголы, коллокации и семейства слов — добавление в 1 клик.",
     searchPlaceholder: "Поиск в таблице (слово, форма, перевод)...",
     importBtn: "Добавить таблицу в словарь",
     syncMissingBtn: "Добавить недостающие",
@@ -134,6 +134,7 @@ export function ReferenceTablesPanel({
   const [activePackId, setActivePackId] =
     useState<ReferencePackId>("countable-uncountable");
   const [query, setQuery] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(50);
   const [busyAction, setBusyAction] = useState<"import" | "delete" | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -173,6 +174,15 @@ export function ReferenceTablesPanel({
         item.englishDefinition.toLowerCase().includes(q),
     );
   }, [activePack, query]);
+
+  const displayedItems = useMemo(
+    () =>
+      query.trim()
+        ? filteredItems.slice(0, Math.max(visibleLimit, 100))
+        : filteredItems.slice(0, visibleLimit),
+    [filteredItems, query, visibleLimit],
+  );
+  const hasMoreItems = filteredItems.length > displayedItems.length;
 
   async function handleImportPack() {
     if (!isOnline) return;
@@ -293,7 +303,7 @@ export function ReferenceTablesPanel({
 
         <CardContent className="space-y-4">
           {/* Pack Picker Chips */}
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {REFERENCE_TABLE_PACKS.map((pack) => {
               const isSelected = pack.id === activePack.id;
               const imported = dictionaryByTitle.get(
@@ -305,6 +315,7 @@ export function ReferenceTablesPanel({
                   type="button"
                   onClick={() => {
                     setActivePackId(pack.id);
+                    setVisibleLimit(50);
                     setConfirmingDelete(false);
                     setFeedback(null);
                   }}
@@ -433,11 +444,22 @@ export function ReferenceTablesPanel({
               <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
               <Input
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setVisibleLimit(50);
+                }}
                 placeholder={copy.searchPlaceholder}
                 className="pl-10 bg-white"
               />
             </div>
+
+            <p className="text-[11px] font-medium text-[#556372]">
+              {language === "uz"
+                ? `Ko'rsatilmoqda: ${displayedItems.length} / ${filteredItems.length} ta yozuv`
+                : language === "ru"
+                  ? `Показано: ${displayedItems.length} из ${filteredItems.length}`
+                  : `Showing ${displayedItems.length} of ${filteredItems.length} entries`}
+            </p>
           </div>
 
           {/* Desktop / Tablet Structured Table */}
@@ -454,9 +476,9 @@ export function ReferenceTablesPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#efe9de]">
-                {filteredItems.map((item) => (
+                {displayedItems.map((item, idx) => (
                   <tr
-                    key={`${activePack.id}-${item.word}`}
+                    key={`${activePack.id}-${idx}-${item.word}`}
                     className="align-top hover:bg-[#fcfaf6] transition-colors"
                   >
                     <td className="px-4 py-3.5 w-52">
@@ -524,9 +546,9 @@ export function ReferenceTablesPanel({
 
           {/* Mobile Card Grid */}
           <div className="grid gap-3 lg:hidden">
-            {filteredItems.map((item) => (
+            {displayedItems.map((item, idx) => (
               <div
-                key={`${activePack.id}-m-${item.word}`}
+                key={`${activePack.id}-m-${idx}-${item.word}`}
                 className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -576,6 +598,33 @@ export function ReferenceTablesPanel({
               </div>
             ))}
           </div>
+
+          {hasMoreItems && (
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setVisibleLimit((prev) => prev + 60)}
+              >
+                {language === "uz"
+                  ? `Yana 60 ta ko'rsatish (${filteredItems.length - displayedItems.length} qoldi)`
+                  : language === "ru"
+                    ? `Показать ещё 60 (осталось ${filteredItems.length - displayedItems.length})`
+                    : `Show 60 more (${filteredItems.length - displayedItems.length} left)`}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setVisibleLimit(filteredItems.length)}
+              >
+                {language === "uz"
+                  ? `Hammasini ko'rsatish (${filteredItems.length})`
+                  : language === "ru"
+                    ? `Показать все (${filteredItems.length})`
+                    : `Show all (${filteredItems.length})`}
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
