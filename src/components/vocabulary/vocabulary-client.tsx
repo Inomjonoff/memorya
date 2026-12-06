@@ -34,8 +34,10 @@ import { SourceDictionariesManager } from "@/components/vocabulary/dictionaries-
 import { ReferenceTablesPanel } from "@/components/vocabulary/reference-tables-panel";
 import { WordFormModal } from "@/components/vocabulary/word-form-modal";
 import {
+  cacheDictionariesOffline,
   cacheWordsOffline,
   deleteCachedWord,
+  getCachedDictionaries,
   getCachedWords,
   upsertCachedWord,
 } from "@/lib/offline/db";
@@ -102,7 +104,14 @@ export function VocabularyClient({
         if (cached.length > 0) setWords(cached);
       });
     }
-  }, [initialWords, isOnline]);
+    if (initialDictionaries.length > 0) {
+      void cacheDictionariesOffline(initialDictionaries);
+    } else if (!isOnline) {
+      void getCachedDictionaries().then((cached) => {
+        if (cached.length > 0) setDictionaries(cached);
+      });
+    }
+  }, [initialWords, initialDictionaries, isOnline]);
 
   async function reloadWords() {
     try {
@@ -123,11 +132,16 @@ export function VocabularyClient({
         };
         if (dData.dictionaries) {
           setDictionaries(dData.dictionaries);
+          await cacheDictionariesOffline(dData.dictionaries);
         }
       }
     } catch {
-      const cached = await getCachedWords();
+      const [cached, cachedDicts] = await Promise.all([
+        getCachedWords(),
+        getCachedDictionaries(),
+      ]);
       setWords(cached);
+      if (cachedDicts.length > 0) setDictionaries(cachedDicts);
     }
     router.refresh();
   }

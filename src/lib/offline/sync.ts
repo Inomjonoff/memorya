@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  cacheDictionariesOffline,
+  cacheGrammarProgressOffline,
   cacheProfileOffline,
   cacheWordsOffline,
   getPendingMutations,
@@ -10,7 +12,12 @@ import {
   updatePendingMutationError,
   type PendingMutation,
 } from "@/lib/offline/db";
-import type { Profile, WordBundle } from "@/types/database";
+import type {
+  GrammarTopicProgress,
+  Profile,
+  SourceDictionary,
+  WordBundle,
+} from "@/types/database";
 
 export interface SyncStatusSnapshot {
   pendingCount: number;
@@ -26,6 +33,16 @@ export interface SyncResult {
   failedCount: number;
   errorMessage: string | null;
 }
+
+const OFFLINE_PREWARM_ROUTES = [
+  "/dashboard",
+  "/vocabulary",
+  "/learn",
+  "/review",
+  "/quiz",
+  "/grammar",
+  "/settings",
+];
 
 export async function syncPendingMutations(): Promise<SyncResult> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -51,12 +68,15 @@ export async function syncPendingMutations(): Promise<SyncResult> {
     const sessions = queue
       .filter((m): m is Extract<PendingMutation, { kind: "session" }> => m.kind === "session")
       .map((m) => m.payload);
+    const grammarAttempts = queue
+      .filter((m): m is Extract<PendingMutation, { kind: "grammar" }> => m.kind === "grammar")
+      .map((m) => m.payload);
 
     try {
       const response = await fetch("/api/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviews, quizzes, sessions }),
+        body: JSON.stringify({ reviews, quizzes, sessions, grammarAttempts }),
       });
 
       if (!response.ok) {
@@ -88,7 +108,9 @@ export async function syncPendingMutations(): Promise<SyncResult> {
             ? item.payload.clientEventId
             : item.kind === "quiz"
               ? item.payload.clientQuizId
-              : item.payload.clientSessionId;
+              : item.kind === "session"
+                ? item.payload.clientSessionId
+                : item.payload.clientEventId;
 
         if (acked.has(key) || !failedMap.has(key)) {
           await removePendingMutation(item.clientEventId);
@@ -126,15 +148,17 @@ export async function syncPendingMutations(): Promise<SyncResult> {
   return activeSyncPromise;
 }
 
-export async function refreshOfflineSnapshot(): Promise<boolean> {
+export async function refreshOfflineSnapshot(prewarmShell = false): Promise<boolean> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return false;
   }
 
   try {
-    const [vocabRes, profileRes] = await Promise.all([
+    const [vocabRes, profileRes, grammarRes, dictRes] = await Promise.all([
       fetch("/api/vocabulary?limit=1000", { cache: "no-store" }),
       fetch("/api/profile", { cache: "no-store" }),
+      fetch("/api/grammar", { cache: "no-store" }),
+      fetch("/api/dictionaries", { cache: "no-store" }),
     ]);
 
     if (vocabRes.ok) {
@@ -149,6 +173,32 @@ export async function refreshOfflineSnapshot(): Promise<boolean> {
       if (profileData.profile) {
         await cacheProfileOffline(profileData.profile);
       }
+    }
+
+    if (grammarRes.ok) {
+      const grammarData = (await grammarRes.json()) as {
+        progress?: Record<string, GrammarTopicProgress>;
+      };
+      if (grammarData.progress) {
+        await cacheGrammarProgressOffline(grammarData.progress);
+      }
+    }
+
+    if (dictRes.ok) {
+      const dictData = (await dictRes.json()) as {
+        dictionaries?: SourceDictionary[];
+      };
+      if (Array.isArray(dictData.dictionaries)) {
+        await cacheDictionariesOffline(dictData.dictionaries);
+      }
+    }
+
+    if (prewarmShell && typeof window !== "undefined") {
+      await Promise.allSettled(
+        OFFLINE_PREWARM_ROUTES.map((route) =>
+          fetch(route, { credentials: "same-origin" }).catch(() => undefined),
+        ),
+      );
     }
 
     await setSyncMeta("lastSyncedAt", new Date().toISOString());

@@ -7,6 +7,7 @@ import {
   BookOpen,
   Brain,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   ShieldCheck,
@@ -106,6 +107,21 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   </Button>
                 </>
               )}
+              <Button asChild variant="secondary" size="lg">
+                <a
+                  href="/downloads/memorya-android.apk"
+                  download="MEMORYA-v2.0-Android.apk"
+                >
+                  <Download className="h-4 w-4 text-[#1f6e6c]" />
+                  <span>
+                    {language === "uz"
+                      ? "Android APK"
+                      : language === "ru"
+                        ? "Android APK"
+                        : "Android APK"}
+                  </span>
+                </a>
+              </Button>
             </div>
 
             {/* CEFR Progression Track */}

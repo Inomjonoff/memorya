@@ -1,7 +1,13 @@
 "use client";
 
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { Profile, WordBundle } from "@/types/database";
+import type {
+  CefrLevelCode,
+  GrammarTopicProgress,
+  Profile,
+  SourceDictionary,
+  WordBundle,
+} from "@/types/database";
 
 export type PendingMutation =
   | {
@@ -60,12 +66,34 @@ export type PendingMutation =
         wordIds: string[];
         currentIndex: number;
       };
+    }
+  | {
+      clientEventId: string;
+      kind: "grammar";
+      createdAt: string;
+      attempts: number;
+      lastError?: string;
+      payload: {
+        clientEventId: string;
+        topicSlug: string;
+        cefrLevel: CefrLevelCode;
+        correctCount: number;
+        totalCount: number;
+      };
     };
 
 export interface AiDraftItem {
   id: string;
   term: string;
   savedAt: string;
+}
+
+export interface OfflineCacheSummary {
+  wordsCount: number;
+  dictionariesCount: number;
+  grammarTopicsCached: number;
+  grammarCompletedCount: number;
+  pendingCount: number;
 }
 
 interface MemoryaDbSchema extends DBSchema {
@@ -77,6 +105,14 @@ interface MemoryaDbSchema extends DBSchema {
       "by-source": string;
       "by-normalized": string;
     };
+  };
+  dictionaries: {
+    key: string;
+    value: SourceDictionary;
+  };
+  grammar_progress: {
+    key: string;
+    value: GrammarTopicProgress;
   };
   profile: {
     key: string;
@@ -103,7 +139,7 @@ interface MemoryaDbSchema extends DBSchema {
 }
 
 const DB_NAME = "memorya-offline-v1";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<MemoryaDbSchema>> | null = null;
 
@@ -120,6 +156,12 @@ export function getOfflineDb(): Promise<IDBPDatabase<MemoryaDbSchema>> | null {
           wordStore.createIndex("by-cefr", "cefr_level");
           wordStore.createIndex("by-source", "source_type");
           wordStore.createIndex("by-normalized", "normalized_word");
+        }
+        if (!db.objectStoreNames.contains("dictionaries")) {
+          db.createObjectStore("dictionaries", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("grammar_progress")) {
+          db.createObjectStore("grammar_progress", { keyPath: "topicSlug" });
         }
         if (!db.objectStoreNames.contains("profile")) {
           db.createObjectStore("profile", { keyPath: "id" });
@@ -174,6 +216,86 @@ export async function getCachedWords(): Promise<WordBundle[]> {
   const db = await getOfflineDb();
   if (!db) return [];
   return db.getAll("words");
+}
+
+export async function cacheDictionariesOffline(
+  dictionaries: SourceDictionary[],
+): Promise<void> {
+  const db = await getOfflineDb();
+  if (!db) return;
+  const tx = db.transaction("dictionaries", "readwrite");
+  await tx.store.clear();
+  for (const dict of dictionaries) {
+    await tx.store.put(dict);
+  }
+  await tx.done;
+}
+
+export async function getCachedDictionaries(): Promise<SourceDictionary[]> {
+  const db = await getOfflineDb();
+  if (!db) return [];
+  return db.getAll("dictionaries");
+}
+
+export async function cacheGrammarProgressOffline(
+  progressMap: Record<string, GrammarTopicProgress>,
+): Promise<void> {
+  const db = await getOfflineDb();
+  if (!db) return;
+  const existingRows = await db.getAll("grammar_progress");
+  const merged = new Map<string, GrammarTopicProgress>();
+  for (const row of existingRows) {
+    merged.set(row.topicSlug, row);
+  }
+  for (const [slug, serverItem] of Object.entries(progressMap)) {
+    const localItem = merged.get(slug);
+    if (!localItem) {
+      merged.set(slug, serverItem);
+    } else {
+      merged.set(slug, {
+        ...serverItem,
+        completed: serverItem.completed || localItem.completed,
+        bestScorePct: Math.max(serverItem.bestScorePct, localItem.bestScorePct),
+        attempts: Math.max(serverItem.attempts, localItem.attempts),
+      });
+    }
+  }
+  const tx = db.transaction("grammar_progress", "readwrite");
+  await tx.store.clear();
+  for (const item of merged.values()) {
+    await tx.store.put(item);
+  }
+  await tx.done;
+}
+
+export async function upsertOfflineGrammarProgress(
+  item: GrammarTopicProgress,
+): Promise<void> {
+  const db = await getOfflineDb();
+  if (!db) return;
+  const existing = await db.get("grammar_progress", item.topicSlug);
+  const next: GrammarTopicProgress = existing
+    ? {
+        ...item,
+        completed: item.completed || existing.completed,
+        bestScorePct: Math.max(item.bestScorePct, existing.bestScorePct),
+        attempts: Math.max(item.attempts, existing.attempts),
+      }
+    : item;
+  await db.put("grammar_progress", next);
+}
+
+export async function getCachedGrammarProgress(): Promise<
+  Record<string, GrammarTopicProgress>
+> {
+  const db = await getOfflineDb();
+  if (!db) return {};
+  const all = await db.getAll("grammar_progress");
+  const map: Record<string, GrammarTopicProgress> = {};
+  for (const item of all) {
+    map[item.topicSlug] = item;
+  }
+  return map;
 }
 
 export async function cacheProfileOffline(profile: Profile): Promise<void> {
@@ -257,4 +379,31 @@ export async function getSyncMeta(key: string): Promise<string | number | null> 
   if (!db) return null;
   const record = await db.get("meta", key);
   return record?.value ?? null;
+}
+
+export async function getOfflineCacheSummary(): Promise<OfflineCacheSummary> {
+  const db = await getOfflineDb();
+  if (!db) {
+    return {
+      wordsCount: 0,
+      dictionariesCount: 0,
+      grammarTopicsCached: 0,
+      grammarCompletedCount: 0,
+      pendingCount: 0,
+    };
+  }
+  const [wordsCount, dictionariesCount, grammarRows, pendingCount] = await Promise.all([
+    db.count("words"),
+    db.count("dictionaries"),
+    db.getAll("grammar_progress"),
+    db.count("pending_mutations"),
+  ]);
+
+  return {
+    wordsCount,
+    dictionariesCount,
+    grammarTopicsCached: grammarRows.length,
+    grammarCompletedCount: grammarRows.filter((g) => g.completed).length,
+    pendingCount,
+  };
 }

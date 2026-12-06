@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,6 +8,7 @@ import {
   Download,
   RefreshCw,
   Save,
+  Smartphone,
   Upload,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
@@ -21,6 +22,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
+import {
+  getOfflineCacheSummary,
+  type OfflineCacheSummary,
+} from "@/lib/offline/db";
+import { isRunningInMemoryaAndroid } from "@/lib/tts/client";
 import type {
   CefrLevelCode,
   InterfaceLanguage,
@@ -64,8 +70,23 @@ export function SettingsClient({
   const [reminderTime, setReminderTime] = useState(initialProfile.reminder_time);
 
   const [saving, setSaving] = useState(false);
+  const [cachingOffline, setCachingOffline] = useState(false);
+  const [offlineSummary, setOfflineSummary] = useState<OfflineCacheSummary | null>(null);
+  const [androidNative, setAndroidNative] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getOfflineCacheSummary().then((summary) => {
+      if (!active) return;
+      setOfflineSummary(summary);
+      setAndroidNative(isRunningInMemoryaAndroid());
+    });
+    return () => {
+      active = false;
+    };
+  }, [syncStatus.lastSyncedAt]);
 
   function toggleTranslationLang(code: "uz" | "ru") {
     setTranslationLangs((prev) => {
@@ -297,10 +318,10 @@ export function SettingsClient({
         <CardHeader>
           <CardTitle>{dict.settings.offlineSync}</CardTitle>
           <CardDescription>
-            IndexedDB local persistence for offline study and automatic deduplicated sync.
+            IndexedDB local persistence for vocabulary, source dictionaries, reference tables, and A1–C2 grammar quizzes with automatic sync.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3.5">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge variant={isOnline ? "sage" : "ochre"}>
               {isOnline ? dict.status.online : dict.status.offline}
@@ -314,6 +335,30 @@ export function SettingsClient({
               </span>
             )}
           </div>
+
+          {offlineSummary && (
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#e5dfd3] bg-[#faf7f2] p-3 text-center">
+              <div>
+                <p className="font-mono text-base font-bold text-[#142130]">
+                  {offlineSummary.wordsCount}
+                </p>
+                <p className="text-[11px] text-[#556372]">Words</p>
+              </div>
+              <div>
+                <p className="font-mono text-base font-bold text-[#1f6e6c]">
+                  {offlineSummary.dictionariesCount}
+                </p>
+                <p className="text-[11px] text-[#556372]">Dictionaries</p>
+              </div>
+              <div>
+                <p className="font-mono text-base font-bold text-[#134a49]">
+                  {offlineSummary.grammarCompletedCount}/36
+                </p>
+                <p className="text-[11px] text-[#556372]">Grammar</p>
+              </div>
+            </div>
+          )}
+
           {syncStatus.lastError && (
             <p className="text-xs text-[#b4433d]">{syncStatus.lastError}</p>
           )}
@@ -332,12 +377,87 @@ export function SettingsClient({
             <Button
               type="button"
               variant="secondary"
-              disabled={!isOnline}
-              onClick={() => void refreshCache()}
+              disabled={!isOnline || cachingOffline}
+              onClick={async () => {
+                setCachingOffline(true);
+                try {
+                  await refreshCache();
+                  const next = await getOfflineCacheSummary();
+                  setOfflineSummary(next);
+                } finally {
+                  setCachingOffline(false);
+                }
+              }}
             >
-              <span>Download latest words offline</span>
+              <Download className={`h-4 w-4 ${cachingOffline ? "animate-bounce" : ""}`} />
+              <span>
+                {cachingOffline
+                  ? dict.common.loading
+                  : language === "uz"
+                    ? "Barcha ma'lumotlarni oflayn yuklash"
+                    : language === "ru"
+                      ? "Скачать всё для офлайна"
+                      : "Download full offline snapshot"}
+              </span>
             </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Android Native APK & Offline Studio */}
+      <Card className="border-[#bfe0dd] bg-[#f8fbfa]">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Smartphone className="h-5 w-5 text-[#1f6e6c]" />
+            <span>
+              {language === "uz"
+                ? "Android ilova (.apk · Offline + Cloud)"
+                : language === "ru"
+                  ? "Android-приложение (.apk · Офлайн + Облако)"
+                  : "Android App (.apk · Offline + Cloud)"}
+            </span>
+          </CardTitle>
+          <CardDescription>
+            {androidNative
+              ? "Android Native TTS bridge and local Offline Studio are active on this device."
+              : "Install MEMORYA directly on Android with 36 built-in A1–C2 grammar lessons, 5 reference tables, offline native voice TTS, and instant cloud workspace sync."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-2.5">
+          {androidNative ? (
+            <>
+              <Badge variant="teal">Android Native TTS Active</Badge>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.MemoryaAndroid?.openOfflineStudio?.()}
+              >
+                <span>
+                  {language === "uz"
+                    ? "Oflayn studiyaga o'tish"
+                    : language === "ru"
+                      ? "Открыть офлайн-студию"
+                      : "Switch to Offline Studio"}
+                </span>
+              </Button>
+            </>
+          ) : (
+            <Button asChild variant="accent">
+              <a
+                href="/downloads/memorya-android.apk"
+                download="MEMORYA-v2.0-Android.apk"
+              >
+                <Download className="h-4 w-4" />
+                <span>
+                  {language === "uz"
+                    ? "Android APK yuklab olish"
+                    : language === "ru"
+                      ? "Скачать Android APK"
+                      : "Download Android APK"}
+                </span>
+              </a>
+            </Button>
+          )}
         </CardContent>
       </Card>
 

@@ -5,6 +5,7 @@ import {
   applyReviewMutation,
   upsertStudySession,
 } from "@/lib/data/vocabulary-service";
+import { saveGrammarAttemptForUser } from "@/lib/grammar/progress";
 import { syncBatchSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: Request) {
@@ -58,6 +59,31 @@ export async function POST(request: Request) {
       failedIds.push({
         id: quiz.clientQuizId,
         reason: error instanceof Error ? error.message : "Quiz sync failed",
+      });
+    }
+  }
+
+  let currentUser = auth.user;
+  for (const attempt of parsed.data.grammarAttempts) {
+    try {
+      const saved = await saveGrammarAttemptForUser(auth.supabase, currentUser, {
+        topicSlug: attempt.topicSlug,
+        cefrLevel: attempt.cefrLevel,
+        correctCount: attempt.correctCount,
+        totalCount: attempt.totalCount,
+      });
+      currentUser = {
+        ...currentUser,
+        user_metadata: {
+          ...(currentUser.user_metadata ?? {}),
+          grammar_progress: saved.progressMap,
+        },
+      };
+      acknowledgedIds.push(attempt.clientEventId);
+    } catch (error) {
+      failedIds.push({
+        id: attempt.clientEventId,
+        reason: error instanceof Error ? error.message : "Grammar sync failed",
       });
     }
   }

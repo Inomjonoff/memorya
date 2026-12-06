@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/sw.js",
+    "android/**",
+    "scripts/build-android-apk.mjs",
   ]),
 ]);
 

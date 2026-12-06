@@ -236,12 +236,12 @@ export function AppShell({
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation (iPhone-first >= 44px touch targets + safe area) */}
+      {/* Mobile Bottom Navigation (Android & iPhone >= 48px touch targets + safe area) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5dfd3] bg-[#faf8f4]/96 backdrop-blur-md safe-pb lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5dfd3] bg-[#faf8f4]/96 shadow-[0_-6px_24px_rgba(20,33,48,0.06)] backdrop-blur-md safe-pb lg:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5 px-1 pt-1.5">
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-1.5 pt-1.5">
           {mobilePrimary.map((item) => {
             const Icon = item.icon;
             const active =
@@ -251,13 +251,20 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors",
+                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all active:scale-[0.96]",
                   active
-                    ? "text-[#1f6e6c] bg-[#e6f2f1]/70"
-                    : "text-[#556372]",
+                    ? "text-[#134a49] bg-[#e6f2f1] font-semibold"
+                    : "text-[#556372] hover:text-[#142130]",
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <span
+                  className={cn(
+                    "flex h-6 w-10 items-center justify-center rounded-full transition-colors",
+                    active ? "bg-[#1f6e6c] text-white" : "",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
                 <span className="truncate max-w-full">{item.label}</span>
               </Link>
             );
@@ -267,26 +274,35 @@ export function AppShell({
             type="button"
             onClick={() => setMoreOpen((prev) => !prev)}
             className={cn(
-              "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium cursor-pointer",
+              "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-medium transition-all active:scale-[0.96] cursor-pointer",
               moreOpen || mobileSecondary.some((m) => pathname.startsWith(m.href))
-                ? "text-[#1f6e6c] bg-[#e6f2f1]/70"
+                ? "text-[#134a49] bg-[#e6f2f1] font-semibold"
                 : "text-[#556372]",
             )}
           >
-            {moreOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <span
+              className={cn(
+                "flex h-6 w-10 items-center justify-center rounded-full transition-colors",
+                moreOpen || mobileSecondary.some((m) => pathname.startsWith(m.href))
+                  ? "bg-[#1f6e6c] text-white"
+                  : "",
+              )}
+            >
+              {moreOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </span>
             <span>{dict.nav.more}</span>
           </button>
         </div>
       </nav>
 
-      {/* Mobile "More" Drawer for Quiz, AI Recommendations, Statistics, Settings */}
+      {/* Mobile "More" Drawer for Grammar, EmirAI Live, Quiz, Discovery, Stats, Settings */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#142130]/35 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-[#142130]/40 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="absolute inset-x-0 bottom-20 mx-3 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-3 shadow-xl"
+            className="absolute inset-x-0 bottom-21 mx-3 rounded-3xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5 shadow-2xl animate-folio"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="grid grid-cols-2 gap-2">
@@ -299,19 +315,19 @@ export function AppShell({
                     href={item.href}
                     onClick={() => setMoreOpen(false)}
                     className={cn(
-                      "flex min-h-12 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium",
+                      "flex min-h-12 items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm font-medium transition-all active:scale-[0.98]",
                       active
                         ? "border-[#1f6e6c] bg-[#e6f2f1] text-[#134a49]"
                         : "border-[#e5dfd3] bg-white text-[#142130]",
                     )}
                   >
-                    <Icon className="h-4.5 w-4.5 shrink-0" />
+                    <Icon className="h-4.5 w-4.5 shrink-0 text-[#1f6e6c]" />
                     <span className="truncate">{item.label}</span>
                   </Link>
                 );
               })}
             </div>
-            <div className="mt-2.5 border-t border-[#e5dfd3] pt-2.5 space-y-2.5">
+            <div className="mt-3 border-t border-[#e5dfd3] pt-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2 px-1">
                 <span className="text-xs font-medium text-[#556372]">
                   {dict.langSwitch.label}
@@ -323,18 +339,34 @@ export function AppShell({
                   className="w-36"
                 />
               </div>
-              <div className="flex items-center justify-between px-1">
+              <div className="flex items-center justify-between gap-2 px-1">
                 <span className="truncate text-xs text-[#556372]">
                   {userEmail ?? "Owner"}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void handleSignOut()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#b4433d] hover:bg-[#fae9e8] cursor-pointer"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {dict.common.signOut}
-                </button>
+                <div className="flex items-center gap-2">
+                  {isOnline && syncStatus.pendingCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void triggerSync();
+                      }}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] px-3 text-xs font-medium text-[#134a49] cursor-pointer"
+                    >
+                      <RefreshCw
+                        className={cn("h-3.5 w-3.5", syncStatus.isSyncing && "animate-spin")}
+                      />
+                      <span>{dict.status.syncNow}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut()}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#b4433d] hover:bg-[#fae9e8] cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    {dict.common.signOut}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

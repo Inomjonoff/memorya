@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#FAF8F4" />
+  <title>MEMORYA — Android</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Android App Bar -->
+    <header class="app-header">
+      <div class="brand-wrap">
+        <div class="brand-mark">M</div>
+        <div>
+          <div class="brand-title">MEMORYA</div>
+          <div id="headerSubtitle" class="brand-sub">Android Offline &amp; Cloud</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="langBtn" type="button" class="pill-btn" aria-label="Switch language">
+          UZ
+        </button>
+        <button id="netBadge" type="button" class="status-pill offline">
+          <span class="dot"></span>
+          <span id="netLabel">Oflayn</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Fallback / Sync Notice Banner -->
+    <div id="bannerContainer"></div>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="mainContent" class="main-content" role="main"></main>
+
+    <!-- Tactile 5-Tab Bottom Bar -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-item active" data-tab="home">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+        </span>
+        <span class="nav-label" data-i18n="navHome">Bosh sahifa</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="vocab">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </span>
+        <span class="nav-label" data-i18n="navVocab">Lug'at</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="study">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        <span class="nav-label" data-i18n="navStudy">Mashq</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="grammar">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </span>
+        <span class="nav-label" data-i18n="navGrammar">Grammatika</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="cloud">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" class="nav-svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V6a4 4 0 0 1 4-4z"/></svg>
+        </span>
+        <span class="nav-label" data-i18n="navCloud">Cloud &amp; AI</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal / Toast Root -->
+  <div id="modalRoot" class="modal-backdrop hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

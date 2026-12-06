@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import {
   sanitizeAuthNextPath,
 } from "@/lib/supabase/auth-helpers";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { isRunningInMemoryaAndroid } from "@/lib/tts/client";
 
 function GoogleIcon() {
   return (
@@ -84,6 +85,19 @@ function LoginFormContent() {
   const [appleNotice, setAppleNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [inAndroidApp, setInAndroidApp] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+      setInAndroidApp(isRunningInMemoryaAndroid() || /; wv\)/i.test(ua));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function persistOAuthStateCookies() {
     const chosenLang = selectedLanguage || language;
@@ -367,6 +381,29 @@ function LoginFormContent() {
               {appleNotice && (
                 <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] px-3.5 py-2.5 text-xs text-[#134a49]">
                   {appleNotice}
+                </div>
+              )}
+
+              {inAndroidApp && (
+                <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] px-3.5 py-2.5 text-xs text-[#8a5415] space-y-2">
+                  <p>
+                    {language === "uz"
+                      ? "Android ilova ichida Google kirish cheklangan bo'lishi mumkin — quyidagi Email va parol orqali kiring."
+                      : language === "ru"
+                        ? "Внутри Android-приложения вход через Google может блокироваться — войдите по Email и паролю ниже."
+                        : "Inside the Android app, Google OAuth may require Chrome; sign in directly with Email & password below."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => window.MemoryaAndroid?.openOfflineStudio?.()}
+                    className="font-semibold text-[#134a49] underline cursor-pointer"
+                  >
+                    {language === "uz"
+                      ? "Oflayn studiyaga qaytish →"
+                      : language === "ru"
+                        ? "Вернуться в офлайн-студию →"
+                        : "Return to Offline Studio →"}
+                  </button>
                 </div>
               )}
             </div>

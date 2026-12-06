@@ -158,6 +158,24 @@ function pickPreferredBrowserVoice(
   return ranked[0];
 }
 
+interface MemoryaAndroidBridge {
+  speak?: (text: string, accent: string, rate: number) => void;
+  stopSpeech?: () => void;
+  vibrateTap?: () => void;
+  openOfflineStudio?: () => void;
+  openCloudWorkspace?: () => void;
+}
+
+declare global {
+  interface Window {
+    MemoryaAndroid?: MemoryaAndroidBridge;
+  }
+}
+
+export function isRunningInMemoryaAndroid(): boolean {
+  return typeof window !== "undefined" && Boolean(window.MemoryaAndroid?.speak);
+}
+
 function speakWithBrowserFallback(
   text: string,
   accent: TtsAccent,
@@ -165,6 +183,23 @@ function speakWithBrowserFallback(
   generation: number,
   notify: (state: TtsPlayState, provider?: TtsProviderLabel) => void,
 ): void {
+  if (typeof window !== "undefined" && window.MemoryaAndroid?.speak) {
+    try {
+      const androidRate = rate === "slow" ? 0.76 : 0.96;
+      notify("playing", "browser-fallback");
+      window.MemoryaAndroid.speak(text, accent, androidRate);
+      setTimeout(() => {
+        if (generation === playbackGeneration) {
+          currentNotifier = null;
+          notify("idle", "browser-fallback");
+        }
+      }, Math.min(3500, Math.max(900, text.length * 65)));
+      return;
+    } catch {
+      // Fall through to Web Speech API
+    }
+  }
+
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     notify("error");
     return;
@@ -230,8 +265,15 @@ export function stopSpeaking(): void {
     currentObjectUrl = null;
   }
 
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+  if (typeof window !== "undefined") {
+    try {
+      window.MemoryaAndroid?.stopSpeech?.();
+    } catch {
+      // Ignore Android bridge stop error
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
   }
 
   if (currentNotifier) {

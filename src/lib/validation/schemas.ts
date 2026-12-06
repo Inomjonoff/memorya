@@ -227,10 +227,22 @@ export const csvWordRowSchema = z.object({
   unit_title: z.string().trim().max(160).optional().default(""),
 });
 
+export const grammarAttemptSchema = z.object({
+  topicSlug: z.string().trim().min(2).max(100),
+  cefrLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
+  correctCount: z.number().int().min(0).max(100),
+  totalCount: z.number().int().min(1).max(100),
+});
+
+export const syncGrammarAttemptSchema = grammarAttemptSchema.extend({
+  clientEventId: z.string().min(8).max(120),
+});
+
 export const syncBatchSchema = z.object({
   reviews: z.array(reviewSubmissionSchema).max(200).default([]),
   quizzes: z.array(quizSubmissionSchema).max(50).default([]),
   sessions: z.array(sessionUpsertSchema).max(50).default([]),
+  grammarAttempts: z.array(syncGrammarAttemptSchema).max(50).default([]),
 });
 
 export const ttsAccentSchema = z.enum(["us", "gb"]);
@@ -309,11 +321,4 @@ export const sourceDictionaryCreateSchema = z.object({
 
 export const referencePackImportSchema = z.object({
   packId: z.string().trim().min(2).max(80),
-});
-
-export const grammarAttemptSchema = z.object({
-  topicSlug: z.string().trim().min(2).max(100),
-  cefrLevel: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
-  correctCount: z.number().int().min(0).max(100),
-  totalCount: z.number().int().min(1).max(100),
 });

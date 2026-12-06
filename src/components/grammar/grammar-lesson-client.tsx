@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -30,6 +30,12 @@ import type {
   GrammarLesson,
   GrammarQuizQuestion,
 } from "@/lib/data/grammar-curriculum";
+import {
+  enqueueOfflineMutation,
+  getCachedGrammarProgress,
+  upsertOfflineGrammarProgress,
+} from "@/lib/offline/db";
+import { createUuid } from "@/lib/utils";
 import type {
   GrammarTopicProgress,
   InterfaceLanguage,
@@ -143,7 +149,7 @@ export function GrammarLessonClient({
   nextTitle: string | null;
 }) {
   const router = useRouter();
-  const { language, isOnline } = useAppContext();
+  const { language, isOnline, triggerSync } = useAppContext();
   const copy = COPY[language];
 
   const [topicProgress, setTopicProgress] =
@@ -156,9 +162,34 @@ export function GrammarLessonClient({
   );
   const [submitted, setSubmitted] = useState(false);
   const [savingScore, setSavingScore] = useState(false);
+  const [savedOfflineNote, setSavedOfflineNote] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [isAiSet, setIsAiSet] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (isOnline && initialTopicProgress) {
+        await upsertOfflineGrammarProgress(initialTopicProgress);
+      }
+      const cached = await getCachedGrammarProgress();
+      const cachedTopic = cached[lesson.slug];
+      if (!active || !cachedTopic) return;
+      setTopicProgress((prev) => {
+        if (!prev) return cachedTopic;
+        return {
+          ...prev,
+          completed: prev.completed || cachedTopic.completed,
+          bestScorePct: Math.max(prev.bestScorePct, cachedTopic.bestScorePct),
+          attempts: Math.max(prev.attempts, cachedTopic.attempts),
+        };
+      });
+    })();
+    return () => {
+      active = false;
+    };
+  }, [initialTopicProgress, isOnline, lesson.slug]);
 
   const title =
     language === "uz"
@@ -192,8 +223,47 @@ export function GrammarLessonClient({
     if (!allAnswered) return;
     setSubmitted(true);
     setSavingScore(true);
+    setSavedOfflineNote(false);
+
+    const bestScorePct = Math.max(
+      topicProgress?.bestScorePct ?? 0,
+      gradeResult.scorePct,
+    );
+    const localTopic: GrammarTopicProgress = {
+      topicSlug: lesson.slug,
+      cefrLevel: lesson.cefrLevel,
+      completed: Boolean(topicProgress?.completed) || bestScorePct >= 60,
+      bestScorePct,
+      attempts: (topicProgress?.attempts ?? 0) + 1,
+      lastPracticedAt: new Date().toISOString(),
+    };
+
+    setTopicProgress(localTopic);
+    await upsertOfflineGrammarProgress(localTopic);
+
+    const queueOffline = async () => {
+      await enqueueOfflineMutation({
+        clientEventId: createUuid(),
+        kind: "grammar",
+        createdAt: new Date().toISOString(),
+        attempts: 0,
+        payload: {
+          clientEventId: createUuid(),
+          topicSlug: lesson.slug,
+          cefrLevel: lesson.cefrLevel,
+          correctCount: gradeResult.correctCount,
+          totalCount: gradeResult.totalCount,
+        },
+      });
+      setSavedOfflineNote(true);
+    };
 
     try {
+      if (!isOnline) {
+        await queueOffline();
+        return;
+      }
+
       const res = await fetch("/api/grammar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -208,9 +278,15 @@ export function GrammarLessonClient({
         const data = (await res.json()) as { updatedTopic?: GrammarTopicProgress };
         if (data.updatedTopic) {
           setTopicProgress(data.updatedTopic);
+          await upsertOfflineGrammarProgress(data.updatedTopic);
+          void triggerSync();
           router.refresh();
         }
+      } else {
+        await queueOffline();
       }
+    } catch {
+      await queueOffline();
     } finally {
       setSavingScore(false);
     }
@@ -422,6 +498,15 @@ export function GrammarLessonClient({
               <p className="text-xs">
                 {gradeResult.passed ? copy.passedNote : copy.retryNote}
               </p>
+              {savedOfflineNote && (
+                <p className="text-[11px] font-medium text-[#8a5415]">
+                  {language === "uz"
+                    ? "Natija oflayn saqlandi — internet qaytganda avtomatik sinxronlanadi."
+                    : language === "ru"
+                      ? "Результат сохранён офлайн и синхронизируется при подключении."
+                      : "Saved offline — your score will sync automatically once back online."}
+                </p>
+              )}
             </div>
           )}
 

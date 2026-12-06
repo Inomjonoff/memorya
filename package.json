@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "build:apk": "node scripts/build-android-apk.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

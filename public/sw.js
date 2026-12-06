@@ -1,4 +1,4 @@
-const CACHE_VERSION = "memorya-shell-v2";
+const CACHE_VERSION = "memorya-shell-v3";
 const SHELL_URLS = [
   "/",
   "/welcome",
@@ -97,8 +97,10 @@ self.addEventListener("fetch", (event) => {
           return (
             (await cache.match(request)) ||
             (await cache.match("/dashboard")) ||
+            (await cache.match("/vocabulary")) ||
+            (await cache.match("/grammar")) ||
             new Response(
-              "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>MEMORYA Offline</title></head><body style='font-family:system-ui;background:#FAF8F4;color:#142130;padding:2rem;'><h1>MEMORYA</h1><p>Offline cache unavailable for this route. Reconnect once to cache this page.</p></body></html>",
+              "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'><title>MEMORYA Offline</title></head><body style='margin:0;font-family:system-ui,-apple-system,sans-serif;background:#FAF8F4;color:#142130;padding:24px;display:flex;min-height:100vh;align-items:center;justify-content:center;'><div style='max-width:420px;background:#fff;border:1px solid #e5dfd3;border-radius:20px;padding:24px;box-shadow:0 8px 24px rgba(20,33,48,.06);'><div style='font-size:12px;font-weight:700;letter-spacing:.08em;color:#1f6e6c;text-transform:uppercase;'>MEMORYA · Offline Mode</div><h1 style='margin:8px 0 10px;font-size:22px;'>Ushbu sahifa hali keshlanmagan</h1><p style='margin:0 0 18px;font-size:14px;line-height:1.5;color:#556372;'>Internetga ulanganingizda Settings → «Download latest words offline» tugmasini bosing, barcha sahifalar oflayn ochiladi.</p><a href='/dashboard' style='display:inline-block;background:#1f6e6c;color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 18px;border-radius:12px;'>Bosh sahifaga qaytish</a></div></body></html>",
               { headers: { "Content-Type": "text/html; charset=utf-8" } },
             )
           );

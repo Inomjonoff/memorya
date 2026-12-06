@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,6 +25,10 @@ import {
   CEFR_LEVEL_GOALS,
   GRAMMAR_LESSONS,
 } from "@/lib/data/grammar-curriculum";
+import {
+  cacheGrammarProgressOffline,
+  getCachedGrammarProgress,
+} from "@/lib/offline/db";
 import type {
   CefrLevelCode,
   GrammarTopicProgress,
@@ -103,12 +107,43 @@ export function GrammarHubClient({
 }: {
   initialProgress: Record<string, GrammarTopicProgress>;
 }) {
-  const { language, profile } = useAppContext();
+  const { language, profile, isOnline } = useAppContext();
   const copy = COPY[language];
 
   const [selectedLevel, setSelectedLevel] = useState<CefrLevelCode>(
     profile?.default_cefr_level ?? "A1",
   );
+  const [progressMap, setProgressMap] =
+    useState<Record<string, GrammarTopicProgress>>(initialProgress);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      if (isOnline && Object.keys(initialProgress).length > 0) {
+        await cacheGrammarProgressOffline(initialProgress);
+      }
+      const cached = await getCachedGrammarProgress();
+      if (!active) return;
+      const merged: Record<string, GrammarTopicProgress> = { ...initialProgress };
+      for (const [slug, c] of Object.entries(cached)) {
+        const s = merged[slug];
+        if (!s) {
+          merged[slug] = c;
+        } else {
+          merged[slug] = {
+            ...s,
+            completed: s.completed || c.completed,
+            bestScorePct: Math.max(s.bestScorePct, c.bestScorePct),
+            attempts: Math.max(s.attempts, c.attempts),
+          };
+        }
+      }
+      setProgressMap(merged);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [initialProgress, isOnline]);
 
   const levelStats = useMemo(() => {
     const map = new Map<
@@ -118,10 +153,10 @@ export function GrammarHubClient({
     for (const lvl of CEFR_GRAMMAR_LEVELS) {
       const topics = GRAMMAR_LESSONS.filter((l) => l.cefrLevel === lvl);
       const completed = topics.filter(
-        (t) => initialProgress[t.slug]?.completed,
+        (t) => progressMap[t.slug]?.completed,
       ).length;
       const scores = topics
-        .map((t) => initialProgress[t.slug]?.bestScorePct)
+        .map((t) => progressMap[t.slug]?.bestScorePct)
         .filter((v): v is number => typeof v === "number");
       const avgBest =
         scores.length > 0
@@ -130,12 +165,11 @@ export function GrammarHubClient({
       map.set(lvl, { total: topics.length, completed, avgBest });
     }
     return map;
-  }, [initialProgress]);
+  }, [progressMap]);
 
   const totalCompleted = useMemo(
-    () =>
-      GRAMMAR_LESSONS.filter((l) => initialProgress[l.slug]?.completed).length,
-    [initialProgress],
+    () => GRAMMAR_LESSONS.filter((l) => progressMap[l.slug]?.completed).length,
+    [progressMap],
   );
 
   const visibleLessons = useMemo(
@@ -252,7 +286,7 @@ export function GrammarHubClient({
       {/* Ordered Lesson Cards (6 Parts for Selected Level) */}
       <div className="grid gap-4 md:grid-cols-2">
         {visibleLessons.map((lesson) => {
-          const prog = initialProgress[lesson.slug];
+          const prog = progressMap[lesson.slug];
           const isCompleted = Boolean(prog?.completed);
           const title =
             language === "uz"

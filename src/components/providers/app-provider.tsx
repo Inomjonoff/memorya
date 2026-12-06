@@ -91,7 +91,7 @@ export function AppProvider({
   }, [refreshSyncBadge]);
 
   const refreshCache = useCallback(async () => {
-    await refreshOfflineSnapshot();
+    await refreshOfflineSnapshot(true);
     await refreshSyncBadge();
   }, [refreshSyncBadge]);
 

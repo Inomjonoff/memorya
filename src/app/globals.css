@@ -30,6 +30,7 @@
     color: #142130;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    touch-action: manipulation;
   }
 
   body {
@@ -38,6 +39,14 @@
     font-family: var(--font-sans);
     min-height: 100dvh;
     overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   ::selection {
