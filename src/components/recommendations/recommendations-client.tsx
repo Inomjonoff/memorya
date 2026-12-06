@@ -13,6 +13,7 @@ import {
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GuestAiNotice } from "@/components/ui/guest-ai-notice";
 import {
   Card,
   CardContent,
@@ -27,7 +28,7 @@ export function RecommendationsClient({
 }: {
   initialRecommendations: AiRecommendation[];
 }) {
-  const { dict, isOnline } = useAppContext();
+  const { dict, isOnline, isGuest } = useAppContext();
   const [items, setItems] = useState<AiRecommendation[]>(initialRecommendations);
   const [generating, setGenerating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -145,7 +146,7 @@ export function RecommendationsClient({
         <Button
           type="button"
           variant="accent"
-          disabled={!isOnline || generating}
+          disabled={!isOnline || isGuest || generating}
           onClick={() => void handleGenerate()}
         >
           {generating ? (
@@ -161,6 +162,8 @@ export function RecommendationsClient({
           )}
         </Button>
       </div>
+
+      {isGuest && <GuestAiNotice featureName="EmirAI Recommendations" />}
 
       {!isOnline && (
         <div className="flex items-center gap-2 rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs text-[#8a5415]">

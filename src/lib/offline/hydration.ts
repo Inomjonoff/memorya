@@ -21,11 +21,16 @@ const CEFR_ORDER: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export async function resolveClientWords(
   initialWords: WordBundle[],
   isOnline: boolean,
+  isGuest = false,
 ): Promise<WordBundle[]> {
   const [pending, cached] = await Promise.all([
     getPendingMutations(),
     getCachedWords(),
   ]);
+
+  if (isGuest && cached.length > 0) {
+    return cached;
+  }
 
   if (!isOnline || pending.length > 0 || initialWords.length === 0) {
     return cached.length > 0 ? cached : initialWords;
@@ -38,8 +43,13 @@ export async function resolveClientWords(
 export async function resolveClientDictionaries(
   initialDictionaries: SourceDictionary[],
   isOnline: boolean,
+  isGuest = false,
 ): Promise<SourceDictionary[]> {
   const cached = await getCachedDictionaries();
+
+  if (isGuest && cached.length > 0) {
+    return cached;
+  }
 
   if (!isOnline || initialDictionaries.length === 0) {
     return cached.length > 0 ? cached : initialDictionaries;

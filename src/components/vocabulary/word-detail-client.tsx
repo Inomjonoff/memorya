@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { WordFormModal } from "@/components/vocabulary/word-form-modal";
+import { guestDeleteWord } from "@/lib/auth/guest-client";
 import {
   deleteCachedWord,
   getCachedWords,
@@ -34,21 +35,21 @@ export function WordDetailClient({
   initialWord,
   reviewHistory,
 }: {
-  initialWord: WordBundle;
+  initialWord: WordBundle | null;
   reviewHistory: ReviewLog[];
 }) {
   const params = useParams<{ id?: string }>();
-  const routeId = typeof params?.id === "string" ? params.id : initialWord.id;
+  const routeId = typeof params?.id === "string" ? params.id : initialWord?.id ?? "";
   const router = useRouter();
-  const { dict, isOnline } = useAppContext();
-  const [word, setWord] = useState<WordBundle>(initialWord);
+  const { dict, isOnline, isGuest, profile } = useAppContext();
+  const [word, setWord] = useState<WordBundle | null>(initialWord);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    if (!isOnline || routeId !== initialWord.id) {
+    if (!isOnline || isGuest || !initialWord || routeId !== initialWord.id) {
       void getCachedWords().then((cached) => {
         if (!active) return;
         const found = cached.find((item) => item.id === routeId);
@@ -58,11 +59,18 @@ export function WordDetailClient({
     return () => {
       active = false;
     };
-  }, [initialWord.id, isOnline, routeId]);
+  }, [initialWord, isOnline, isGuest, routeId]);
 
   async function handleDelete() {
+    if (!word) return;
     setDeleting(true);
     try {
+      if (isGuest) {
+        await guestDeleteWord(word.id, profile);
+        router.push("/vocabulary");
+        router.refresh();
+        return;
+      }
       const res = await fetch(`/api/vocabulary/${word.id}`, { method: "DELETE" });
       if (res.ok) {
         await deleteCachedWord(word.id);
@@ -72,6 +80,19 @@ export function WordDetailClient({
     } finally {
       setDeleting(false);
     }
+  }
+
+  if (!word) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center space-y-4">
+          <p className="text-sm text-[#556372]">{dict.common.empty}</p>
+          <Button asChild variant="outline">
+            <Link href="/vocabulary">{dict.common.back}</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   const relationsByType = {
@@ -97,7 +118,7 @@ export function WordDetailClient({
             type="button"
             variant="outline"
             size="sm"
-            disabled={!isOnline}
+            disabled={!isOnline && !isGuest}
             onClick={() => setEditOpen(true)}
           >
             <Edit3 className="h-4 w-4" />
@@ -107,7 +128,7 @@ export function WordDetailClient({
             type="button"
             variant="danger"
             size="sm"
-            disabled={!isOnline}
+            disabled={!isOnline && !isGuest}
             onClick={() => setDeleteOpen(true)}
           >
             <Trash2 className="h-4 w-4" />

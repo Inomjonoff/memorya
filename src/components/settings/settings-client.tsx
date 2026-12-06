@@ -22,7 +22,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
+import { guestSaveProfilePatch } from "@/lib/auth/guest-client";
+import { serializeVocabularyToCsv } from "@/lib/csv/vocab-csv";
 import {
+  getCachedWords,
   getOfflineCacheSummary,
   type OfflineCacheSummary,
 } from "@/lib/offline/db";
@@ -48,6 +51,8 @@ export function SettingsClient({
     setLanguage,
     setProfile,
     isOnline,
+    isGuest,
+    profile,
     syncStatus,
     triggerSync,
     refreshCache,
@@ -105,6 +110,32 @@ export function SettingsClient({
     setSaveMessage(null);
 
     try {
+      if (isGuest) {
+        const updated = await guestSaveProfilePatch(
+          {
+            display_name: displayName.trim() || "Mehmon",
+            daily_new_word_goal: dailyGoal,
+            interface_language: language,
+            translation_languages: translationLangs,
+            default_cefr_level: defaultCefr,
+            review_order: reviewOrder,
+            reminder_enabled: reminderEnabled,
+            reminder_time: reminderTime,
+          },
+          profile ?? initialProfile,
+        );
+        setProfile(updated);
+        setLanguage(updated.interface_language);
+        setSaveMessage(
+          language === "uz"
+            ? "Sozlamalar saqlandi."
+            : language === "ru"
+              ? "Настройки сохранены."
+              : "Settings saved.",
+        );
+        return;
+      }
+
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -138,6 +169,27 @@ export function SettingsClient({
 
   async function handleExport(format: "csv" | "json") {
     try {
+      if (isGuest || !isOnline) {
+        const words = await getCachedWords();
+        const content =
+          format === "csv"
+            ? serializeVocabularyToCsv(words)
+            : JSON.stringify({ exportedAt: new Date().toISOString(), words }, null, 2);
+        const blob = new Blob([content], {
+          type: format === "csv" ? "text/csv;charset=utf-8" : "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download =
+          format === "csv"
+            ? `memorya-vocabulary-${new Date().toISOString().slice(0, 10)}.csv`
+            : `memorya-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+        return;
+      }
+
       const res = await fetch(`/api/vocabulary/export?format=${format}`);
       if (!res.ok) return;
       const blob = await res.blob();
@@ -492,7 +544,6 @@ export function SettingsClient({
           <Button
             type="button"
             variant="outline"
-            disabled={!isOnline}
             onClick={() => void handleExport("csv")}
           >
             <Download className="h-4 w-4" />
@@ -501,7 +552,6 @@ export function SettingsClient({
           <Button
             type="button"
             variant="outline"
-            disabled={!isOnline}
             onClick={() => void handleExport("json")}
           >
             <Download className="h-4 w-4" />
@@ -517,12 +567,35 @@ export function SettingsClient({
       </Card>
 
       {/* Account */}
-      <Card>
+      <Card className={isGuest ? "border-[#e7d4b8] bg-[#fbf4e7]" : undefined}>
         <CardHeader>
           <CardTitle>{dict.settings.account}</CardTitle>
         </CardHeader>
-        <CardContent className="text-sm text-[#556372]">
-          Signed in as <span className="font-medium text-[#142130]">{userEmail}</span>
+        <CardContent className="space-y-3 text-sm text-[#556372]">
+          {isGuest ? (
+            <>
+              <p className="text-[#142130]">
+                {language === "uz"
+                  ? "Hozir Mehmon rejimidasiz. Ma'lumotlar 7 kun faol bo'lmasangiz bazadan o'chiriladi — doimiy saqlash uchun bepul hisob yarating."
+                  : language === "ru"
+                    ? "Вы в гостевом режиме. При неактивности более 7 дней данные очищаются — создайте аккаунт для постоянного хранения."
+                    : "You are in Guest mode. Workspaces inactive for 7 days are automatically purged — create a free account to keep everything."}
+              </p>
+              <Button asChild variant="primary">
+                <Link href="/login?upgrade=guest">
+                  {language === "uz"
+                    ? "Hisob yaratish (Ma'lumotni saqlash)"
+                    : language === "ru"
+                      ? "Создать аккаунт и сохранить данные"
+                      : "Create Account & Save Data"}
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <p>
+              Signed in as <span className="font-medium text-[#142130]">{userEmail}</span>
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

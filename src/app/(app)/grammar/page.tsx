@@ -9,7 +9,10 @@ export default async function GrammarPage() {
   const ctx = await getRequestAuthContext();
   if (!ctx) redirect("/login");
 
-  const progress = readGrammarProgressFromUser(ctx.user);
+  const progress =
+    ctx.isGuest && ctx.guestSnapshot
+      ? ctx.guestSnapshot.grammarProgress
+      : readGrammarProgressFromUser(ctx.user);
 
   return <GrammarHubClient initialProgress={progress} />;
 }

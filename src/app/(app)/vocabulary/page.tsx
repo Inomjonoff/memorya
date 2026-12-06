@@ -13,10 +13,13 @@ export default async function VocabularyPage() {
   const ctx = await getRequestAuthContext();
   if (!ctx) redirect("/login");
 
-  const [words, dictionaries] = await Promise.all([
-    listUserWords(ctx.supabase, ctx.user.id),
-    listUserDictionaries(ctx.supabase, ctx.user.id),
-  ]);
+  const [words, dictionaries] =
+    ctx.isGuest && ctx.guestSnapshot
+      ? [ctx.guestSnapshot.words, ctx.guestSnapshot.dictionaries]
+      : await Promise.all([
+          listUserWords(ctx.supabase, ctx.user.id),
+          listUserDictionaries(ctx.supabase, ctx.user.id),
+        ]);
 
   return (
     <Suspense fallback={<div className="py-10 text-sm text-[#556372]">Loading vocabulary...</div>}>

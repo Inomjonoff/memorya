@@ -1,16 +1,19 @@
 "use client";
 
-import { PronunciationControls } from "@/components/ui/speak-button";
-
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
+  AlertTriangle,
+  BookOpen,
+  Check,
   CheckCircle2,
   Eye,
   GraduationCap,
   Pause,
   Play,
+  Plus,
   RotateCcw,
+  Table2,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
@@ -23,28 +26,78 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
+import { PronunciationControls, SpeakButton } from "@/components/ui/speak-button";
 import {
+  guestApplyWordReview,
+  guestCreateWord,
+  guestSaveTableProgress,
+} from "@/lib/auth/guest-client";
+import {
+  getReferencePackById,
+  REFERENCE_TABLE_PACKS,
+  type ReferencePackId,
+  type ReferenceTableItem,
+} from "@/lib/data/reference-tables";
+import {
+  buildTableProgressKey,
   enqueueOfflineMutation,
+  getTableStudyProgress,
+  saveTableStudyProgress,
   upsertCachedWord,
+  type TableStudyProgressRecord,
 } from "@/lib/offline/db";
-import { resolveClientWords } from "@/lib/offline/hydration";
+import {
+  resolveClientDictionaries,
+  resolveClientWords,
+} from "@/lib/offline/hydration";
 import { scheduleWordReview } from "@/lib/srs/fsrs";
-import { createUuid } from "@/lib/utils";
-import type { CefrLevelCode, StudySession, WordBundle } from "@/types/database";
+import { createUuid, normalizeWord } from "@/lib/utils";
+import type {
+  CefrLevelCode,
+  SourceDictionary,
+  StudySession,
+  WordBundle,
+} from "@/types/database";
+
+type StudySourceMode = "vocabulary" | "tables";
+
+const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 export function LearnClient({
   initialWords,
+  initialDictionaries = [],
   initialSessions,
   dailyTarget,
   todayNewWords,
 }: {
   initialWords: WordBundle[];
+  initialDictionaries?: SourceDictionary[];
   initialSessions: StudySession[];
   dailyTarget: number;
   todayNewWords: number;
 }) {
-  const { dict, isOnline, triggerSync } = useAppContext();
+  const searchParams = useSearchParams();
+  const initialTableParam = searchParams.get("table");
+  const initialDictParam = searchParams.get("dict");
+
+  const validInitialPack = initialTableParam
+    ? getReferencePackById(initialTableParam)
+    : undefined;
+
+  const { dict, language, isOnline, isGuest, profile, triggerSync } =
+    useAppContext();
+
+  const [studyMode, setStudyMode] = useState<StudySourceMode>(() =>
+    validInitialPack ? "tables" : "vocabulary",
+  );
   const [words, setWords] = useState<WordBundle[]>(initialWords);
+  const [dictionaries, setDictionaries] =
+    useState<SourceDictionary[]>(initialDictionaries);
+
+  // Vocabulary study controls
+  const [dictionaryFilter, setDictionaryFilter] = useState<string>(() =>
+    initialDictParam || "all",
+  );
   const [batchSize, setBatchSize] = useState<number>(Math.min(15, dailyTarget));
   const [cefrFilter, setCefrFilter] = useState<CefrLevelCode | "all">("all");
   const [sessionId, setSessionId] = useState<string>(createUuid());
@@ -60,29 +113,101 @@ export function LearnClient({
   const [sessionActive, setSessionActive] = useState(false);
   const [sessionDone, setSessionDone] = useState(false);
 
+  // Reference Table study controls
+  const [selectedPackId, setSelectedPackId] = useState<ReferencePackId>(() =>
+    validInitialPack ? validInitialPack.id : REFERENCE_TABLE_PACKS[0]!.id,
+  );
+  const [tableCefrFilter, setTableCefrFilter] = useState<CefrLevelCode | "all">("all");
+  const [tableScope, setTableScope] = useState<"unstudied" | "all">("unstudied");
+  const [tableBatchSize, setTableBatchSize] = useState<number>(15);
+  const [tableProgressMap, setTableProgressMap] = useState<
+    Record<string, TableStudyProgressRecord>
+  >({});
+  const [tableQueue, setTableQueue] = useState<ReferenceTableItem[]>([]);
+  const [tableIndex, setTableIndex] = useState(0);
+  const [tableActive, setTableActive] = useState(false);
+  const [tableDone, setTableDone] = useState(false);
+  const [tableRevealed, setTableRevealed] = useState(false);
+  const [tableGuess, setTableGuess] = useState("");
+  const [tableStudiedCount, setTableStudiedCount] = useState(0);
+  const [tableKnownCount, setTableKnownCount] = useState(0);
+  const [savingTableWord, setSavingTableWord] = useState(false);
+  const [tableSaveToast, setTableSaveToast] = useState<string | null>(null);
+
   useEffect(() => {
     let active = true;
-    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+    void resolveClientWords(initialWords, isOnline, isGuest).then((resolved) => {
       if (active) setWords(resolved);
+    });
+    void resolveClientDictionaries(initialDictionaries, isOnline, isGuest).then(
+      (resolved) => {
+        if (active) setDictionaries(resolved);
+      },
+    );
+    void getTableStudyProgress().then((map) => {
+      if (active) setTableProgressMap(map);
     });
     return () => {
       active = false;
     };
-  }, [initialWords, isOnline]);
+  }, [initialWords, initialDictionaries, isOnline, isGuest]);
 
   const unstudiedPool = useMemo(() => {
     return words.filter((w) => {
       const status = w.progress?.status ?? "new";
       if (status !== "new") return false;
       if (cefrFilter !== "all" && w.cefr_level !== cefrFilter) return false;
+      if (dictionaryFilter !== "all" && w.unit_id !== dictionaryFilter) {
+        return false;
+      }
       return true;
     });
-  }, [words, cefrFilter]);
+  }, [words, cefrFilter, dictionaryFilter]);
 
   const currentWord = useMemo(() => {
     const id = queueIds[index];
     return words.find((w) => w.id === id) ?? null;
   }, [queueIds, index, words]);
+
+  const activePack = useMemo(
+    () =>
+      getReferencePackById(selectedPackId) ?? REFERENCE_TABLE_PACKS[0]!,
+    [selectedPackId],
+  );
+
+  const packStudiedStats = useMemo(() => {
+    const stats = new Map<ReferencePackId, { known: number; total: number }>();
+    for (const pack of REFERENCE_TABLE_PACKS) {
+      let known = 0;
+      for (const item of pack.items) {
+        const rec = tableProgressMap[buildTableProgressKey(pack.id, item.word)];
+        if (rec?.known) known += 1;
+      }
+      stats.set(pack.id, { known, total: pack.items.length });
+    }
+    return stats;
+  }, [tableProgressMap]);
+
+  const tablePool = useMemo(() => {
+    return activePack.items.filter((item) => {
+      if (tableCefrFilter !== "all" && item.cefrLevel !== tableCefrFilter) {
+        return false;
+      }
+      if (tableScope === "unstudied") {
+        const rec =
+          tableProgressMap[buildTableProgressKey(activePack.id, item.word)];
+        if (rec?.known) return false;
+      }
+      return true;
+    });
+  }, [activePack, tableCefrFilter, tableScope, tableProgressMap]);
+
+  const currentTableItem = tableQueue[tableIndex] ?? null;
+
+  const existingWordNorms = useMemo(
+    () => new Set(words.map((w) => w.normalized_word)),
+    [words],
+  );
 
   function startNewSession() {
     const chosen = unstudiedPool.slice(0, batchSize).map((w) => w.id);
@@ -103,7 +228,12 @@ export function LearnClient({
     if (!pausedSession) return;
     setSessionId(pausedSession.client_session_id);
     setQueueIds(pausedSession.word_ids);
-    setIndex(Math.min(pausedSession.current_index, Math.max(0, pausedSession.word_ids.length - 1)));
+    setIndex(
+      Math.min(
+        pausedSession.current_index,
+        Math.max(0, pausedSession.word_ids.length - 1),
+      ),
+    );
     setCompletedInSession(pausedSession.completed_count);
     setCorrectInSession(pausedSession.correct_count);
     setRevealed(false);
@@ -119,6 +249,7 @@ export function LearnClient({
     nextCompleted: number,
     nextCorrect: number,
   ) {
+    if (isGuest) return;
     const payload = {
       clientSessionId: sessionId,
       sessionType: "learn" as const,
@@ -155,7 +286,12 @@ export function LearnClient({
   }
 
   async function handlePause() {
-    await persistSessionCheckpoint("paused", index, completedInSession, correctInSession);
+    await persistSessionCheckpoint(
+      "paused",
+      index,
+      completedInSession,
+      correctInSession,
+    );
     setSessionActive(false);
     setPausedSession({
       id: sessionId,
@@ -178,65 +314,77 @@ export function LearnClient({
 
   async function handleWordDecision(known: boolean) {
     if (!currentWord) return;
-    const rating = known ? 3 : 2;
-    const clientEventId = createUuid();
-    const now = new Date();
+    const rating: 2 | 3 = known ? 3 : 2;
 
-    // Optimistic FSRS state locally so offline IndexedDB stays accurate
-    const scheduled = await scheduleWordReview(
-      currentWord.progress,
-      currentWord.id,
-      rating,
-      now,
-    );
+    if (isGuest) {
+      const updatedBundle = await guestApplyWordReview(
+        currentWord,
+        rating,
+        profile,
+      );
+      setWords((prev) =>
+        prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
+      );
+    } else {
+      const clientEventId = createUuid();
+      const now = new Date();
+      const scheduled = await scheduleWordReview(
+        currentWord.progress,
+        currentWord.id,
+        rating,
+        now,
+      );
 
-    const updatedBundle: WordBundle = {
-      ...currentWord,
-      progress: {
-        id: currentWord.progress?.id ?? createUuid(),
-        user_id: currentWord.progress?.user_id ?? "",
-        word_id: currentWord.id,
-        created_at: currentWord.progress?.created_at ?? now.toISOString(),
-        updated_at: now.toISOString(),
-        ...scheduled.nextProgress,
-      },
-    };
+      const updatedBundle: WordBundle = {
+        ...currentWord,
+        progress: {
+          id: currentWord.progress?.id ?? createUuid(),
+          user_id: currentWord.progress?.user_id ?? "",
+          word_id: currentWord.id,
+          created_at: currentWord.progress?.created_at ?? now.toISOString(),
+          updated_at: now.toISOString(),
+          ...scheduled.nextProgress,
+        },
+      };
 
-    setWords((prev) => prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)));
-    await upsertCachedWord(updatedBundle);
+      setWords((prev) =>
+        prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
+      );
+      await upsertCachedWord(updatedBundle);
 
-    const reviewPayload = {
-      wordId: currentWord.id,
-      rating: rating as 2 | 3,
-      mode: "learn" as const,
-      clientEventId,
-      reviewedAt: now.toISOString(),
-      studyMinutesDelta: 0,
-    };
-
-    let sentOnline = false;
-    if (isOnline) {
-      try {
-        const res = await fetch("/api/review", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(reviewPayload),
-        });
-        if (res.ok) sentOnline = true;
-      } catch {
-        sentOnline = false;
-      }
-    }
-
-    if (!sentOnline) {
-      await enqueueOfflineMutation({
+      const reviewPayload = {
+        wordId: currentWord.id,
+        rating,
+        mode: "learn" as const,
         clientEventId,
-        kind: "review",
-        createdAt: now.toISOString(),
-        attempts: 0,
-        payload: reviewPayload,
-      });
-      if (isOnline) void triggerSync();
+        reviewedAt: now.toISOString(),
+        studyMinutesDelta: 0,
+      };
+
+      let sentOnline = false;
+      if (isOnline) {
+        try {
+          const res = await fetch("/api/review", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(reviewPayload),
+          });
+          if (res.ok) sentOnline = true;
+        } catch {
+          sentOnline = false;
+        }
+      }
+
+      if (!sentOnline) {
+        await enqueueOfflineMutation({
+          clientEventId,
+          kind: "review",
+          createdAt: now.toISOString(),
+          attempts: 0,
+          payload: reviewPayload,
+        });
+        if (isOnline) void triggerSync();
+      }
     }
 
     const nextCompleted = completedInSession + 1;
@@ -249,271 +397,952 @@ export function LearnClient({
     setRecallGuess("");
 
     if (nextIdx >= queueIds.length) {
-      await persistSessionCheckpoint("completed", nextIdx, nextCompleted, nextCorrect);
+      await persistSessionCheckpoint(
+        "completed",
+        nextIdx,
+        nextCompleted,
+        nextCorrect,
+      );
       setSessionActive(false);
       setSessionDone(true);
     } else {
       setIndex(nextIdx);
-      await persistSessionCheckpoint("in_progress", nextIdx, nextCompleted, nextCorrect);
+      await persistSessionCheckpoint(
+        "in_progress",
+        nextIdx,
+        nextCompleted,
+        nextCorrect,
+      );
     }
   }
 
+  function startTableSession() {
+    const chosen = tablePool.slice(0, tableBatchSize);
+    if (chosen.length === 0) return;
+    setTableQueue(chosen);
+    setTableIndex(0);
+    setTableRevealed(false);
+    setTableGuess("");
+    setTableStudiedCount(0);
+    setTableKnownCount(0);
+    setTableDone(false);
+    setTableSaveToast(null);
+    setTableActive(true);
+  }
+
+  async function handleTableDecision(known: boolean) {
+    if (!currentTableItem) return;
+
+    const record = isGuest
+      ? await guestSaveTableProgress(
+          { packId: activePack.id, word: currentTableItem.word, known },
+          profile,
+        )
+      : await saveTableStudyProgress({
+          packId: activePack.id,
+          word: currentTableItem.word,
+          known,
+        });
+
+    setTableProgressMap((prev) => ({ ...prev, [record.key]: record }));
+    setTableStudiedCount((c) => c + 1);
+    if (known) setTableKnownCount((c) => c + 1);
+    setTableRevealed(false);
+    setTableGuess("");
+    setTableSaveToast(null);
+
+    if (tableIndex + 1 >= tableQueue.length) {
+      setTableActive(false);
+      setTableDone(true);
+    } else {
+      setTableIndex((i) => i + 1);
+    }
+  }
+
+  async function handleSaveTableWordToLibrary(item: ReferenceTableItem) {
+    if (savingTableWord) return;
+    if (existingWordNorms.has(normalizeWord(item.word))) {
+      setTableSaveToast(
+        language === "uz"
+          ? "Bu so'z allaqachon shaxsiy lug'atingizda bor."
+          : language === "ru"
+            ? "Это слово уже есть в вашем словаре."
+            : "Already in your personal vocabulary.",
+      );
+      return;
+    }
+
+    setSavingTableWord(true);
+    setTableSaveToast(null);
+    try {
+      const notes = `${item.helperForm ? `${item.helperForm}. ` : ""}${item.usageNotes}`.trim();
+      if (isGuest) {
+        const created = await guestCreateWord(
+          {
+            word: item.word,
+            lemma: item.lemma,
+            ipa: item.ipa,
+            part_of_speech: item.partOfSpeech,
+            cefr_level: item.cefrLevel,
+            source_type: "cefr",
+            english_definition: item.englishDefinition,
+            uzbek_translation: item.uzbekTranslation,
+            russian_translation: item.russianTranslation,
+            usage_notes: notes,
+            common_mistakes: item.commonMistakes,
+            examples: item.exampleSentence
+              ? [
+                  {
+                    english_sentence: item.exampleSentence,
+                    uzbek_translation: item.exampleUzbek,
+                    russian_translation: item.exampleRussian,
+                  },
+                ]
+              : [],
+          },
+          profile,
+        );
+        setWords((prev) => [created, ...prev]);
+        setTableSaveToast(
+          language === "uz"
+            ? `"${item.word}" shaxsiy lug'atingizga qo'shildi.`
+            : language === "ru"
+              ? `«${item.word}» добавлено в словарь.`
+              : `Saved "${item.word}" to your library.`,
+        );
+      } else {
+        const res = await fetch("/api/vocabulary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            word: item.word,
+            lemma: item.lemma,
+            ipa: item.ipa,
+            part_of_speech: item.partOfSpeech,
+            cefr_level: item.cefrLevel,
+            source_type: "cefr",
+            english_definition: item.englishDefinition,
+            uzbek_translation: item.uzbekTranslation,
+            russian_translation: item.russianTranslation,
+            usage_notes: notes,
+            common_mistakes: item.commonMistakes,
+            examples: item.exampleSentence
+              ? [
+                  {
+                    english_sentence: item.exampleSentence,
+                    uzbek_translation: item.exampleUzbek,
+                    russian_translation: item.exampleRussian,
+                  },
+                ]
+              : [],
+            relations: [],
+          }),
+        });
+        if (res.ok) {
+          const payload = (await res.json()) as { word?: WordBundle };
+          if (payload.word) {
+            setWords((prev) => [payload.word!, ...prev]);
+            await upsertCachedWord(payload.word);
+          }
+          setTableSaveToast(
+            language === "uz"
+              ? `"${item.word}" shaxsiy lug'atingizga qo'shildi.`
+              : language === "ru"
+                ? `«${item.word}» добавлено в словарь.`
+                : `Saved "${item.word}" to your library.`,
+          );
+        }
+      }
+    } finally {
+      setSavingTableWord(false);
+    }
+  }
+
+  const getPackTitle = (pack: (typeof REFERENCE_TABLE_PACKS)[number]) =>
+    language === "uz"
+      ? pack.titleUz
+      : language === "ru"
+        ? pack.titleRu
+        : pack.titleEn;
+
+  const helperColumnLabel =
+    language === "uz"
+      ? activePack.helperColumnUz
+      : language === "ru"
+        ? activePack.helperColumnRu
+        : activePack.helperColumnEn;
+
+  const labels =
+    language === "uz"
+      ? {
+          vocabTab: "Shaxsiy lug'at",
+          tablesTab: "Tayyor jadvallar (8 to'plam)",
+          sourceDictLabel: "Manba lug'at",
+          allDicts: "Barcha so'zlar",
+          tableScopeLabel: "Qaysi so'zlar",
+          scopeUnstudied: "Faqat o'rganilmaganlar",
+          scopeAll: "Barchasi (qayta ko'rish)",
+          tableStudiedStat: (k: number, t: number) => `${k} / ${t} o'rganildi`,
+          saveWordBtn: "Lug'atimga qo'shish",
+          savedWordBadge: "Lug'atingizda",
+          commonTrap: "Ko'p uchraydigan xato",
+          usageNote: "Ishlatilish qoidasi",
+          startTableBtn: "Jadval mashqini boshlash",
+          emptyTablePool: "Tanlangan filtr bo'yicha o'rganilmagan so'z qolmadi.",
+          showAllBtn: "Barchasini qayta ko'rish",
+        }
+      : language === "ru"
+        ? {
+            vocabTab: "Личный словарь",
+            tablesTab: "Таблицы (8 наборов)",
+            sourceDictLabel: "Словарь-источник",
+            allDicts: "Все слова",
+            tableScopeLabel: "Режим отбора",
+            scopeUnstudied: "Только неизученные",
+            scopeAll: "Все подряд (повтор)",
+            tableStudiedStat: (k: number, t: number) => `Изучено: ${k} / ${t}`,
+            saveWordBtn: "В мой словарь",
+            savedWordBadge: "В словаре",
+            commonTrap: "Частая ошибка",
+            usageNote: "Примечание",
+            startTableBtn: "Начать урок по таблице",
+            emptyTablePool: "В этом фильтре не осталось неизученных элементов.",
+            showAllBtn: "Повторить все",
+          }
+        : {
+            vocabTab: "My Vocabulary",
+            tablesTab: "Reference Tables (8 packs)",
+            sourceDictLabel: "Source dictionary",
+            allDicts: "All words",
+            tableScopeLabel: "Selection",
+            scopeUnstudied: "Unstudied only",
+            scopeAll: "All items (review)",
+            tableStudiedStat: (k: number, t: number) => `${k} / ${t} studied`,
+            saveWordBtn: "Save to Library",
+            savedWordBadge: "In library",
+            commonTrap: "Common mistake trap",
+            usageNote: "Usage note",
+            startTableBtn: "Start Table Session",
+            emptyTablePool: "No unstudied items left in this filter.",
+            showAllBtn: "Review all items",
+          };
+
   return (
-    <div className="space-y-5 max-w-3xl mx-auto">
-      <div>
-        <h1 className="font-serif text-3xl font-semibold text-[#142130]">
-          {dict.learn.title}
-        </h1>
-        <p className="mt-1 text-sm text-[#556372]">
-          {dict.learn.subtitle} · Daily goal: {todayNewWords}/{dailyTarget}
-        </p>
+    <div className="space-y-5 max-w-4xl mx-auto">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+            {dict.learn.title}
+          </h1>
+          <p className="mt-1 text-sm text-[#556372]">
+            {dict.learn.subtitle} · {todayNewWords}/{dailyTarget}
+          </p>
+        </div>
+
+        {/* Source Switcher: My Vocabulary vs Reference Tables */}
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5dfd3] bg-[#f2efe8] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setStudyMode("vocabulary");
+              setTableActive(false);
+            }}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              studyMode === "vocabulary"
+                ? "bg-white text-[#142130] shadow-xs"
+                : "text-[#556372] hover:text-[#142130]"
+            }`}
+          >
+            <BookOpen className="h-4 w-4 text-[#1f6e6c]" />
+            <span>{labels.vocabTab}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setStudyMode("tables");
+              setSessionActive(false);
+            }}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              studyMode === "tables"
+                ? "bg-white text-[#134a49] shadow-xs"
+                : "text-[#556372] hover:text-[#142130]"
+            }`}
+          >
+            <Table2 className="h-4 w-4 text-[#1f6e6c]" />
+            <span>{labels.tablesTab}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Resume Paused Session Banner */}
-      {!sessionActive && pausedSession && pausedSession.word_ids.length > pausedSession.current_index && (
-        <Card className="border-[#1f6e6c]/40 bg-[#e6f2f1]/50">
-          <CardContent className="p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="font-medium text-[#142130]">
-                {dict.learn.resumeSession}
-              </p>
-              <p className="text-xs text-[#134a49]">
-                {pausedSession.current_index} / {pausedSession.word_ids.length} completed
-              </p>
-            </div>
-            <Button type="button" variant="accent" onClick={resumePausedSession}>
-              <Play className="h-4 w-4" />
-              <span>{dict.learn.resumeSession}</span>
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Session Setup Card */}
-      {!sessionActive && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GraduationCap className="h-5 w-5 text-[#1f6e6c]" />
-              <span>{unstudiedPool.length} new words ready</span>
-            </CardTitle>
-            <CardDescription>
-              Pick a comfortable chunk size. You can pause and resume at any time.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {sessionDone && (
-              <div className="rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-4 text-sm text-[#1e5c39] flex items-center gap-2.5">
-                <CheckCircle2 className="h-5 w-5 shrink-0" />
-                <span>
-                  {dict.learn.sessionComplete} ({completedInSession} studied ·{" "}
-                  {correctInSession} marked known)
-                </span>
-              </div>
-            )}
-
-            {unstudiedPool.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
-                <p className="text-sm text-[#556372]">{dict.learn.noNewWords}</p>
-                <Button asChild variant="accent">
-                  <Link href="/vocabulary?tab=analyze">{dict.vocabulary.analyzeAi}</Link>
-                </Button>
-              </div>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#556372]">
-                    Session batch size
-                  </label>
-                  <Select
-                    value={String(batchSize)}
-                    onChange={(e) => setBatchSize(Number(e.target.value))}
-                  >
-                    <option value="10">10 words (Quick)</option>
-                    <option value="15">15 words (Focused)</option>
-                    <option value="25">25 words (Standard)</option>
-                    <option value="50">50 words (Full daily target)</option>
-                  </Select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#556372]">
-                    {dict.vocabulary.filterLevel}
-                  </label>
-                  <Select
-                    value={cefrFilter}
-                    onChange={(e) =>
-                      setCefrFilter(e.target.value as CefrLevelCode | "all")
-                    }
-                  >
-                    <option value="all">{dict.common.all}</option>
-                    {(["A1", "A2", "B1", "B2", "C1", "C2"] as CefrLevelCode[]).map(
-                      (lvl) => (
-                        <option key={lvl} value={lvl}>
-                          {lvl}
-                        </option>
-                      ),
-                    )}
-                  </Select>
-                </div>
-
-                <div className="flex items-end">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    className="w-full"
-                    onClick={startNewSession}
-                  >
+      {/* MODE 1: PERSONAL VOCABULARY & SOURCE DICTIONARIES */}
+      {studyMode === "vocabulary" && (
+        <>
+          {!sessionActive &&
+            pausedSession &&
+            pausedSession.word_ids.length > pausedSession.current_index && (
+              <Card className="border-[#1f6e6c]/40 bg-[#e6f2f1]/50">
+                <CardContent className="p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-medium text-[#142130]">
+                      {dict.learn.resumeSession}
+                    </p>
+                    <p className="text-xs text-[#134a49]">
+                      {pausedSession.current_index} / {pausedSession.word_ids.length}
+                    </p>
+                  </div>
+                  <Button type="button" variant="accent" onClick={resumePausedSession}>
                     <Play className="h-4 w-4" />
-                    <span>{dict.dashboard.startLearning}</span>
+                    <span>{dict.learn.resumeSession}</span>
                   </Button>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
-      )}
 
-      {/* Active Study Card */}
-      {sessionActive && currentWord && (
-        <Card>
-          <CardContent className="p-5 sm:p-7 space-y-5">
-            <div className="flex items-center justify-between gap-2 text-xs text-[#556372]">
-              <span className="font-mono font-medium">
-                {index + 1} / {queueIds.length}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handlePause()}
-              >
-                <Pause className="h-3.5 w-3.5" />
-                <span>{dict.learn.pauseSession}</span>
-              </Button>
-            </div>
-
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#f2efe8]">
-              <div
-                className="h-full rounded-full bg-[#1f6e6c] transition-all"
-                style={{
-                  width: `${Math.round(((index + 1) / queueIds.length) * 100)}%`,
-                }}
-              />
-            </div>
-
-            <div className="flex items-start justify-between gap-3 pt-2">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <CefrBadge level={currentWord.cefr_level} />
-                  <Badge variant="neutral">{currentWord.part_of_speech}</Badge>
-                </div>
-                <h2 className="mt-2 font-serif text-4xl font-semibold text-[#142130]">
-                  {currentWord.word}
-                </h2>
-                {currentWord.ipa && (
-                  <p className="mt-1 font-mono text-sm text-[#556372]">
-                    {currentWord.ipa}
-                  </p>
+          {!sessionActive && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <GraduationCap className="h-5 w-5 text-[#1f6e6c]" />
+                  <span>{unstudiedPool.length} new words ready</span>
+                </CardTitle>
+                <CardDescription>
+                  Pick a batch size, CEFR level, or specific Source Dictionary.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {sessionDone && (
+                  <div className="rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-4 text-sm text-[#1e5c39] flex items-center gap-2.5">
+                    <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    <span>
+                      {dict.learn.sessionComplete} ({completedInSession} ·{" "}
+                      {correctInSession} ✓)
+                    </span>
+                  </div>
                 )}
-              </div>
 
-              <PronunciationControls text={currentWord.word} />
-            </div>
+                {unstudiedPool.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
+                    <p className="text-sm text-[#556372]">{dict.learn.noNewWords}</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {dictionaryFilter !== "all" && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setDictionaryFilter("all")}
+                        >
+                          {labels.allDicts}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="accent"
+                        onClick={() => setStudyMode("tables")}
+                      >
+                        <Table2 className="h-4 w-4" />
+                        <span>{labels.tablesTab}</span>
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-[#556372]">
+                        {labels.sourceDictLabel}
+                      </label>
+                      <Select
+                        value={dictionaryFilter}
+                        onChange={(e) => setDictionaryFilter(e.target.value)}
+                      >
+                        <option value="all">{labels.allDicts}</option>
+                        {dictionaries.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title} ({d.word_count})
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
 
-            <p className="text-base leading-relaxed text-[#142130]">
-              {currentWord.english_definition}
-            </p>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-[#556372]">
+                        Batch size
+                      </label>
+                      <Select
+                        value={String(batchSize)}
+                        onChange={(e) => setBatchSize(Number(e.target.value))}
+                      >
+                        <option value="10">10</option>
+                        <option value="15">15</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                      </Select>
+                    </div>
 
-            {/* Recall Prompt before reveal */}
-            {!revealed ? (
-              <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-4">
-                <label className="block text-xs font-medium text-[#556372]">
-                  {dict.learn.practiceRecall}
-                </label>
-                <input
-                  type="text"
-                  value={recallGuess}
-                  onChange={(e) => setRecallGuess(e.target.value)}
-                  placeholder="Optional: type your recall in Uzbek or Russian..."
-                  className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
-                />
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-[#556372]">
+                        {dict.vocabulary.filterLevel}
+                      </label>
+                      <Select
+                        value={cefrFilter}
+                        onChange={(e) =>
+                          setCefrFilter(e.target.value as CefrLevelCode | "all")
+                        }
+                      >
+                        <option value="all">{dict.common.all}</option>
+                        {CEFR_LEVELS.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            {lvl}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+
+                    <div className="flex items-end">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        className="w-full"
+                        onClick={startNewSession}
+                      >
+                        <Play className="h-4 w-4" />
+                        <span>{dict.dashboard.startLearning}</span>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {sessionActive && currentWord && (
+            <Card className="overflow-hidden border-[#d9d0c1]">
+              <div className="border-b border-[#efeae0] bg-[#faf7f2] px-5 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs text-[#556372]">
+                  <span className="font-mono font-semibold text-[#142130]">
+                    {index + 1} / {queueIds.length}
+                  </span>
+                  <span>
+                    ({Math.round(((index + 1) / queueIds.length) * 100)}%)
+                  </span>
+                </div>
                 <Button
                   type="button"
-                  variant="accent"
-                  className="w-full"
-                  onClick={() => setRevealed(true)}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void handlePause()}
                 >
-                  <Eye className="h-4 w-4" />
-                  <span>{dict.learn.revealTranslation}</span>
+                  <Pause className="h-3.5 w-3.5" />
+                  <span>{dict.learn.pauseSession}</span>
                 </Button>
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
-                      {dict.common.uzbek}
-                    </p>
-                    <p className="mt-1 text-base font-medium text-[#142130]">
-                      {currentWord.uzbek_translation}
-                    </p>
+
+              <div className="h-1 bg-[#efeae0]">
+                <div
+                  className="h-full bg-[#1f6e6c] transition-all duration-300"
+                  style={{ width: `${((index + 1) / queueIds.length) * 100}%` }}
+                />
+              </div>
+
+              <CardContent className="p-6 sm:p-8 space-y-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#142130]">
+                        {currentWord.word}
+                      </h2>
+                      <CefrBadge level={currentWord.cefr_level} />
+                      <Badge variant="neutral">{currentWord.part_of_speech}</Badge>
+                    </div>
+                    {currentWord.ipa && (
+                      <p className="mt-1 font-mono text-sm text-[#556372]">
+                        {currentWord.ipa}
+                      </p>
+                    )}
                   </div>
-                  <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
-                      {dict.common.russian}
-                    </p>
-                    <p className="mt-1 text-base font-medium text-[#142130]">
-                      {currentWord.russian_translation}
-                    </p>
+                  <PronunciationControls text={currentWord.word} />
+                </div>
+
+                <p className="text-base text-[#142130] leading-relaxed">
+                  {currentWord.english_definition}
+                </p>
+
+                {!revealed ? (
+                  <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-4">
+                    <label className="block text-xs font-medium text-[#556372]">
+                      {dict.learn.practiceRecall}
+                    </label>
+                    <input
+                      type="text"
+                      value={recallGuess}
+                      onChange={(e) => setRecallGuess(e.target.value)}
+                      placeholder="..."
+                      className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
+                    />
+                    <Button
+                      type="button"
+                      variant="accent"
+                      className="w-full"
+                      onClick={() => setRevealed(true)}
+                    >
+                      <Eye className="h-4 w-4" />
+                      <span>{dict.learn.revealTranslation}</span>
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                          {dict.common.uzbek}
+                        </p>
+                        <p className="mt-1 text-base font-medium text-[#142130]">
+                          {currentWord.uzbek_translation}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
+                          {dict.common.russian}
+                        </p>
+                        <p className="mt-1 text-base font-medium text-[#142130]">
+                          {currentWord.russian_translation}
+                        </p>
+                      </div>
+                    </div>
+
+                    {currentWord.examples.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+                          {dict.analyzer.examples}
+                        </p>
+                        {currentWord.examples.slice(0, 2).map((ex) => (
+                          <div
+                            key={ex.id}
+                            className="rounded-xl border border-[#e5dfd3] bg-white p-3 text-sm space-y-1"
+                          >
+                            <p className="text-[#142130]">{ex.english_sentence}</p>
+                            {ex.uzbek_translation && (
+                              <p className="text-xs text-[#134a49]">
+                                {ex.uzbek_translation}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-3 pt-2">
+                      <Button
+                        type="button"
+                        variant="warm"
+                        size="lg"
+                        onClick={() => void handleWordDecision(false)}
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                        <span>{dict.learn.stillLearning}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="accent"
+                        size="lg"
+                        onClick={() => void handleWordDecision(true)}
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>{dict.learn.iKnowThis}</span>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+
+      {/* MODE 2: REFERENCE TABLES LEARNING STUDIO */}
+      {studyMode === "tables" && (
+        <div className="space-y-4">
+          {!tableActive && (
+            <>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {REFERENCE_TABLE_PACKS.map((pack) => {
+                  const selected = pack.id === activePack.id;
+                  const stat = packStudiedStats.get(pack.id) ?? {
+                    known: 0,
+                    total: pack.items.length,
+                  };
+                  const pct = Math.round(
+                    (stat.known / Math.max(1, stat.total)) * 100,
+                  );
+                  return (
+                    <button
+                      key={pack.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPackId(pack.id);
+                        setTableDone(false);
+                      }}
+                      className={`flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                        selected
+                          ? "border-[#1f6e6c] bg-[#edf6f5] shadow-xs"
+                          : "border-[#e5dfd3] bg-white hover:border-[#c8bfae]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant={selected ? "teal" : "neutral"}>
+                          {pack.cefrBand}
+                        </Badge>
+                        <span className="font-mono text-[11px] font-semibold text-[#556372]">
+                          {stat.known}/{stat.total}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold leading-snug text-[#142130]">
+                        {getPackTitle(pack)}
+                      </p>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#e5dfd3]">
+                        <div
+                          className="h-full bg-[#1f6e6c] transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{getPackTitle(activePack)}</span>
+                    <Badge variant="teal">
+                      {labels.tableStudiedStat(
+                        packStudiedStats.get(activePack.id)?.known ?? 0,
+                        activePack.items.length,
+                      )}
+                    </Badge>
+                  </CardTitle>
+                  <CardDescription>
+                    {language === "uz"
+                      ? activePack.subtitleUz
+                      : language === "ru"
+                        ? activePack.subtitleRu
+                        : activePack.subtitleEn}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  {tableDone && (
+                    <div className="rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-4 text-sm text-[#1e5c39] flex items-center gap-2.5">
+                      <CheckCircle2 className="h-5 w-5 shrink-0" />
+                      <span>
+                        {dict.learn.sessionComplete} ({tableStudiedCount} ·{" "}
+                        {tableKnownCount} ✓)
+                      </span>
+                    </div>
+                  )}
+
+                  {tablePool.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
+                      <p className="text-sm text-[#556372]">
+                        {labels.emptyTablePool}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setTableScope("all");
+                          setTableCefrFilter("all");
+                        }}
+                      >
+                        {labels.showAllBtn}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-[#556372]">
+                          {labels.tableScopeLabel}
+                        </label>
+                        <Select
+                          value={tableScope}
+                          onChange={(e) =>
+                            setTableScope(e.target.value as "unstudied" | "all")
+                          }
+                        >
+                          <option value="unstudied">
+                            {labels.scopeUnstudied} ({tablePool.length})
+                          </option>
+                          <option value="all">
+                            {labels.scopeAll} ({activePack.items.length})
+                          </option>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-[#556372]">
+                          {dict.vocabulary.filterLevel}
+                        </label>
+                        <Select
+                          value={tableCefrFilter}
+                          onChange={(e) =>
+                            setTableCefrFilter(
+                              e.target.value as CefrLevelCode | "all",
+                            )
+                          }
+                        >
+                          <option value="all">{dict.common.all}</option>
+                          {CEFR_LEVELS.map((lvl) => (
+                            <option key={lvl} value={lvl}>
+                              {lvl}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-medium text-[#556372]">
+                          Batch
+                        </label>
+                        <Select
+                          value={String(tableBatchSize)}
+                          onChange={(e) =>
+                            setTableBatchSize(Number(e.target.value))
+                          }
+                        >
+                          <option value="10">10</option>
+                          <option value="15">15</option>
+                          <option value="25">25</option>
+                          <option value="40">40</option>
+                        </Select>
+                      </div>
+
+                      <div className="flex items-end">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          className="w-full"
+                          onClick={startTableSession}
+                        >
+                          <Play className="h-4 w-4" />
+                          <span>{labels.startTableBtn}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {tableActive && currentTableItem && (
+            <Card className="overflow-hidden border-[#d9d0c1]">
+              <div className="border-b border-[#efeae0] bg-[#faf7f2] px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-[#556372]">
+                  <span className="font-medium text-[#134a49]">
+                    {getPackTitle(activePack)}
+                  </span>
+                  <span className="font-mono font-semibold text-[#142130]">
+                    · {tableIndex + 1} / {tableQueue.length}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setTableActive(false)}
+                >
+                  {dict.common.back}
+                </Button>
+              </div>
+
+              <div className="h-1 bg-[#efeae0]">
+                <div
+                  className="h-full bg-[#1f6e6c] transition-all duration-300"
+                  style={{
+                    width: `${((tableIndex + 1) / tableQueue.length) * 100}%`,
+                  }}
+                />
+              </div>
+
+              <CardContent className="p-6 sm:p-8 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#142130]">
+                        {currentTableItem.word}
+                      </h2>
+                      <CefrBadge level={currentTableItem.cefrLevel} />
+                      <Badge variant="teal">{currentTableItem.tableTag}</Badge>
+                    </div>
+                    {currentTableItem.ipa && (
+                      <p className="mt-1 font-mono text-sm text-[#556372]">
+                        {currentTableItem.ipa} · {currentTableItem.partOfSpeech}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PronunciationControls text={currentTableItem.word} />
+                    {existingWordNorms.has(
+                      normalizeWord(currentTableItem.word),
+                    ) ? (
+                      <Badge variant="sage">
+                        <Check className="mr-1 h-3 w-3" />
+                        {labels.savedWordBadge}
+                      </Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={savingTableWord}
+                        onClick={() =>
+                          void handleSaveTableWordToLibrary(currentTableItem)
+                        }
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>{labels.saveWordBtn}</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
 
-                {currentWord.examples.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
-                      {dict.analyzer.examples}
+                {tableSaveToast && (
+                  <p className="text-xs font-medium text-[#134a49]">
+                    {tableSaveToast}
+                  </p>
+                )}
+
+                {currentTableItem.helperForm && (
+                  <div className="rounded-xl border border-[#bfe0dd] bg-[#edf6f5] px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                      {helperColumnLabel}
                     </p>
-                    {currentWord.examples.slice(0, 2).map((ex) => (
-                      <div
-                        key={ex.id}
-                        className="rounded-xl border border-[#e5dfd3] bg-white p-3 text-sm space-y-1"
-                      >
-                        <p className="text-[#142130]">{ex.english_sentence}</p>
-                        {ex.uzbek_translation && (
+                    <p className="mt-0.5 font-mono text-sm font-semibold text-[#142130]">
+                      {currentTableItem.helperForm}
+                    </p>
+                  </div>
+                )}
+
+                <p className="text-base text-[#142130] leading-relaxed">
+                  {currentTableItem.englishDefinition}
+                </p>
+
+                {!tableRevealed ? (
+                  <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-4">
+                    <label className="block text-xs font-medium text-[#556372]">
+                      {dict.learn.practiceRecall}
+                    </label>
+                    <input
+                      type="text"
+                      value={tableGuess}
+                      onChange={(e) => setTableGuess(e.target.value)}
+                      placeholder="..."
+                      className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
+                    />
+                    <Button
+                      type="button"
+                      variant="accent"
+                      className="w-full"
+                      onClick={() => setTableRevealed(true)}
+                    >
+                      <Eye className="h-4 w-4" />
+                      <span>{dict.learn.revealTranslation}</span>
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                          {dict.common.uzbek}
+                        </p>
+                        <p className="mt-1 text-base font-medium text-[#142130]">
+                          {currentTableItem.uzbekTranslation}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
+                          {dict.common.russian}
+                        </p>
+                        <p className="mt-1 text-base font-medium text-[#142130]">
+                          {currentTableItem.russianTranslation}
+                        </p>
+                      </div>
+                    </div>
+
+                    {currentTableItem.exampleSentence && (
+                      <div className="rounded-xl border border-[#e5dfd3] bg-white p-3.5 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-[#142130]">
+                            {currentTableItem.exampleSentence}
+                          </p>
+                          <SpeakButton
+                            text={currentTableItem.exampleSentence}
+                            variant="ghost"
+                            ariaLabel="Listen to example"
+                          />
+                        </div>
+                        {currentTableItem.exampleUzbek && (
                           <p className="text-xs text-[#134a49]">
-                            {ex.uzbek_translation}
+                            {currentTableItem.exampleUzbek}
                           </p>
                         )}
                       </div>
-                    ))}
+                    )}
+
+                    {(currentTableItem.usageNotes ||
+                      currentTableItem.commonMistakes) && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {currentTableItem.usageNotes && (
+                          <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1">
+                            <p className="font-semibold text-[#556372]">
+                              {labels.usageNote}
+                            </p>
+                            <p className="text-[#142130] leading-relaxed">
+                              {currentTableItem.usageNotes}
+                            </p>
+                          </div>
+                        )}
+                        {currentTableItem.commonMistakes && (
+                          <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs space-y-1 text-[#7d490d]">
+                            <p className="font-semibold flex items-center gap-1">
+                              <AlertTriangle className="h-3.5 w-3.5" />
+                              <span>{labels.commonTrap}</span>
+                            </p>
+                            <p className="leading-relaxed">
+                              {currentTableItem.commonMistakes}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <Button
+                        type="button"
+                        variant="warm"
+                        size="lg"
+                        onClick={() => void handleTableDecision(false)}
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                        <span>{dict.learn.stillLearning}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="accent"
+                        size="lg"
+                        onClick={() => void handleTableDecision(true)}
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>{dict.learn.iKnowThis}</span>
+                      </Button>
+                    </div>
                   </div>
                 )}
-
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="warm"
-                    size="lg"
-                    onClick={() => void handleWordDecision(false)}
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>{dict.learn.stillLearning}</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="accent"
-                    size="lg"
-                    onClick={() => void handleWordDecision(true)}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>{dict.learn.iKnowThis}</span>
-                  </Button>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       )}
     </div>
   );

@@ -14,8 +14,14 @@ export default async function ProtectedAppLayout({
   }
 
   return (
-    <AppProvider initialProfile={ctx.profile}>
-      <AppShell userEmail={ctx.user.email ?? null}>{children}</AppShell>
+    <AppProvider
+      initialProfile={ctx.profile}
+      isGuest={ctx.isGuest}
+      initialGuestSnapshot={ctx.guestSnapshot}
+    >
+      <AppShell userEmail={ctx.user.email ?? null} isGuest={ctx.isGuest}>
+        {children}
+      </AppShell>
     </AppProvider>
   );
 }

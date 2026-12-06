@@ -92,11 +92,14 @@
       ],
       words: starter,
       grammarProgress: {},
+      tableProgress: {},
     };
   }
 
   var state = initialState();
   var cardRevealed = false;
+  var tableCardRevealed = false;
+  var tableCursor = 0;
   var quizSession = null;
   var lessonQuizAnswers = {};
   var lessonQuizSubmitted = false;
@@ -632,11 +635,56 @@
 
   function renderStudy() {
     var d = dict();
+    var tablesBtnText = state.lang === "ru" ? "Таблицы" : state.lang === "en" ? "Tables" : "Jadvallar";
     var subTabs =
-      '<div class="seg-tabs">' +
+      '<div class="seg-tabs cols-3">' +
         '<button class="seg-btn ' + (state.studySubTab === "cards" ? "active" : "") + '" data-ssub="cards">' + esc(d.cardsTab) + '</button>' +
+        '<button class="seg-btn ' + (state.studySubTab === "tables" ? "active" : "") + '" data-ssub="tables">' + esc(tablesBtnText) + '</button>' +
         '<button class="seg-btn ' + (state.studySubTab === "quiz" ? "active" : "") + '" data-ssub="quiz">' + esc(d.quizTab) + '</button>' +
       '</div>';
+
+    if (state.studySubTab === "tables") {
+      var tp = state.tableProgress || {};
+      var pk = DATA.referencePacks.find(function (p) { return p.id === state.activePackId; }) || DATA.referencePacks[0];
+      if (!pk) return subTabs + '<div class="card muted">No tables loaded.</div>';
+      var unstudied = pk.items.filter(function (it) { return !tp[pk.id + "::" + it.word]; });
+      var list = unstudied.length > 0 ? unstudied : pk.items;
+      var item = list[tableCursor % list.length];
+      var knownCount = pk.items.filter(function (it) { return Boolean(tp[pk.id + "::" + it.word]); }).length;
+      var packChips = "";
+      for (var pi = 0; pi < DATA.referencePacks.length; pi++) {
+        var rp = DATA.referencePacks[pi];
+        var rpTitle = state.lang === "ru" ? rp.titleRu : state.lang === "en" ? rp.titleEn : rp.titleUz;
+        packChips += '<button class="chip ' + (rp.id === pk.id ? "active" : "") + '" data-pack="' + esc(rp.id) + '">' + esc(rpTitle) + '</button>';
+      }
+      var pkTitle = state.lang === "ru" ? pk.titleRu : state.lang === "en" ? pk.titleEn : pk.titleUz;
+      var tCard =
+        '<div class="card">' +
+          '<div class="row-between"><b style="font-size:13px">' + esc(pkTitle) + '</b><span class="badge badge-teal">' + knownCount + '/' + pk.items.length + '</span></div>' +
+          '<div class="chips mt-2">' + packChips + '</div>' +
+        '</div>' +
+        '<div class="flashcard mt-2">' +
+          '<div class="row-between"><span class="badge badge-teal">' + esc(item.cefrLevel) + ' · ' + esc(item.tableTag || item.partOfSpeech) + '</span><button class="speak-btn" data-speak="' + esc(item.word) + '">🔊</button></div>' +
+          '<div class="mt-2" style="text-align:center">' +
+            '<div class="serif" style="font-size:30px;font-weight:700">' + esc(item.word) + '</div>' +
+            (item.helperForm ? '<div class="badge mt-2" style="background:#edf6f5;color:#134a49">' + esc(item.helperForm) + '</div>' : '') +
+            '<div class="muted small mt-2">' + esc(item.englishDefinition) + '</div>' +
+          '</div>' +
+          (!tableCardRevealed
+            ? '<button class="btn btn-teal btn-full mt-3" id="revealTableCardBtn">' + esc(d.showAnswer) + '</button>'
+            : '<div class="mt-3 stack">' +
+                '<div style="background:var(--teal-soft);border-radius:12px;padding:10px"><b>UZ:</b> ' + esc(item.uzbekTranslation) + '</div>' +
+                '<div style="background:#faf7f2;border-radius:12px;padding:10px"><b>RU:</b> ' + esc(item.russianTranslation) + '</div>' +
+                (item.exampleSentence ? '<div style="font-size:12px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px">' + esc(item.exampleSentence) + '</div>' : '') +
+                (item.commonMistakes ? '<div style="font-size:12px;background:#fbf2e3;border-radius:10px;padding:8px;color:#7d490d">' + esc(item.commonMistakes) + '</div>' : '') +
+                '<div class="seg-tabs mt-1">' +
+                  '<button class="btn btn-warm btn-sm" data-tstud="skip">' + esc(d.again) + '</button>' +
+                  '<button class="btn btn-teal btn-sm" data-tstud="known">' + esc(d.good) + ' ✓</button>' +
+                '</div>' +
+              '</div>') +
+        '</div>';
+      return subTabs + tCard;
+    }
 
     if (state.studySubTab === "quiz") {
       if (!quizSession) {
@@ -1158,6 +1206,35 @@
         saveState();
         cardRevealed = false;
         render();
+        return;
+      }
+
+      if (target.id === "revealTableCardBtn") {
+        tableCardRevealed = true;
+        render();
+        return;
+      }
+
+      if (target.hasAttribute("data-tstud")) {
+        var mode = target.getAttribute("data-tstud");
+        var pkNow = DATA.referencePacks.find(function (p) { return p.id === state.activePackId; }) || DATA.referencePacks[0];
+        if (pkNow) {
+          var tpNow = state.tableProgress || {};
+          var unstudiedNow = pkNow.items.filter(function (it) { return !tpNow[pkNow.id + "::" + it.word]; });
+          var listNow = unstudiedNow.length > 0 ? unstudiedNow : pkNow.items;
+          var itemNow = listNow[tableCursor % listNow.length];
+          if (itemNow && mode === "known") {
+            tpNow[pkNow.id + "::" + itemNow.word] = true;
+            state.tableProgress = tpNow;
+            recordStudyDay();
+            saveState();
+          } else {
+            tableCursor += 1;
+          }
+          haptic();
+          tableCardRevealed = false;
+          render();
+        }
         return;
       }
 

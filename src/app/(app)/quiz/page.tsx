@@ -9,7 +9,10 @@ export default async function QuizPage() {
   const ctx = await getRequestAuthContext();
   if (!ctx) redirect("/login");
 
-  const words = await listUserWords(ctx.supabase, ctx.user.id);
+  const words =
+    ctx.isGuest && ctx.guestSnapshot
+      ? ctx.guestSnapshot.words
+      : await listUserWords(ctx.supabase, ctx.user.id);
 
   return <QuizClient initialWords={words} />;
 }

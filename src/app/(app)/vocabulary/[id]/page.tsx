@@ -14,6 +14,12 @@ export default async function WordDetailPage({
   if (!ctx) redirect("/login");
 
   const { id } = await params;
+
+  if (ctx.isGuest && ctx.guestSnapshot) {
+    const found = ctx.guestSnapshot.words.find((w) => w.id === id) ?? null;
+    return <WordDetailClient initialWord={found} reviewHistory={[]} />;
+  }
+
   const result = await getWordBundleById(ctx.supabase, ctx.user.id, id);
 
   if (!result) notFound();

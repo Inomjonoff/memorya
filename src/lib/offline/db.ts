@@ -88,6 +88,14 @@ export interface AiDraftItem {
   savedAt: string;
 }
 
+export interface TableStudyProgressRecord {
+  key: string;
+  packId: string;
+  word: string;
+  known: boolean;
+  studiedAt: string;
+}
+
 export interface OfflineCacheSummary {
   wordsCount: number;
   dictionariesCount: number;
@@ -129,6 +137,13 @@ interface MemoryaDbSchema extends DBSchema {
     key: string;
     value: AiDraftItem;
   };
+  table_progress: {
+    key: string;
+    value: TableStudyProgressRecord;
+    indexes: {
+      "by-pack": string;
+    };
+  };
   meta: {
     key: string;
     value: {
@@ -139,7 +154,7 @@ interface MemoryaDbSchema extends DBSchema {
 }
 
 const DB_NAME = "memorya-offline-v1";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBPDatabase<MemoryaDbSchema>> | null = null;
 
@@ -174,6 +189,10 @@ export function getOfflineDb(): Promise<IDBPDatabase<MemoryaDbSchema>> | null {
         }
         if (!db.objectStoreNames.contains("ai_drafts")) {
           db.createObjectStore("ai_drafts", { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains("table_progress")) {
+          const tableStore = db.createObjectStore("table_progress", { keyPath: "key" });
+          tableStore.createIndex("by-pack", "packId");
         }
         if (!db.objectStoreNames.contains("meta")) {
           db.createObjectStore("meta", { keyPath: "key" });
@@ -406,4 +425,90 @@ export async function getOfflineCacheSummary(): Promise<OfflineCacheSummary> {
     grammarCompletedCount: grammarRows.filter((g) => g.completed).length,
     pendingCount,
   };
+}
+
+export function buildTableProgressKey(packId: string, word: string): string {
+  return `${packId}::${word.trim().toLowerCase()}`;
+}
+
+export async function getTableStudyProgress(
+  packId?: string,
+): Promise<Record<string, TableStudyProgressRecord>> {
+  const db = await getOfflineDb();
+  if (!db) return {};
+  const rows = packId
+    ? await db.getAllFromIndex("table_progress", "by-pack", packId)
+    : await db.getAll("table_progress");
+  const map: Record<string, TableStudyProgressRecord> = {};
+  for (const row of rows) {
+    map[row.key] = row;
+  }
+  return map;
+}
+
+export async function getAllTableStudyProgressList(): Promise<TableStudyProgressRecord[]> {
+  const db = await getOfflineDb();
+  if (!db) return [];
+  return db.getAll("table_progress");
+}
+
+export async function saveTableStudyProgress(input: {
+  packId: string;
+  word: string;
+  known: boolean;
+}): Promise<TableStudyProgressRecord> {
+  const record: TableStudyProgressRecord = {
+    key: buildTableProgressKey(input.packId, input.word),
+    packId: input.packId,
+    word: input.word,
+    known: input.known,
+    studiedAt: new Date().toISOString(),
+  };
+  const db = await getOfflineDb();
+  if (db) {
+    await db.put("table_progress", record);
+  }
+  return record;
+}
+
+export async function cacheTableProgressOffline(
+  records: TableStudyProgressRecord[],
+): Promise<void> {
+  const db = await getOfflineDb();
+  if (!db) return;
+  const tx = db.transaction("table_progress", "readwrite");
+  await tx.store.clear();
+  for (const rec of records) {
+    await tx.store.put(rec);
+  }
+  await tx.done;
+}
+
+export async function clearOfflineWorkspace(): Promise<void> {
+  const db = await getOfflineDb();
+  if (!db) return;
+  const tx = db.transaction(
+    [
+      "words",
+      "dictionaries",
+      "grammar_progress",
+      "profile",
+      "pending_mutations",
+      "ai_drafts",
+      "table_progress",
+      "meta",
+    ],
+    "readwrite",
+  );
+  await Promise.all([
+    tx.objectStore("words").clear(),
+    tx.objectStore("dictionaries").clear(),
+    tx.objectStore("grammar_progress").clear(),
+    tx.objectStore("profile").clear(),
+    tx.objectStore("pending_mutations").clear(),
+    tx.objectStore("ai_drafts").clear(),
+    tx.objectStore("table_progress").clear(),
+    tx.objectStore("meta").clear(),
+  ]);
+  await tx.done;
 }

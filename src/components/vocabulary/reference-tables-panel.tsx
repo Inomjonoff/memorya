@@ -1,10 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   BookMarked,
   CheckCircle2,
+  GraduationCap,
   Loader2,
   PlusCircle,
   Search,
@@ -23,6 +26,10 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SpeakButton } from "@/components/ui/speak-button";
+import {
+  guestDeleteReferencePack,
+  guestImportReferencePack,
+} from "@/lib/auth/guest-client";
 import {
   REFERENCE_TABLE_PACKS,
   type ReferencePackId,
@@ -128,7 +135,7 @@ export function ReferenceTablesPanel({
   dictionaries,
   onPackChanged,
 }: ReferenceTablesPanelProps) {
-  const { language, isOnline } = useAppContext();
+  const { language, isOnline, isGuest, profile } = useAppContext();
   const copy = UI_COPY[language];
 
   const [activePackId, setActivePackId] =
@@ -185,12 +192,22 @@ export function ReferenceTablesPanel({
   const hasMoreItems = filteredItems.length > displayedItems.length;
 
   async function handleImportPack() {
-    if (!isOnline) return;
+    if (!isOnline && !isGuest) return;
     setBusyAction("import");
     setFeedback(null);
     setConfirmingDelete(false);
 
     try {
+      if (isGuest) {
+        const res = await guestImportReferencePack(activePack.id, profile);
+        setFeedback({
+          type: "success",
+          text: copy.addedSummary(res.savedCount, res.skippedDuplicates),
+        });
+        onPackChanged();
+        return;
+      }
+
       const res = await fetch("/api/dictionaries/reference", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -230,11 +247,22 @@ export function ReferenceTablesPanel({
   }
 
   async function handleDeletePack() {
-    if (!isOnline) return;
+    if (!isOnline && !isGuest) return;
     setBusyAction("delete");
     setFeedback(null);
 
     try {
+      if (isGuest) {
+        const res = await guestDeleteReferencePack(activePack.id, profile);
+        setConfirmingDelete(false);
+        setFeedback({
+          type: "success",
+          text: copy.removedSummary(res.deletedWords),
+        });
+        onPackChanged();
+        return;
+      }
+
       const res = await fetch(
         `/api/dictionaries/reference?packId=${encodeURIComponent(activePack.id)}`,
         { method: "DELETE" },
@@ -369,10 +397,24 @@ export function ReferenceTablesPanel({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button asChild variant="primary">
+                  <Link href={`/learn?table=${activePack.id}`}>
+                    <GraduationCap className="h-4 w-4" />
+                    <span>
+                      {language === "uz"
+                        ? "Ushbu jadvalni o'rganish"
+                        : language === "ru"
+                          ? "Учить эту таблицу"
+                          : "Study this table"}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+
                 <Button
                   type="button"
-                  variant="primary"
-                  disabled={!isOnline || busyAction !== null}
+                  variant="outline"
+                  disabled={(!isOnline && !isGuest) || busyAction !== null}
                   onClick={() => void handleImportPack()}
                 >
                   {busyAction === "import" ? (
@@ -389,7 +431,7 @@ export function ReferenceTablesPanel({
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={!isOnline || busyAction !== null}
+                    disabled={(!isOnline && !isGuest) || busyAction !== null}
                     onClick={() => setConfirmingDelete(true)}
                   >
                     <Trash2 className="h-4 w-4 text-[#a93832]" />

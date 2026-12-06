@@ -9,6 +9,10 @@ export default async function RecommendationsPage() {
   const ctx = await getRequestAuthContext();
   if (!ctx) redirect("/login");
 
+  if (ctx.isGuest) {
+    return <RecommendationsClient initialRecommendations={[]} />;
+  }
+
   const { data } = await ctx.supabase
     .from("ai_recommendations")
     .select("*")

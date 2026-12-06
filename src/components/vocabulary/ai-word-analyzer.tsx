@@ -16,6 +16,7 @@ import {
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GuestAiNotice } from "@/components/ui/guest-ai-notice";
 import {
   Card,
   CardContent,
@@ -68,7 +69,7 @@ export function AiWordAnalyzer({
   onWordSaved: (word: WordBundle) => void;
   onWordsSaved?: (words: WordBundle[]) => void;
 }) {
-  const { dict, language, isOnline } = useAppContext();
+  const { dict, language, isOnline, isGuest } = useAppContext();
   const [mode, setMode] = useState<AnalyzerInputMode>("single");
   const [targetUnitId, setTargetUnitId] = useState<string>("");
 
@@ -569,6 +570,7 @@ export function AiWordAnalyzer({
 
   return (
     <div className="space-y-5">
+      {isGuest && <GuestAiNotice featureName="EmirAI Dictionary Studio" />}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

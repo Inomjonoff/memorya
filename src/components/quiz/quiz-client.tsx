@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
+import { guestApplyWordReview } from "@/lib/auth/guest-client";
 import { enqueueOfflineMutation } from "@/lib/offline/db";
 import { resolveClientWords } from "@/lib/offline/hydration";
 import {
@@ -47,7 +48,7 @@ const ALL_FORMATS: QuizFormat[] = [
 ];
 
 export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
-  const { dict, isOnline, triggerSync } = useAppContext();
+  const { dict, isOnline, isGuest, profile, triggerSync } = useAppContext();
   const [words, setWords] = useState<WordBundle[]>(initialWords);
   const [format, setFormat] = useState<QuizFormat>("en_to_uz");
   const [cefr, setCefr] = useState<CefrLevelCode | "all">("all");
@@ -65,13 +66,13 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
 
   useEffect(() => {
     let active = true;
-    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+    void resolveClientWords(initialWords, isOnline, isGuest).then((resolved) => {
       if (active) setWords(resolved);
     });
     return () => {
       active = false;
     };
-  }, [initialWords, isOnline]);
+  }, [initialWords, isOnline, isGuest]);
 
   async function handleStartQuiz() {
     setErrorMsg(null);
@@ -97,7 +98,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
       return;
     }
 
-    if (isOnline) {
+    if (isOnline && !isGuest) {
       try {
         const res = await fetch("/api/quiz/generate", {
           method: "POST",
@@ -154,8 +155,30 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
       answers: evaluated,
     };
 
+    if (isGuest) {
+      const updatedMap = new Map<string, WordBundle>();
+      for (const ans of evaluated) {
+        const current =
+          updatedMap.get(ans.wordId) ?? words.find((w) => w.id === ans.wordId);
+        if (current) {
+          const updated = await guestApplyWordReview(
+            current,
+            ans.isCorrect ? 3 : 1,
+            profile,
+          );
+          updatedMap.set(ans.wordId, updated);
+        }
+      }
+      if (updatedMap.size > 0) {
+        setWords((prev) => prev.map((w) => updatedMap.get(w.id) ?? w));
+      }
+      setSubmittedResults(evaluated);
+      setSubmitting(false);
+      return;
+    }
+
     let synced = false;
-    if (isOnline) {
+    if (isOnline && !isGuest) {
       try {
         const res = await fetch("/api/quiz/submit", {
           method: "POST",

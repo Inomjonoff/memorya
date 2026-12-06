@@ -2,17 +2,19 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
   Brain,
   CheckCircle2,
+  Compass,
   Download,
   Eye,
   EyeOff,
-  ShieldCheck,
+  Loader2,
   Smartphone,
-  Sparkles,
+  Table2,
 } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
@@ -20,23 +22,38 @@ import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PronunciationControls, SpeakButton } from "@/components/ui/speak-button";
+import { startGuestSession } from "@/lib/auth/guest-client";
 import { usePublicInterfaceLanguage } from "@/lib/i18n/client-lang";
 import { getDictionary } from "@/lib/i18n/messages";
 
 const CEFR_PILLS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
 export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
+  const router = useRouter();
   const { language, setPublicLanguage } = usePublicInterfaceLanguage();
   const dict = getDictionary(language);
   const [revealSpecimen, setRevealSpecimen] = useState(true);
+  const [guestLoading, setGuestLoading] = useState(false);
 
-  const pillarIcons = [BookOpen, Sparkles, Brain, Smartphone];
+  const pillarIcons = [BookOpen, Table2, Brain, Smartphone];
+
+  async function handleStartGuest() {
+    setGuestLoading(true);
+    const res = await startGuestSession(language);
+    if (res.ok) {
+      router.push("/dashboard");
+      router.refresh();
+      return;
+    }
+    setGuestLoading(false);
+    router.push("/login");
+  }
 
   return (
     <div className="min-h-dvh bg-[#faf8f4] text-[#142130]">
-      {/* Top Academic Navigation Bar */}
+      {/* Top Studio Header */}
       <header className="border-b border-[#e5dfd3] bg-[#faf8f4]/95 sticky top-0 z-20 backdrop-blur-sm safe-pt">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link href="/welcome" className="shrink-0">
             <MemoryaLogo />
           </Link>
@@ -49,17 +66,16 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
               className="w-32 sm:w-36"
             />
             {isAuthenticated ? (
-              <Button asChild variant="primary" size="sm" className="hidden sm:inline-flex">
+              <Button asChild variant="primary" size="sm">
                 <Link href="/dashboard">
                   <span>{dict.welcome.ctaOpenApp}</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             ) : (
-              <Button asChild variant="primary" size="sm" className="hidden sm:inline-flex">
+              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
                 <Link href="/login">
                   <span>{dict.welcome.ctaSignIn}</span>
-                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             )}
@@ -67,24 +83,25 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-10 sm:py-16 space-y-14">
-        {/* Editorial Hero + Interactive Lexicon Specimen */}
-        <section className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#bfe0dd] bg-[#e6f2f1] px-3 py-1 text-[11px] font-mono font-semibold tracking-wider text-[#134a49]">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-16 space-y-16">
+        {/* Asymmetric Editorial Hero */}
+        <section className="grid gap-10 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7 space-y-6 animate-folio">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#dfd7c8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#134a49] shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1f6e6c]" />
               <span>{dict.welcome.eyebrow}</span>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.12] text-[#142130]">
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight leading-[1.08] text-[#142130]">
               {dict.welcome.title}
             </h1>
 
-            <p className="text-base sm:text-lg leading-relaxed text-[#556372] max-w-xl">
+            <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[#4f5d6c]">
               {dict.welcome.subtitle}
             </p>
 
             {/* Primary Actions */}
-            <div className="flex flex-wrap gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {isAuthenticated ? (
                 <Button asChild variant="primary" size="lg">
                   <Link href="/dashboard">
@@ -94,182 +111,197 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                 </Button>
               ) : (
                 <>
-                  <Button asChild variant="primary" size="lg">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="lg"
+                    disabled={guestLoading}
+                    onClick={() => void handleStartGuest()}
+                  >
+                    {guestLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Compass className="h-4 w-4" />
+                    )}
+                    <span>{dict.welcome.ctaGuest}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+
+                  <Button asChild variant="outline" size="lg">
                     <Link href="/login">
                       <span>{dict.welcome.ctaSignIn}</span>
-                      <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" size="lg">
+
+                  <Button asChild variant="ghost" size="lg">
                     <Link href="/login?mode=signup">
                       <span>{dict.welcome.ctaSetup}</span>
                     </Link>
                   </Button>
                 </>
               )}
-              <Button asChild variant="secondary" size="lg">
-                <a
-                  href="/downloads/memorya-android.apk"
-                  download="MEMORYA-v2.0-Android.apk"
-                >
-                  <Download className="h-4 w-4 text-[#1f6e6c]" />
-                  <span>
-                    {language === "uz"
-                      ? "Android APK"
-                      : language === "ru"
-                        ? "Android APK"
-                        : "Android APK"}
-                  </span>
-                </a>
-              </Button>
             </div>
 
-            {/* CEFR Progression Track */}
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              {CEFR_PILLS.map((lvl) => (
-                <CefrBadge key={lvl} level={lvl} />
-              ))}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex items-center gap-1.5">
+                {CEFR_PILLS.map((lvl) => (
+                  <CefrBadge key={lvl} level={lvl} />
+                ))}
+              </div>
+              <span className="text-xs text-[#647180]">
+                · 1,410+ table entries & A1–C2 grammar
+              </span>
+            </div>
+
+            <div>
+              <a
+                href="/downloads/memorya-android.apk"
+                download="MEMORYA-v2.0-Android.apk"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#bfe0dd] bg-[#eef7f6] px-3.5 py-2 text-xs font-medium text-[#134a49] hover:bg-[#e1f1ef] transition-colors"
+              >
+                <Download className="h-3.5 w-3.5 text-[#1f6e6c]" />
+                <span>Android APK (.apk)</span>
+              </a>
             </div>
           </div>
 
-          {/* Interactive Lexicon Specimen Card */}
+          {/* Right Column: Interactive Notebook Specimen */}
           <div className="lg:col-span-5">
-            <Card className="border-[#d3cab9] bg-white shadow-[0_6px_24px_rgba(20,33,48,0.06)]">
-              <CardContent className="p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2 border-b border-[#efeae0] pb-3">
-                  <Badge variant="teal" className="font-mono text-[10px]">
-                    {dict.welcome.specimenBadge}
-                  </Badge>
-                  <button
-                    type="button"
-                    onClick={() => setRevealSpecimen((v) => !v)}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#1f6e6c] hover:bg-[#e6f2f1] cursor-pointer"
-                  >
-                    {revealSpecimen ? (
-                      <>
-                        <EyeOff className="h-3.5 w-3.5" />
-                        <span>{dict.welcome.specimenHide}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>{dict.welcome.specimenReveal}</span>
-                      </>
-                    )}
-                  </button>
+            <Card className="overflow-hidden border-[#d9d0c1] bg-white shadow-md">
+              <div className="border-b border-[#efeae0] bg-[#f8f4ec] px-5 py-3 flex items-center justify-between">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#134a49]">
+                  {dict.welcome.specimenBadge}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Badge variant="neutral">adjective</Badge>
+                  <CefrBadge level="B2" />
                 </div>
+              </div>
 
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <CardContent className="p-6 space-y-5">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-serif text-3xl font-semibold text-[#142130]">
-                        resilient
-                      </h2>
-                      <Badge variant="neutral">adjective</Badge>
-                    </div>
-                    <p className="mt-1 font-mono text-xs text-[#556372]">
+                    <h2 className="font-serif text-3xl font-semibold text-[#142130]">
+                      resilient
+                    </h2>
+                    <p className="mt-1 font-mono text-sm text-[#556372]">
                       /rɪˈzɪl.jənt/
                     </p>
                   </div>
                   <PronunciationControls text="resilient" />
                 </div>
 
-                <p className="text-sm leading-relaxed text-[#142130]">
-                  Able to recover quickly and adapt effectively after difficulties or setbacks.
+                <p className="text-sm leading-relaxed text-[#2b3948]">
+                  Able to recover quickly and keep going after difficulty or change.
                 </p>
 
+                <button
+                  type="button"
+                  onClick={() => setRevealSpecimen((v) => !v)}
+                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[#1f6e6c] hover:text-[#175452] cursor-pointer"
+                >
+                  {revealSpecimen ? (
+                    <>
+                      <EyeOff className="h-3.5 w-3.5" />
+                      <span>{dict.welcome.specimenHide}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>{dict.welcome.specimenReveal}</span>
+                    </>
+                  )}
+                </button>
+
                 {revealSpecimen && (
-                  <div className="space-y-3 pt-1">
-                    <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3 text-xs space-y-1">
-                      <p className="font-semibold text-[#134a49]">
-                        UZ: bardoshli, matonatli, tez tiklanuvchi
-                      </p>
-                      <p className="text-[#556372]">
-                        RU: стойкий, жизнестойкий, упругий
-                      </p>
+                  <div className="space-y-3 border-t border-[#efeae0] pt-3.5">
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div className="rounded-xl border border-[#c6e3e0] bg-[#eef7f6] p-3">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#134a49]">
+                          O&apos;zbekcha
+                        </span>
+                        <span className="mt-1 block font-semibold text-[#142130]">
+                          bardoshli, matonatli
+                        </span>
+                      </div>
+                      <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#556372]">
+                          Русский
+                        </span>
+                        <span className="mt-1 block font-semibold text-[#142130]">
+                          стойкий, упорный
+                        </span>
+                      </div>
                     </div>
-                    <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1">
+
+                    <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-medium text-[#142130]">
-                          &ldquo;Resilient learners treat mistakes as diagnostic feedback.&rdquo;
+                          &ldquo;Resilient learners stay calm when a word takes three tries.&rdquo;
                         </p>
                         <SpeakButton
-                          text="Resilient learners treat mistakes as diagnostic feedback."
+                          text="Resilient learners stay calm when a word takes three tries."
                           variant="ghost"
-                          compact
-                          ariaLabel="Pronounce example sentence"
+                          ariaLabel="Speak example"
                         />
                       </div>
                       <p className="text-[#134a49]">
-                        Matonatli o&apos;rganuvchilar xatolarni foydali signal deb biladi.
+                        Matonatli o&apos;rganuvchilar so&apos;z uch urinishda esda qolsa ham xotirjam davom etadi.
                       </p>
                     </div>
                   </div>
                 )}
 
-                <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-[#efeae0] text-center font-mono text-[11px]">
-                  <div className="rounded-lg bg-[#fae9e8] py-1.5 text-[#8f2e29]">
-                    {dict.review.again} · 1m
-                  </div>
-                  <div className="rounded-lg bg-[#fbf2e3] py-1.5 text-[#8a5415]">
-                    {dict.review.hard} · 6m
-                  </div>
-                  <div className="rounded-lg bg-[#e6f2f1] py-1.5 text-[#134a49]">
-                    {dict.review.good} · 10m
-                  </div>
-                  <div className="rounded-lg bg-[#e8f5ed] py-1.5 text-[#1e5c39]">
-                    {dict.review.easy} · 4d
-                  </div>
-                </div>
-
-                <p className="flex items-center gap-1.5 text-[11px] text-[#7c8794]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#1f6e6c] shrink-0" />
+                <div className="flex items-start gap-2 rounded-xl bg-[#faf7f2] border border-[#ebe4d7] px-3 py-2.5 text-[11px] text-[#556372]">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1f6e6c] mt-0.5" />
                   <span>{dict.welcome.specimenNote}</span>
-                </p>
+                </div>
               </CardContent>
             </Card>
           </div>
         </section>
 
-        {/* Four Core Pillars */}
-        <section className="space-y-5">
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#142130]">
-            {dict.welcome.pillarsTitle}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+        {/* Studio Overview Grid */}
+        <section className="space-y-6 border-t border-[#e5dfd3] pt-12">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#142130]">
+              {dict.welcome.pillarsTitle}
+            </h2>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {dict.welcome.pillars.map((pillar, idx) => {
               const Icon = pillarIcons[idx] ?? BookOpen;
               return (
-                <Card key={pillar.title}>
-                  <CardContent className="p-5 sm:p-6 flex items-start gap-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] text-[#1f6e6c]">
-                      <Icon className="h-5 w-5" />
+                <Card key={pillar.title} className="bg-white border-[#e5dfd3]">
+                  <CardContent className="p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf6f5] text-[#1f6e6c]">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-[#9aa5b1]">
+                        0{idx + 1}
+                      </span>
                     </div>
-                    <div className="space-y-1">
-                      <h3 className="font-serif text-lg font-semibold text-[#142130]">
-                        {pillar.title}
-                      </h3>
-                      <p className="text-sm leading-relaxed text-[#556372]">
-                        {pillar.body}
-                      </p>
-                    </div>
+                    <h3 className="font-semibold text-base text-[#142130]">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#556372]">
+                      {pillar.body}
+                    </p>
                   </CardContent>
                 </Card>
               );
             })}
           </div>
         </section>
-      </main>
 
-      <footer className="border-t border-[#e5dfd3] bg-[#f7f4ed] py-6">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#556372]">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#1f6e6c] shrink-0" />
-            <span>{dict.welcome.privateNote}</span>
-          </div>
-          <span className="font-mono">MEMORYA · {dict.brandTagline}</span>
-        </div>
-      </footer>
+        {/* Footer */}
+        <footer className="border-t border-[#e5dfd3] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#6a7785]">
+          <span>{dict.welcome.privateNote}</span>
+          <span className="font-mono">MEMORYA · Studio Edition</span>
+        </footer>
+      </main>
     </div>
   );
 }

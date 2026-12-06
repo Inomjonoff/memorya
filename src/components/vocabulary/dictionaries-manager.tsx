@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   FolderPlus,
+  GraduationCap,
   Layers,
   Loader2,
   Trash2,
@@ -20,6 +22,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
+import {
+  guestCreateDictionary,
+  guestDeleteDictionary,
+  guestDeleteWordsBySource,
+} from "@/lib/auth/guest-client";
 import type {
   CefrLevelCode,
   InterfaceLanguage,
@@ -116,7 +123,7 @@ export function SourceDictionariesManager({
   sourceCounts,
   onChanged,
 }: SourceDictionariesManagerProps) {
-  const { dict, language, isOnline } = useAppContext();
+  const { dict, language, isOnline, isGuest, profile } = useAppContext();
   const copy = COPY[language];
 
   const [newTitle, setNewTitle] = useState("");
@@ -131,11 +138,26 @@ export function SourceDictionariesManager({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!newTitle.trim() || !isOnline) return;
+    if (!newTitle.trim() || (!isOnline && !isGuest)) return;
     setCreating(true);
     setErrorMsg(null);
 
     try {
+      if (isGuest) {
+        await guestCreateDictionary(
+          {
+            title: newTitle.trim(),
+            sourceType: newSource,
+            cefrLevel: newLevel || null,
+          },
+          profile,
+        );
+        setNewTitle("");
+        setNewLevel("");
+        onChanged();
+        return;
+      }
+
       const res = await fetch("/api/dictionaries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -165,11 +187,21 @@ export function SourceDictionariesManager({
   }
 
   async function handleDeleteDictionary(deleteWords: boolean) {
-    if (!deletingDict || !isOnline) return;
+    if (!deletingDict || (!isOnline && !isGuest)) return;
     setBusy(true);
     setErrorMsg(null);
 
     try {
+      if (isGuest) {
+        await guestDeleteDictionary(deletingDict.id, deleteWords, profile);
+        if (activeDictionaryId === deletingDict.id) {
+          onSelectDictionary("all");
+        }
+        setDeletingDict(null);
+        onChanged();
+        return;
+      }
+
       const res = await fetch(
         `/api/dictionaries/${deletingDict.id}?deleteWords=${deleteWords ? "true" : "false"}`,
         { method: "DELETE" },
@@ -192,11 +224,18 @@ export function SourceDictionariesManager({
   }
 
   async function handleDeleteSourceType() {
-    if (!deletingSource || !isOnline) return;
+    if (!deletingSource || (!isOnline && !isGuest)) return;
     setBusy(true);
     setErrorMsg(null);
 
     try {
+      if (isGuest) {
+        await guestDeleteWordsBySource(deletingSource, profile);
+        setDeletingSource(null);
+        onChanged();
+        return;
+      }
+
       const res = await fetch(
         `/api/dictionaries?sourceType=${encodeURIComponent(deletingSource)}`,
         { method: "DELETE" },
@@ -276,7 +315,7 @@ export function SourceDictionariesManager({
                 type="submit"
                 variant="primary"
                 className="w-full"
-                disabled={!isOnline || creating || newTitle.trim().length < 2}
+                disabled={(!isOnline && !isGuest) || creating || newTitle.trim().length < 2}
               >
                 {creating ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -329,6 +368,16 @@ export function SourceDictionariesManager({
                       {d.cefr_level && <CefrBadge level={d.cefr_level} />}
                       <Badge variant="neutral">{d.word_count}</Badge>
                     </button>
+                    {d.word_count > 0 && (
+                      <Link
+                        href={`/learn?dict=${encodeURIComponent(d.id)}`}
+                        title="O'rganish / Study this dictionary"
+                        aria-label={`Study ${d.title}`}
+                        className="flex h-10 w-8 items-center justify-center border-l border-[#e5dfd3] text-[#1f6e6c] hover:bg-[#edf6f5] transition-colors"
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDeletingDict(d)}
@@ -355,7 +404,7 @@ export function SourceDictionariesManager({
                   key={st}
                   type="button"
                   onClick={() => setDeletingSource(st)}
-                  disabled={!isOnline}
+                  disabled={!isOnline && !isGuest}
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#e5dfd3] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-medium text-[#556372] hover:border-[#ebc2bf] hover:bg-[#fae9e8] hover:text-[#8f2e29] transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />

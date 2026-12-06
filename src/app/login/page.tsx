@@ -7,16 +7,19 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Compass,
   KeyRound,
   Loader2,
   Lock,
   Mail,
+  ShieldCheck,
 } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { startGuestSession } from "@/lib/auth/guest-client";
 import { usePublicInterfaceLanguage } from "@/lib/i18n/client-lang";
 import { getDictionary } from "@/lib/i18n/messages";
 import {
@@ -71,12 +74,17 @@ function LoginFormContent() {
   const dict = getDictionary(language);
 
   const initialMode = searchParams.get("mode");
+  const isUpgradeFromGuest = searchParams.get("upgrade") === "guest";
+  const isExpiredGuest = searchParams.get("expired") === "guest";
   const safeNext = sanitizeAuthNextPath(searchParams.get("next"));
   const callbackError = searchParams.get("error");
 
   const [mode, setMode] = useState<"signin" | "signup">(() =>
-    initialMode === "signup" || initialMode === "setup" ? "signup" : "signin",
+    isUpgradeFromGuest || initialMode === "signup" || initialMode === "setup"
+      ? "signup"
+      : "signin",
   );
+  const [guestLoading, setGuestLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -270,6 +278,19 @@ function LoginFormContent() {
     }
   }
 
+  async function handleGuestEntry() {
+    setErrorMsg(null);
+    setGuestLoading(true);
+    const res = await startGuestSession(selectedLanguage || language);
+    if (!res.ok) {
+      setErrorMsg(res.error || "Failed to enter guest mode.");
+      setGuestLoading(false);
+      return;
+    }
+    router.push("/dashboard");
+    router.refresh();
+  }
+
   const displayedError =
     errorMsg ??
     (callbackError === "auth_callback_failed"
@@ -314,6 +335,56 @@ function LoginFormContent() {
               <span>{dict.auth.setupNoticeTitle}</span>
             </div>
             <p className="leading-relaxed">{dict.auth.setupNoticeBody}</p>
+          </div>
+        )}
+
+        {isUpgradeFromGuest && (
+          <div className="rounded-2xl border border-[#bfe0dd] bg-[#eef7f6] p-4 text-xs text-[#134a49] flex items-start gap-2.5">
+            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#1f6e6c]" />
+            <p className="leading-relaxed">
+              {language === "uz"
+                ? "Mehmon rejimida to'plagan barcha so'zlaringiz, jadvallar va grammatika natijalaringiz ro'yxatdan o'tganingizdan so'ng avtomatik hisobingizga o'tkaziladi."
+                : language === "ru"
+                  ? "Все слова, таблицы и прогресс из гостевого режима автоматически перенесутся в ваш аккаунт сразу после регистрации или входа."
+                  : "All words, reference table drills, and grammar scores from your guest session will transfer automatically once you sign up or sign in."}
+            </p>
+          </div>
+        )}
+
+        {isExpiredGuest && (
+          <div className="rounded-2xl border border-[#ebd4b0] bg-[#fbf2e3] p-4 text-xs text-[#8a5415] flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              {language === "uz"
+                ? "Avvalgi mehmon sessiyangiz 7 kun faol bo'lmaganligi sababli tozalandi. Yangi mehmon sessiyasini boshlashingiz yoki doimiy hisob ochishingiz mumkin."
+                : language === "ru"
+                  ? "Предыдущая гостевая сессия была очищена через 7 дней неактивности. Вы можете начать заново как гость или создать аккаунт."
+                  : "Your previous guest session was cleaned up after 7 days of inactivity. You can start fresh as a guest or create a permanent account."}
+            </p>
+          </div>
+        )}
+
+        {!isUpgradeFromGuest && (
+          <div className="rounded-2xl border border-[#d9d0c1] bg-white p-4 shadow-xs space-y-2.5">
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              className="w-full"
+              disabled={guestLoading || loading || oauthProvider !== null}
+              onClick={() => void handleGuestEntry()}
+            >
+              {guestLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Compass className="h-4 w-4" />
+              )}
+              <span>{dict.auth.tryAsGuest}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <p className="text-[11px] leading-relaxed text-[#556372] text-center">
+              {dict.auth.guestHint}
+            </p>
           </div>
         )}
 

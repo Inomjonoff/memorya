@@ -18,6 +18,7 @@ import {
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GuestAiNotice } from "@/components/ui/guest-ai-notice";
 import {
   Card,
   CardContent,
@@ -275,7 +276,7 @@ const COPY: Record<
 };
 
 export function LiveInstructorClient() {
-  const { language, profile, isOnline } = useAppContext();
+  const { language, profile, isOnline, isGuest } = useAppContext();
   const copy = COPY[language];
 
   const [mode, setMode] = useState<InstructorMode>("daily_roleplay");
@@ -317,7 +318,7 @@ export function LiveInstructorClient() {
 
   async function sendTurn(textOverride?: string) {
     const clean = (textOverride ?? draft).trim();
-    if (!clean || !isOnline || sending) return;
+    if (!clean || !isOnline || isGuest || sending) return;
 
     const userTurn: ChatTurn = {
       id: `user-${Date.now()}`,
@@ -413,6 +414,7 @@ export function LiveInstructorClient() {
       </section>
 
       {/* GoPrep Live Voice Room Placeholder Stage */}
+      {isGuest && <GuestAiNotice featureName="EmirAI Live" />}
       <Card className="border-[#bfe0dd] bg-gradient-to-r from-[#eef7f6] via-[#f7faf9] to-[#faf7f2]">
         <CardContent className="p-4 sm:p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-3.5">

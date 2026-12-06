@@ -25,6 +25,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { SpeakButton } from "@/components/ui/speak-button";
+import { guestSaveGrammarAttempt } from "@/lib/auth/guest-client";
 import {
   getGrammarLessonBySlug,
   gradeGrammarQuiz,
@@ -192,7 +193,7 @@ function GrammarLessonInner({
   nextTitle: string | null;
 }) {
   const router = useRouter();
-  const { language, isOnline, triggerSync } = useAppContext();
+  const { language, isOnline, isGuest, profile, triggerSync } = useAppContext();
   const copy = COPY[language];
 
   const [topicProgress, setTopicProgress] =
@@ -284,6 +285,24 @@ function GrammarLessonInner({
     setTopicProgress(localTopic);
     await upsertOfflineGrammarProgress(localTopic);
 
+    if (isGuest) {
+      try {
+        const updated = await guestSaveGrammarAttempt(
+          {
+            topicSlug: lesson.slug,
+            cefrLevel: lesson.cefrLevel,
+            correctCount: gradeResult.correctCount,
+            totalCount: gradeResult.totalCount,
+          },
+          profile,
+        );
+        setTopicProgress(updated);
+      } finally {
+        setSavingScore(false);
+      }
+      return;
+    }
+
     const queueOffline = async () => {
       await enqueueOfflineMutation({
         clientEventId: createUuid(),
@@ -341,6 +360,16 @@ function GrammarLessonInner({
   }
 
   async function handleGenerateExtraDrills() {
+    if (isGuest) {
+      setAiError(
+        language === "uz"
+          ? "EmirAI mashq yaratishi uchun bepul hisob oching — joriy natijalaringiz saqlanib qoladi."
+          : language === "ru"
+            ? "Для генерации упражнений с EmirAI создайте бесплатный аккаунт."
+            : "Create a free account to generate extra EmirAI drills.",
+      );
+      return;
+    }
     if (!isOnline) return;
     setAiLoading(true);
     setAiError(null);

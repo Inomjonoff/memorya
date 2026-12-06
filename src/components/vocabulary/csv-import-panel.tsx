@@ -12,7 +12,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Select, Textarea } from "@/components/ui/input";
-import { CSV_TEMPLATE_SAMPLE } from "@/lib/csv/vocab-csv";
+import { guestCreateWordsBatch } from "@/lib/auth/guest-client";
+import { CSV_TEMPLATE_SAMPLE, parseVocabularyCsv } from "@/lib/csv/vocab-csv";
 import type { SourceDictionary, WordSourceType } from "@/types/database";
 
 export function CsvImportPanel({
@@ -22,7 +23,7 @@ export function CsvImportPanel({
   dictionaries?: SourceDictionary[];
   onImported: () => void;
 }) {
-  const { dict, isOnline } = useAppContext();
+  const { dict, isOnline, isGuest, profile } = useAppContext();
   const [sourceType, setSourceType] = useState<WordSourceType>("essential_4000");
   const [unitId, setUnitId] = useState("");
   const [fileName, setFileName] = useState("vocabulary.csv");
@@ -56,12 +57,58 @@ export function CsvImportPanel({
 
   async function handleImport(e: React.FormEvent) {
     e.preventDefault();
-    if (!csvText.trim() || !isOnline) return;
+    if (!csvText.trim() || (!isOnline && !isGuest)) return;
     setImporting(true);
     setErrorMsg(null);
     setResultSummary(null);
 
     try {
+      if (isGuest) {
+        const parsedCsv = parseVocabularyCsv(
+          csvText,
+          sourceType,
+          profile?.default_cefr_level ?? "B1",
+        );
+        if (parsedCsv.validRows.length === 0) {
+          setErrorMsg("No valid rows found in CSV.");
+          return;
+        }
+        const batchRes = await guestCreateWordsBatch(
+          parsedCsv.validRows.map((row) => ({
+            word: row.data.word,
+            lemma: row.data.word,
+            ipa: row.data.ipa ?? null,
+            part_of_speech: row.data.part_of_speech,
+            cefr_level: row.data.cefr_level,
+            english_definition: row.data.english_definition,
+            uzbek_translation: row.data.uzbek_translation,
+            russian_translation: row.data.russian_translation,
+            examples: row.data.example_en
+              ? [
+                  {
+                    english_sentence: row.data.example_en,
+                    uzbek_translation: row.data.example_uz ?? "",
+                    russian_translation: row.data.example_ru ?? "",
+                  },
+                ]
+              : [],
+          })),
+          {
+            sourceType,
+            unitId: unitId || null,
+            profile,
+          },
+        );
+        setResultSummary({
+          insertedRows: batchRes.savedCount,
+          skippedDuplicates: batchRes.skippedDuplicates,
+          errorRows: parsedCsv.errors.length,
+          errors: parsedCsv.errors,
+        });
+        onImported();
+        return;
+      }
+
       const res = await fetch("/api/vocabulary/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -209,7 +256,7 @@ export function CsvImportPanel({
           <Button
             type="submit"
             variant="primary"
-            disabled={!isOnline || importing || !csvText.trim()}
+            disabled={(!isOnline && !isGuest) || importing || !csvText.trim()}
           >
             {importing ? (
               <>

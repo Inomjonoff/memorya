@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { guestCreateWord, guestUpdateWord } from "@/lib/auth/guest-client";
 import type {
   CefrLevelCode,
   SourceDictionary,
@@ -56,7 +57,7 @@ function WordFormBody({
   dictionaries = [],
   onSaved,
 }: Omit<WordFormModalProps, "open">) {
-  const { dict, profile } = useAppContext();
+  const { dict, profile, isGuest } = useAppContext();
   const [word, setWord] = useState(editingWord?.word ?? "");
   const lemma = editingWord?.lemma ?? word;
   const [ipa, setIpa] = useState(editingWord?.ipa ?? "");
@@ -159,6 +160,53 @@ function WordFormBody({
     };
 
     try {
+      if (isGuest) {
+        const saved = editingWord
+          ? await guestUpdateWord(
+              editingWord.id,
+              {
+                word: body.word,
+                lemma: body.lemma,
+                ipa: body.ipa,
+                part_of_speech: body.part_of_speech,
+                cefr_level: body.cefr_level,
+                source_type: body.source_type,
+                unit_id: body.unit_id,
+                english_definition: body.english_definition,
+                uzbek_translation: body.uzbek_translation,
+                russian_translation: body.russian_translation,
+                usage_notes: body.usage_notes,
+                examples: body.examples,
+              },
+              profile,
+            )
+          : await guestCreateWord(
+              {
+                word: body.word,
+                lemma: body.lemma,
+                ipa: body.ipa,
+                part_of_speech: body.part_of_speech,
+                cefr_level: body.cefr_level,
+                source_type: body.source_type,
+                unit_id: body.unit_id,
+                english_definition: body.english_definition,
+                uzbek_translation: body.uzbek_translation,
+                russian_translation: body.russian_translation,
+                usage_notes: body.usage_notes,
+                examples: body.examples,
+              },
+              profile,
+            );
+
+        if (!saved) {
+          setErrorMsg("Could not update vocabulary entry.");
+          return;
+        }
+        onSaved(saved, Boolean(editingWord));
+        onOpenChange(false);
+        return;
+      }
+
       const endpoint = editingWord
         ? `/api/vocabulary/${editingWord.id}`
         : "/api/vocabulary";

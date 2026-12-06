@@ -33,6 +33,7 @@ import { CsvImportPanel } from "@/components/vocabulary/csv-import-panel";
 import { SourceDictionariesManager } from "@/components/vocabulary/dictionaries-manager";
 import { ReferenceTablesPanel } from "@/components/vocabulary/reference-tables-panel";
 import { WordFormModal } from "@/components/vocabulary/word-form-modal";
+import { guestDeleteWord } from "@/lib/auth/guest-client";
 import {
   cacheDictionariesOffline,
   cacheWordsOffline,
@@ -64,7 +65,7 @@ export function VocabularyClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { dict, language, isOnline } = useAppContext();
+  const { dict, language, isOnline, isGuest, profile } = useAppContext();
 
   const tabParam = searchParams.get("tab");
   const activeTab: "library" | "tables" | "analyze" | "import" =
@@ -102,10 +103,10 @@ export function VocabularyClient({
 
   useEffect(() => {
     let active = true;
-    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+    void resolveClientWords(initialWords, isOnline, isGuest).then((resolved) => {
       if (active) setWords(resolved);
     });
-    void resolveClientDictionaries(initialDictionaries, isOnline).then(
+    void resolveClientDictionaries(initialDictionaries, isOnline, isGuest).then(
       (resolved) => {
         if (active) setDictionaries(resolved);
       },
@@ -113,9 +114,18 @@ export function VocabularyClient({
     return () => {
       active = false;
     };
-  }, [initialWords, initialDictionaries, isOnline]);
+  }, [initialWords, initialDictionaries, isOnline, isGuest]);
 
   async function reloadWords() {
+    if (isGuest) {
+      const [cached, cachedDicts] = await Promise.all([
+        getCachedWords(),
+        getCachedDictionaries(),
+      ]);
+      setWords(cached);
+      setDictionaries(cachedDicts);
+      return;
+    }
     try {
       const [vocabRes, dictRes] = await Promise.all([
         fetch("/api/vocabulary", { cache: "no-store" }),
@@ -186,6 +196,13 @@ export function VocabularyClient({
     if (!deletingWord) return;
     setDeletingBusy(true);
     try {
+      if (isGuest) {
+        await guestDeleteWord(deletingWord.id, profile);
+        setWords((prev) => prev.filter((w) => w.id !== deletingWord.id));
+        setDeletingWord(null);
+        void reloadWords();
+        return;
+      }
       const res = await fetch(`/api/vocabulary/${deletingWord.id}`, {
         method: "DELETE",
       });
@@ -236,7 +253,7 @@ export function VocabularyClient({
           <Button
             type="button"
             variant="primary"
-            disabled={!isOnline}
+            disabled={!isOnline && !isGuest}
             onClick={() => {
               setEditingWord(null);
               setFormOpen(true);
@@ -479,7 +496,7 @@ export function VocabularyClient({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            disabled={!isOnline}
+                            disabled={!isOnline && !isGuest}
                             aria-label={`Edit ${item.word}`}
                             onClick={() => {
                               setEditingWord(item);
@@ -492,7 +509,7 @@ export function VocabularyClient({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            disabled={!isOnline}
+                            disabled={!isOnline && !isGuest}
                             aria-label={`Delete ${item.word}`}
                             onClick={() => setDeletingWord(item)}
                           >

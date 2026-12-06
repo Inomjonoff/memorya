@@ -12,6 +12,7 @@ import {
   enqueueOfflineMutation,
   upsertCachedWord,
 } from "@/lib/offline/db";
+import { guestApplyWordReview } from "@/lib/auth/guest-client";
 import { resolveClientWords } from "@/lib/offline/hydration";
 import {
   previewReviewIntervals,
@@ -28,7 +29,7 @@ export function ReviewClient({
   initialWords: WordBundle[];
   reviewOrder: ReviewOrder;
 }) {
-  const { dict, isOnline, triggerSync } = useAppContext();
+  const { dict, isOnline, isGuest, profile, triggerSync } = useAppContext();
   const [words, setWords] = useState<WordBundle[]>(initialWords);
   const [revealed, setRevealed] = useState(false);
   const [reviewedCount, setReviewedCount] = useState(0);
@@ -41,13 +42,13 @@ export function ReviewClient({
 
   useEffect(() => {
     let active = true;
-    void resolveClientWords(initialWords, isOnline).then((resolved) => {
+    void resolveClientWords(initialWords, isOnline, isGuest).then((resolved) => {
       if (active) setWords(resolved);
     });
     return () => {
       active = false;
     };
-  }, [initialWords, isOnline]);
+  }, [initialWords, isOnline, isGuest]);
 
   const dueQueue = useMemo(
     () => sortDueWords(words, reviewOrder, new Date()),
@@ -65,6 +66,17 @@ export function ReviewClient({
 
   async function handleRate(rating: 1 | 2 | 3 | 4) {
     if (!currentWord) return;
+
+    if (isGuest) {
+      const updatedBundle = await guestApplyWordReview(currentWord, rating, profile);
+      setWords((prev) =>
+        prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
+      );
+      setRevealed(false);
+      setReviewedCount((c) => c + 1);
+      return;
+    }
+
     const now = new Date();
     const clientEventId = createUuid();
 

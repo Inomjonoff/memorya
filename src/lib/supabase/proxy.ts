@@ -1,5 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  GUEST_COOKIE_NAME,
+  GUEST_INACTIVITY_DAYS,
+  signGuestToken,
+  verifyGuestToken,
+} from "@/lib/auth/guest";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -7,6 +13,8 @@ const PROTECTED_PREFIXES = [
   "/learn",
   "/review",
   "/quiz",
+  "/grammar",
+  "/instructor",
   "/recommendations",
   "/statistics",
   "/settings",
@@ -47,17 +55,46 @@ export async function updateSession(request: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
-  if (isProtectedRoute && !isAuthenticated) {
+  const rawGuestCookie = request.cookies.get(GUEST_COOKIE_NAME)?.value;
+  const guestToken = !isAuthenticated ? await verifyGuestToken(rawGuestCookie) : null;
+  const hasSession = isAuthenticated || Boolean(guestToken);
+
+  if (isProtectedRoute && !hasSession) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    if (rawGuestCookie) {
+      redirectRes.cookies.set(GUEST_COOKIE_NAME, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 0,
+      });
+    }
+    return redirectRes;
   }
 
   if (pathname === "/login" && isAuthenticated) {
     const dashUrl = request.nextUrl.clone();
     dashUrl.pathname = "/dashboard";
     return NextResponse.redirect(dashUrl);
+  }
+
+  // Roll the 7-day guest window forward on active browsing (at most once per hour)
+  if (guestToken && !isAuthenticated && Date.now() - guestToken.lastActiveAt > 60 * 60 * 1000) {
+    const refreshedToken = await signGuestToken({
+      ...guestToken,
+      lastActiveAt: Date.now(),
+    });
+    supabaseResponse.cookies.set(GUEST_COOKIE_NAME, refreshedToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: GUEST_INACTIVITY_DAYS * 24 * 60 * 60,
+    });
   }
 
   return supabaseResponse;

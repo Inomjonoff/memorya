@@ -26,7 +26,10 @@ export default async function GrammarLessonPage({
   const nextLesson =
     idx >= 0 && idx < GRAMMAR_LESSONS.length - 1 ? GRAMMAR_LESSONS[idx + 1]! : null;
 
-  const allProgress = readGrammarProgressFromUser(ctx.user);
+  const allProgress =
+    ctx.isGuest && ctx.guestSnapshot
+      ? ctx.guestSnapshot.grammarProgress
+      : readGrammarProgressFromUser(ctx.user);
   const topicProgress = allProgress[lesson.slug] ?? null;
 
   return (
