@@ -66,6 +66,15 @@
   padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

@@ -69,6 +69,17 @@ const KNOWLEDGE_ITEMS: NavItem[] = [
 
 const ALL_NAV_ITEMS: NavItem[] = [...PRACTICE_ITEMS, ...KNOWLEDGE_ITEMS];
 
+const TOP_MENU_ITEMS: NavItem[] = [
+  { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { key: "learn", href: "/learn", icon: GraduationCap },
+  { key: "review", href: "/review", icon: Brain },
+  { key: "quiz", href: "/quiz", icon: HelpCircle },
+  { key: "vocabulary", href: "/vocabulary", icon: BookOpen },
+  { key: "grammar", href: "/grammar", icon: ScrollText },
+  { key: "instructor", href: "/instructor", icon: Bot },
+  { key: "statistics", href: "/statistics", icon: BarChart3 },
+];
+
 export function AppShell({
   userEmail,
   isGuest: initialIsGuest = false,
@@ -153,6 +164,10 @@ export function AppShell({
     profile?.display_name ?? userEmail ?? sectionLabels.guestFallback;
   const userInitial = (userDisplay.trim()[0] ?? "M").toUpperCase();
 
+  const isNavActive = (href: string) =>
+    pathname === href ||
+    (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+
   return (
     <div className="min-h-dvh text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Left Studio Sidebar */}
@@ -177,10 +192,7 @@ export function AppShell({
                 </p>
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active =
-                    pathname === item.href ||
-                    (item.href !== "/dashboard" &&
-                      pathname.startsWith(`${item.href}/`));
+                  const active = isNavActive(item.href);
                   return (
                     <Link
                       key={item.href}
@@ -262,13 +274,39 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-68 flex flex-col min-w-0">
-        {/* Top Mobile Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-4 py-2.5 backdrop-blur-xl safe-pt lg:hidden">
-          <Link href="/dashboard">
-            <MemoryaLogo compact />
-          </Link>
+        {/* Desktop Top Menu Bar */}
+        <header className="hidden lg:flex sticky top-0 z-20 h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/85 px-6 backdrop-blur-xl">
+          <nav
+            aria-label="Top navigation"
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
+          >
+            {TOP_MENU_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap transition-all shrink-0",
+                    active
+                      ? "bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-semibold shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-indigo-600" : "text-slate-400",
+                    )}
+                  />
+                  <span>{dict.nav[item.key]}</span>
+                </Link>
+              );
+            })}
+          </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {!isOnline && (
               <Badge variant="ochre" className="gap-1">
                 <WifiOff className="h-3 w-3" />
@@ -280,7 +318,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => void triggerSync()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-indigo-700 cursor-pointer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-indigo-700 hover:bg-slate-50 cursor-pointer"
               >
                 <RefreshCw
                   className={cn(
@@ -292,13 +330,143 @@ export function AppShell({
               </button>
             )}
 
+            {isGuest && (
+              <Button
+                asChild
+                variant="primary"
+                size="sm"
+                className="shrink-0 whitespace-nowrap"
+              >
+                <Link
+                  href="/login?upgrade=guest"
+                  aria-label={guestBannerText.cta}
+                  title={guestBannerText.cta}
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  <span className="hidden xl:inline">{guestBannerText.cta}</span>
+                </Link>
+              </Button>
+            )}
+
             <InterfaceLanguageSwitch
               variant="cycle"
               value={language}
               onChange={setLanguage}
               label={dict.langSwitch.label}
             />
+
+            <Link
+              href="/settings"
+              aria-label={dict.nav.settings}
+              title={dict.nav.settings}
+              className={cn(
+                "inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all",
+                isNavActive("/settings")
+                  ? "bg-indigo-50 text-indigo-700 border-indigo-200/80 shadow-2xs"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+              )}
+            >
+              <Settings className="h-4 w-4" />
+            </Link>
+
+            <Link
+              href="/settings"
+              title={userDisplay}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-2xs hover:opacity-90 transition-opacity"
+            >
+              {userInitial}
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
+              aria-label={isGuest ? guestBannerText.exit : dict.common.signOut}
+              title={isGuest ? guestBannerText.exit : dict.common.signOut}
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
+        </header>
+
+        {/* Top Mobile Header & Quick Menu Strip */}
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl safe-pt lg:hidden">
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+            <Link href="/dashboard">
+              <MemoryaLogo compact />
+            </Link>
+
+            <div className="flex items-center gap-2">
+              {!isOnline && (
+                <Badge variant="ochre" className="gap-1">
+                  <WifiOff className="h-3 w-3" />
+                  <span>{dict.status.offline}</span>
+                </Badge>
+              )}
+
+              {syncStatus.pendingCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void triggerSync()}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-indigo-700 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      syncStatus.isSyncing && "animate-spin",
+                    )}
+                  />
+                  <span>{syncStatus.pendingCount}</span>
+                </button>
+              )}
+
+              <InterfaceLanguageSwitch
+                variant="cycle"
+                value={language}
+                onChange={setLanguage}
+                label={dict.langSwitch.label}
+              />
+
+              <Link
+                href="/settings"
+                aria-label={dict.nav.settings}
+                title={dict.nav.settings}
+                className={cn(
+                  "inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors",
+                  isNavActive("/settings")
+                    ? "bg-indigo-50 text-indigo-700 border-indigo-200/80"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                )}
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+
+          <nav
+            aria-label="Mobile top navigation"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-3 pb-2.5 pt-0.5"
+          >
+            {ALL_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-all shrink-0",
+                    active
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "bg-slate-100/90 text-slate-700 hover:bg-slate-200/70",
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{dict.nav[item.key]}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </header>
 
         {/* Mobile Guest Upgrade Ribbon */}
@@ -384,10 +552,7 @@ export function AppShell({
         <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
           {PRACTICE_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active =
-              pathname === item.href ||
-              (item.href !== "/dashboard" &&
-                pathname.startsWith(`${item.href}/`));
+            const active = isNavActive(item.href);
             return (
               <Link
                 key={item.href}
@@ -465,7 +630,7 @@ export function AppShell({
                 (i) => !PRACTICE_ITEMS.some((p) => p.href === i.href),
               ).map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href;
+                const active = isNavActive(item.href);
                 return (
                   <Link
                     key={item.href}
