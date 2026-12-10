@@ -9,54 +9,38 @@ export function MemoryaLogo({ compact = false, className }: MemoryaLogoProps) {
   return (
     <div className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       <svg
-        width="34"
-        height="34"
+        width="36"
+        height="36"
         viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 drop-shadow-xs"
       >
-        {/* Outer folio frame */}
-        <rect
-          x="2"
-          y="2"
-          width="32"
-          height="32"
-          rx="8"
-          fill="#142130"
-        />
-        {/* Left folio page */}
+        <defs>
+          <linearGradient id="memoryaLogoGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#4F46E5" />
+            <stop offset="55%" stopColor="#7C3AED" />
+            <stop offset="100%" stopColor="#0D9488" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#memoryaLogoGrad)" />
         <path
-          d="M9 11.5C9 10.6716 9.67157 10 10.5 10H16.5C17.3284 10 18 10.6716 18 11.5V25.5C18 24.6716 17.3284 24 16.5 24H10.5C9.67157 24 9 24.6716 9 25.5V11.5Z"
-          stroke="#FAF8F4"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        {/* Right folio page */}
-        <path
-          d="M27 11.5C27 10.6716 26.3284 10 25.5 10H19.5C18.6716 10 18 10.6716 18 11.5V25.5C18 24.6716 18.6716 24 19.5 24H25.5C26.3284 24 27 24.6716 27 25.5V11.5Z"
-          stroke="#FAF8F4"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        {/* Ascending memory spark / bookmark apex */}
-        <path
-          d="M12.5 18L16 14.5L19.5 17L23.5 12.5"
-          stroke="#5AB5AF"
-          strokeWidth="1.8"
+          d="M10.5 24.5V12.5L18 19.5L25.5 12.5V24.5"
+          stroke="#FFFFFF"
+          strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="23.5" cy="12.5" r="1.7" fill="#E09B4B" />
+        <circle cx="18" cy="11.25" r="1.8" fill="#5EEAD4" />
       </svg>
 
       {!compact && (
         <div className="flex flex-col leading-none">
-          <span className="font-serif text-[19px] font-semibold tracking-[0.04em] text-[#142130]">
+          <span className="font-sans text-[18px] font-bold tracking-tight text-slate-900">
             MEMORYA
           </span>
-          <span className="mt-0.5 text-[10px] font-medium tracking-[0.12em] uppercase text-[#5A6775]">
+          <span className="mt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase text-slate-500">
             Learn · Remember · Evolve
           </span>
         </div>

@@ -40,10 +40,10 @@ import {
 import { Input, Select } from "@/components/ui/input";
 
 const DynamicPanelSkeleton = () => (
-  <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-white p-6 animate-pulse">
-    <div className="h-6 w-48 rounded-lg bg-[#efeae0]" />
-    <div className="h-24 rounded-xl bg-[#f5f2eb]" />
-    <div className="h-24 rounded-xl bg-[#f5f2eb]" />
+  <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 animate-pulse">
+    <div className="h-6 w-48 rounded-lg bg-slate-100" />
+    <div className="h-24 rounded-xl bg-slate-100" />
+    <div className="h-24 rounded-xl bg-slate-100" />
   </div>
 );
 
@@ -157,7 +157,7 @@ const WordCard = memo(function WordCard({
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={`/vocabulary/${item.id}`}
-                className="font-serif text-xl font-semibold text-[#142130] hover:text-[#1f6e6c] transition-colors"
+                className="font-serif text-xl font-semibold text-slate-900 hover:text-indigo-600 transition-colors"
               >
                 {item.word}
               </Link>
@@ -165,7 +165,7 @@ const WordCard = memo(function WordCard({
               <Badge variant="neutral">{item.part_of_speech}</Badge>
             </div>
             {item.ipa && (
-              <p className="mt-0.5 font-mono text-xs text-[#556372]">
+              <p className="mt-0.5 font-mono text-xs text-slate-600">
                 {item.ipa}
               </p>
             )}
@@ -195,12 +195,12 @@ const WordCard = memo(function WordCard({
               aria-label={`Delete ${item.word}`}
               onClick={() => onDelete(item)}
             >
-              <Trash2 className="h-4 w-4 text-[#b4433d]" />
+              <Trash2 className="h-4 w-4 text-rose-600" />
             </Button>
           </div>
         </div>
 
-        <p className="text-sm text-[#142130] leading-relaxed line-clamp-2">
+        <p className="text-sm text-slate-900 leading-relaxed line-clamp-2">
           {item.english_definition}
         </p>
 
@@ -528,10 +528,10 @@ export function VocabularyClient({
       {/* Page Title & Primary Tabs */}
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          <h1 className="font-serif text-3xl font-semibold text-slate-900">
             {dict.vocabulary.title}
           </h1>
-          <p className="mt-1 text-sm text-[#556372]">{dict.vocabulary.subtitle}</p>
+          <p className="mt-1 text-sm text-slate-600">{dict.vocabulary.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -564,13 +564,13 @@ export function VocabularyClient({
       </section>
 
       {/* Section Mode Switcher */}
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#e5dfd3] bg-[#f2efe8] p-1.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 sm:grid-cols-4">
         <button
           type="button"
           onClick={() => selectTab("library")}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "library"
-            ? "bg-white text-[#142130] shadow-xs"
-            : "text-[#556372] hover:text-[#142130]"
+            ? "bg-white text-slate-900 shadow-xs"
+            : "text-slate-600 hover:text-slate-900"
             }`}
         >
           <BookOpen className="h-4 w-4 shrink-0" />
@@ -583,11 +583,11 @@ export function VocabularyClient({
           type="button"
           onClick={() => selectTab("tables")}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "tables"
-            ? "bg-white text-[#134a49] shadow-xs"
-            : "text-[#556372] hover:text-[#142130]"
+            ? "bg-white text-indigo-700 shadow-xs"
+            : "text-slate-600 hover:text-slate-900"
             }`}
         >
-          <Table2 className="h-4 w-4 shrink-0 text-[#1f6e6c]" />
+          <Table2 className="h-4 w-4 shrink-0 text-indigo-600" />
           <span className="truncate">{tablesTabLabel}</span>
         </button>
 
@@ -595,11 +595,11 @@ export function VocabularyClient({
           type="button"
           onClick={() => selectTab("analyze")}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "analyze"
-            ? "bg-white text-[#134a49] shadow-xs"
-            : "text-[#556372] hover:text-[#142130]"
+            ? "bg-white text-indigo-700 shadow-xs"
+            : "text-slate-600 hover:text-slate-900"
             }`}
         >
-          <Sparkles className="h-4 w-4 shrink-0 text-[#1f6e6c]" />
+          <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
           <span className="truncate">{dict.vocabulary.analyzeAi}</span>
         </button>
 
@@ -607,8 +607,8 @@ export function VocabularyClient({
           type="button"
           onClick={() => selectTab("import")}
           className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "import"
-            ? "bg-white text-[#142130] shadow-xs"
-            : "text-[#556372] hover:text-[#142130]"
+            ? "bg-white text-slate-900 shadow-xs"
+            : "text-slate-600 hover:text-slate-900"
             }`}
         >
           <FileSpreadsheet className="h-4 w-4 shrink-0" />
@@ -669,7 +669,7 @@ export function VocabularyClient({
           <Card>
             <CardContent className="p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div className="relative sm:col-span-2">
-                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
+                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -730,7 +730,7 @@ export function VocabularyClient({
           {filteredWords.length === 0 ? (
             <Card>
               <CardContent className="p-8 text-center space-y-3">
-                <p className="text-sm text-[#556372]">{dict.common.empty}</p>
+                <p className="text-sm text-slate-600">{dict.common.empty}</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button
                     type="button"
@@ -843,11 +843,11 @@ export function VocabularyClient({
           </DialogHeader>
           {deletingWord && (
             <div className="mt-4 space-y-4">
-              <div className="rounded-xl border border-[#e5dfd3] bg-white p-3.5">
-                <p className="font-serif text-lg font-semibold text-[#142130]">
+              <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+                <p className="font-serif text-lg font-semibold text-slate-900">
                   {deletingWord.word}
                 </p>
-                <p className="text-xs text-[#556372]">
+                <p className="text-xs text-slate-600">
                   {deletingWord.uzbek_translation}
                 </p>
               </div>

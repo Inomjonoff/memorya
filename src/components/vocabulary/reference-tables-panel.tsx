@@ -83,17 +83,17 @@ const DesktopTableRow = memo(function DesktopTableRow({
     <tr
       data-index={index}
       ref={measureRef}
-      className="align-top transition-colors hover:bg-[#faf8f4]"
+      className="align-top transition-colors hover:bg-slate-50"
     >
       <td className="px-4 py-3.5 w-52">
         <div className="flex items-center gap-1.5">
-          <span className="font-serif text-base font-semibold text-[#142130]">
+          <span className="font-serif text-base font-semibold text-slate-900">
             {item.word}
           </span>
           <SpeakButton text={item.word} />
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-xs text-[#556372]">{item.ipa}</span>
+          <span className="font-mono text-xs text-slate-600">{item.ipa}</span>
           <CefrBadge level={item.cefrLevel} />
           <Badge variant="neutral">{item.partOfSpeech}</Badge>
         </div>
@@ -101,36 +101,36 @@ const DesktopTableRow = memo(function DesktopTableRow({
 
       <td className="px-4 py-3.5 w-56">
         <Badge variant="teal">{item.tableTag}</Badge>
-        <p className="mt-1.5 font-mono text-xs font-medium text-[#134a49]">
+        <p className="mt-1.5 font-mono text-xs font-medium text-indigo-700">
           {item.helperForm}
         </p>
-        <p className="mt-1 text-xs text-[#556372]">{item.usageNotes}</p>
+        <p className="mt-1 text-xs text-slate-600">{item.usageNotes}</p>
       </td>
 
       <td className="px-4 py-3.5 w-64 space-y-1">
-        <p className="text-xs text-[#142130]">
-          <span className="font-semibold text-[#1f6e6c]">UZ: </span>
+        <p className="text-xs text-slate-900">
+          <span className="font-semibold text-indigo-600">UZ: </span>
           {item.uzbekTranslation}
         </p>
-        <p className="text-xs text-[#142130]">
-          <span className="font-semibold text-[#a56625]">RU: </span>
+        <p className="text-xs text-slate-900">
+          <span className="font-semibold text-amber-700">RU: </span>
           {item.russianTranslation}
         </p>
-        <p className="text-xs text-[#556372]">{item.englishDefinition}</p>
+        <p className="text-xs text-slate-600">{item.englishDefinition}</p>
       </td>
 
       <td className="px-4 py-3.5 space-y-2">
         <div className="flex items-start gap-1.5">
           <SpeakButton text={item.exampleSentence} />
           <div className="space-y-0.5 text-xs">
-            <p className="font-medium text-[#142130]">{item.exampleSentence}</p>
-            <p className="text-[#556372]">
+            <p className="font-medium text-slate-900">{item.exampleSentence}</p>
+            <p className="text-slate-600">
               {language === "ru" ? item.exampleRussian : item.exampleUzbek}
             </p>
           </div>
         </div>
-        <div className="flex items-start gap-1.5 rounded-xl bg-[#fdf6ec] px-2.5 py-1.5 text-[11px] text-[#7c4d12]">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c27d38]" />
+        <div className="flex items-start gap-1.5 rounded-xl bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
           <span>{item.commonMistakes}</span>
         </div>
       </td>
@@ -483,7 +483,7 @@ export function ReferenceTablesPanel({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Table2 className="h-5 w-5 text-[#1f6e6c]" />
+            <Table2 className="h-5 w-5 text-indigo-600" />
             <span>{copy.headerTitle}</span>
           </CardTitle>
           <CardDescription>{copy.headerSubtitle}</CardDescription>
@@ -508,23 +508,23 @@ export function ReferenceTablesPanel({
                   }}
                   className={`flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-[#1f6e6c] bg-[#edf6f5] shadow-xs"
-                      : "border-[#e5dfd3] bg-white hover:border-[#c8bfae]"
+                      ? "border-indigo-600 bg-indigo-50 shadow-xs"
+                      : "border-slate-200 bg-white hover:border-slate-300"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant={isSelected ? "teal" : "neutral"}>
                       {pack.cefrBand}
                     </Badge>
-                    <span className="text-[11px] font-medium text-[#556372]">
+                    <span className="text-[11px] font-medium text-slate-600">
                       {pack.itemCount} ta
                     </span>
                   </div>
-                  <p className="text-sm font-semibold leading-snug text-[#142130]">
+                  <p className="text-sm font-semibold leading-snug text-slate-900">
                     {getPackTitle(pack)}
                   </p>
                   {imported && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#134a49]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {copy.inLibraryBadge(imported.word_count)}
                     </span>
@@ -535,11 +535,11 @@ export function ReferenceTablesPanel({
           </div>
 
           {/* Active Pack Toolbar */}
-          <div className="rounded-2xl border border-[#e5dfd3] bg-[#faf7f2] p-4 space-y-3">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-serif text-xl font-semibold text-[#142130]">
+                  <h2 className="font-serif text-xl font-semibold text-slate-900">
                     {getPackTitle(activePackMeta)}
                   </h2>
                   <Badge variant="ochre">{activePackMeta.cefrBand}</Badge>
@@ -550,7 +550,7 @@ export function ReferenceTablesPanel({
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs leading-relaxed text-[#556372]">
+                <p className="text-xs leading-relaxed text-slate-600">
                   {packSubtitle}
                 </p>
               </div>
@@ -593,7 +593,7 @@ export function ReferenceTablesPanel({
                     disabled={(!isOnline && !isGuest) || busyAction !== null}
                     onClick={() => setConfirmingDelete(true)}
                   >
-                    <Trash2 className="h-4 w-4 text-[#a93832]" />
+                    <Trash2 className="h-4 w-4 text-rose-600" />
                     <span>{copy.removeBtn}</span>
                   </Button>
                 )}
@@ -601,7 +601,7 @@ export function ReferenceTablesPanel({
             </div>
 
             {confirmingDelete && activeDictionary && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 <span className="font-medium">{copy.confirmRemoveTitle}</span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -633,8 +633,8 @@ export function ReferenceTablesPanel({
               <div
                 className={`rounded-xl border p-3 text-xs ${
                   feedback.type === "success"
-                    ? "border-[#bfe0dd] bg-[#e6f2f1] text-[#134a49]"
-                    : "border-[#ebc2bf] bg-[#fae9e8] text-[#8f2e29]"
+                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                    : "border-rose-200 bg-rose-50 text-rose-700"
                 }`}
               >
                 {feedback.text}
@@ -642,7 +642,7 @@ export function ReferenceTablesPanel({
             )}
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
               <Input
                 value={query}
                 onChange={(e) => {
@@ -653,7 +653,7 @@ export function ReferenceTablesPanel({
               />
             </div>
 
-            <p className="text-[11px] font-medium text-[#556372]">
+            <p className="text-[11px] font-medium text-slate-600">
               {activePack
                 ? language === "uz"
                   ? `Ko'rsatilmoqda: ${filteredItems.length} ta yozuv`
@@ -672,14 +672,14 @@ export function ReferenceTablesPanel({
             {!activePack ? (
               <div className="space-y-2.5 animate-pulse">
                 {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="h-24 rounded-2xl bg-[#f3efe7]" />
+                  <div key={i} className="h-24 rounded-2xl bg-slate-100" />
                 ))}
               </div>
             ) : isDesktop ? (
               /* Desktop / Tablet Structured Virtualized Table */
-              <div className="overflow-x-auto rounded-2xl border border-[#e5dfd3] bg-white">
+              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#e5dfd3] bg-[#f7f4ee] text-xs uppercase tracking-wider text-[#556372]">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-600">
                     <tr>
                       <th className="px-4 py-3 font-semibold">
                         {copy.columnWord}
@@ -695,7 +695,7 @@ export function ReferenceTablesPanel({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#efe9de]">
+                  <tbody className="divide-y divide-slate-100">
                     {desktopPadTop > 0 && (
                       <tr
                         aria-hidden="true"
@@ -751,37 +751,37 @@ export function ReferenceTablesPanel({
                         transform: `translateY(${vRow.start - scrollMargin}px)`,
                       }}
                     >
-                      <div className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-2.5">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-serif text-lg font-semibold text-[#142130]">
+                              <span className="font-serif text-lg font-semibold text-slate-900">
                                 {item.word}
                               </span>
                               <CefrBadge level={item.cefrLevel} />
                               <Badge variant="teal">{item.tableTag}</Badge>
                             </div>
-                            <p className="mt-0.5 font-mono text-xs text-[#556372]">
+                            <p className="mt-0.5 font-mono text-xs text-slate-600">
                               {item.ipa} · {item.helperForm}
                             </p>
                           </div>
                           <SpeakButton text={item.word} />
                         </div>
 
-                        <div className="grid gap-1 text-xs rounded-xl bg-[#f7f4ee] p-2.5">
+                        <div className="grid gap-1 text-xs rounded-xl bg-slate-50 p-2.5">
                           <p>
-                            <span className="font-semibold text-[#1f6e6c]">
+                            <span className="font-semibold text-indigo-600">
                               UZ:{" "}
                             </span>
                             {item.uzbekTranslation}
                           </p>
                           <p>
-                            <span className="font-semibold text-[#a56625]">
+                            <span className="font-semibold text-amber-700">
                               RU:{" "}
                             </span>
                             {item.russianTranslation}
                           </p>
-                          <p className="text-[#556372]">
+                          <p className="text-slate-600">
                             {item.englishDefinition}
                           </p>
                         </div>
@@ -789,10 +789,10 @@ export function ReferenceTablesPanel({
                         <div className="flex items-start gap-1.5 text-xs">
                           <SpeakButton text={item.exampleSentence} />
                           <div>
-                            <p className="font-medium text-[#142130]">
+                            <p className="font-medium text-slate-900">
                               {item.exampleSentence}
                             </p>
-                            <p className="text-[#556372]">
+                            <p className="text-slate-600">
                               {language === "ru"
                                 ? item.exampleRussian
                                 : item.exampleUzbek}
@@ -800,8 +800,8 @@ export function ReferenceTablesPanel({
                           </div>
                         </div>
 
-                        <div className="flex items-start gap-1.5 rounded-xl bg-[#fdf6ec] px-2.5 py-1.5 text-[11px] text-[#7c4d12]">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c27d38]" />
+                        <div className="flex items-start gap-1.5 rounded-xl bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                           <span>{item.commonMistakes}</span>
                         </div>
                       </div>

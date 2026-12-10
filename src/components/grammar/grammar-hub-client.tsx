@@ -194,24 +194,24 @@ export function GrammarHubClient({
       {/* Page Hero */}
       <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1.5">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1f6e6c]">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
             <GraduationCap className="h-4 w-4" />
             <span>{copy.eyebrow}</span>
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          <h1 className="font-serif text-3xl font-semibold text-slate-900">
             {copy.title}
           </h1>
-          <p className="max-w-3xl text-sm text-[#556372]">{copy.subtitle}</p>
+          <p className="max-w-3xl text-sm text-slate-600">{copy.subtitle}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#bfe0dd] bg-[#e6f2f1] px-4 py-3 shrink-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#134a49]">
-            <Award className="h-4 w-4 text-[#1f6e6c]" />
+        <div className="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 shrink-0">
+          <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
+            <Award className="h-4 w-4 text-indigo-600" />
             <span>{copy.masteredLabel(totalCompleted, lessons.length)}</span>
           </div>
           <div className="mt-2 h-2 w-48 overflow-hidden rounded-full bg-white/80">
             <div
-              className="h-full rounded-full bg-[#1f6e6c] transition-all"
+              className="h-full rounded-full bg-indigo-600 transition-all"
               style={{
                 width: `${Math.round((totalCompleted / Math.max(1, lessons.length)) * 100)}%`,
               }}
@@ -224,7 +224,7 @@ export function GrammarHubClient({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Compass className="h-4 w-4 text-[#1f6e6c]" />
+            <Compass className="h-4 w-4 text-indigo-600" />
             <span>{copy.planTitle}</span>
           </CardTitle>
           <CardDescription className="text-xs">{copy.sourceNote}</CardDescription>
@@ -241,22 +241,22 @@ export function GrammarHubClient({
                 onClick={() => setSelectedLevel(lvl)}
                 className={`flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
                   selected
-                    ? "border-[#1f6e6c] bg-[#edf6f5] shadow-xs"
-                    : "border-[#e5dfd3] bg-white hover:border-[#c8bfae]"
+                    ? "border-indigo-600 bg-indigo-50 shadow-xs"
+                    : "border-slate-200 bg-white hover:border-slate-300"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <CefrBadge level={lvl} />
-                  <span className="text-[11px] font-semibold text-[#134a49]">
+                  <span className="text-[11px] font-semibold text-indigo-700">
                     {st.completed}/{st.total}
                   </span>
                 </div>
-                <p className="text-xs font-semibold leading-snug text-[#142130]">
+                <p className="text-xs font-semibold leading-snug text-slate-900">
                   {goal.badge}
                 </p>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#efe9de]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
-                    className="h-full rounded-full bg-[#1f6e6c]"
+                    className="h-full rounded-full bg-indigo-600"
                     style={{
                       width: `${Math.round((st.completed / Math.max(1, st.total)) * 100)}%`,
                     }}
@@ -269,18 +269,18 @@ export function GrammarHubClient({
       </Card>
 
       {/* Active Level Summary */}
-      <div className="flex flex-col gap-2 rounded-2xl border border-[#e5dfd3] bg-[#faf7f2] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <CefrBadge level={selectedLevel} />
-            <h2 className="font-serif text-xl font-semibold text-[#142130]">
+            <h2 className="font-serif text-xl font-semibold text-slate-900">
               {selectedLevel} · {activeGoal.badge}
             </h2>
           </div>
-          <p className="text-xs text-[#556372]">{activeGoal.goal}</p>
+          <p className="text-xs text-slate-600">{activeGoal.goal}</p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-medium text-[#134a49]">
-          <Layers className="h-4 w-4 text-[#1f6e6c]" />
+        <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
+          <Layers className="h-4 w-4 text-indigo-600" />
           <span>{copy.masteredLabel(activeStats.completed, activeStats.total)}</span>
         </div>
       </div>
@@ -314,8 +314,8 @@ export function GrammarHubClient({
               key={lesson.slug}
               className={`flex flex-col justify-between transition-colors ${
                 isCompleted
-                  ? "border-[#bfe0dd] bg-[#f9fdfc]"
-                  : "hover:border-[#c8bfae]"
+                  ? "border-indigo-200 bg-indigo-50"
+                  : "hover:border-slate-300"
               }`}
             >
               <CardHeader className="pb-2">
@@ -324,7 +324,7 @@ export function GrammarHubClient({
                     <Badge variant="teal">
                       {copy.partPrefix(lesson.partNumber)}
                     </Badge>
-                    <span className="text-[11px] font-medium text-[#556372]">
+                    <span className="text-[11px] font-medium text-slate-600">
                       {partTitle}
                     </span>
                   </div>
@@ -340,7 +340,7 @@ export function GrammarHubClient({
                   )}
                 </div>
 
-                <CardTitle className="mt-2 font-serif text-lg leading-snug text-[#142130]">
+                <CardTitle className="mt-2 font-serif text-lg leading-snug text-slate-900">
                   {title}
                 </CardTitle>
                 <CardDescription className="text-xs leading-relaxed">
@@ -349,19 +349,19 @@ export function GrammarHubClient({
               </CardHeader>
 
               <CardContent className="space-y-3 pt-1">
-                <div className="rounded-xl border border-[#efe9de] bg-[#f7f4ee] px-3 py-2 font-mono text-[11px] text-[#134a49]">
+                <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 font-mono text-[11px] text-indigo-700">
                   {lesson.formula}
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="inline-flex items-center gap-1 text-xs text-[#556372]">
-                    <BookOpenCheck className="h-3.5 w-3.5 text-[#1f6e6c]" />
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-600">
+                    <BookOpenCheck className="h-3.5 w-3.5 text-indigo-600" />
                     {copy.questionsCount(lesson.quizCount)}
                   </span>
 
                   <Link
                     href={`/grammar/${lesson.slug}`}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#1f6e6c] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#175755] transition-colors"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
                   >
                     <span>
                       {prog ? copy.reviewLessonBtn : copy.openLessonBtn}

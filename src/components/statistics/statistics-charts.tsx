@@ -38,13 +38,13 @@ export function ActivityBarChart({
         <Bar
           dataKey="newWords"
           name={newWordsLabel}
-          fill="#0d9488"
+          fill="#4f46e5"
           radius={[5, 5, 0, 0]}
         />
         <Bar
           dataKey="reviews"
           name={reviewsLabel}
-          fill="#d97706"
+          fill="#0d9488"
           radius={[5, 5, 0, 0]}
         />
       </BarChart>
@@ -77,8 +77,8 @@ export function GrowthAreaChart({
           type="monotone"
           dataKey="cumulativeWords"
           name={studiedLabel}
-          stroke="#0d9488"
-          fill="#ccfbf1"
+          stroke="#4f46e5"
+          fill="#e0e7ff"
           strokeWidth={2}
         />
       </AreaChart>
@@ -120,7 +120,7 @@ export function CefrProgressBarChart({
         <Bar
           dataKey="learned"
           name={learnedLabel}
-          fill="#0d9488"
+          fill="#4f46e5"
           radius={[5, 5, 0, 0]}
         />
         <Bar

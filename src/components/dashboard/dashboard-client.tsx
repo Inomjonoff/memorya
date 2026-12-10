@@ -5,7 +5,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
+  Award,
+  BarChart3,
   BookOpen,
   Bot,
   Brain,
@@ -13,10 +16,12 @@ import {
   Flame,
   GraduationCap,
   HelpCircle,
+  History,
   RotateCw,
   ScrollText,
   Sparkles,
   Table2,
+  Target,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
@@ -221,14 +226,26 @@ export function DashboardClient({
 
   return (
     <div className="space-y-6 animate-folio">
-      {/* Daily Focus Hero */}
-      <Card className="overflow-hidden border-slate-200/90 bg-white">
-        <CardContent className="p-5 sm:p-7 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      {/* Flagship Modern Dark Gradient Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl shadow-indigo-950/15">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-teal-400/15 blur-3xl"
+        />
+
+        <div className="relative p-6 sm:p-8 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="space-y-4 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="teal">{deskCopy.focusEyebrow}</Badge>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                <Flame className="h-3.5 w-3.5 text-amber-600" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/30 bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-200 backdrop-blur-xs">
+                <Target className="h-3.5 w-3.5 text-teal-300" />
+                <span>{deskCopy.focusEyebrow}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200 backdrop-blur-xs">
+                <Flame className="h-3.5 w-3.5 text-amber-400" />
                 <span>
                   {data.streakDays} {deskCopy.streakUnit}
                 </span>
@@ -236,28 +253,28 @@ export function DashboardClient({
             </div>
 
             <div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
                 {dict.dashboard.welcomeTitle}, {data.profile.display_name}
               </h1>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1.5 text-sm text-slate-300">
                 {data.dueReviewCount > 0
                   ? `${data.dueReviewCount} ${dict.dashboard.dueRevision.toLowerCase()} · ${data.todayNewWords}/${data.dailyTarget}`
                   : dict.dashboard.welcomeSubtitle}
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2.5">
-              <Button asChild variant="primary">
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <Button
+                asChild
+                className="bg-white text-slate-900 hover:bg-slate-100 shadow-sm"
+              >
                 <Link href="/learn">
-                  <GraduationCap className="h-4 w-4" />
+                  <GraduationCap className="h-4 w-4 text-indigo-600" />
                   <span>{dict.dashboard.startLearning}</span>
                 </Link>
               </Button>
 
-              <Button
-                asChild
-                variant={data.dueReviewCount > 0 ? "accent" : "outline"}
-              >
+              <Button asChild variant="accent">
                 <Link href="/review">
                   <Brain className="h-4 w-4" />
                   <span>
@@ -266,17 +283,20 @@ export function DashboardClient({
                 </Link>
               </Button>
 
-              <Button asChild variant="outline">
+              <Button
+                asChild
+                className="border border-white/15 bg-white/10 text-white hover:bg-white/20 backdrop-blur-xs"
+              >
                 <Link href="/quiz">
-                  <HelpCircle className="h-4 w-4 text-teal-600" />
+                  <HelpCircle className="h-4 w-4 text-teal-300" />
                   <span>{deskCopy.quizCta}</span>
                 </Link>
               </Button>
             </div>
           </div>
 
-          {/* Circular Daily Target Ring */}
-          <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-5 py-4 shrink-0">
+          {/* Frosted Glass Circular Daily Target Ring */}
+          <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/10 px-5 py-4 backdrop-blur-md shrink-0">
             <div className="relative h-24 w-24 shrink-0">
               <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
                 <circle
@@ -284,7 +304,7 @@ export function DashboardClient({
                   cy="48"
                   r={ringRadius}
                   fill="none"
-                  stroke="#e2e8f0"
+                  stroke="rgba(255,255,255,0.16)"
                   strokeWidth="8"
                 />
                 <circle
@@ -292,7 +312,7 @@ export function DashboardClient({
                   cy="48"
                   r={ringRadius}
                   fill="none"
-                  stroke="#0d9488"
+                  stroke="#2dd4bf"
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeDasharray={ringCirc}
@@ -301,16 +321,16 @@ export function DashboardClient({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono text-lg font-bold text-slate-900">
+                <span className="font-mono text-lg font-bold text-white">
                   {dailyPct}%
                 </span>
               </div>
             </div>
             <div className="space-y-0.5">
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-slate-300">
                 {dict.dashboard.todayTarget}
               </p>
-              <p className="font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <p className="font-mono text-2xl font-bold text-white tabular-nums">
                 {data.todayNewWords}
                 <span className="text-sm font-normal text-slate-400">
                   {" "}
@@ -319,13 +339,13 @@ export function DashboardClient({
               </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      {/* 4 Clean KPI Cards */}
+      {/* 4 Vibrant KPI Cards */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700 shrink-0">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-2xs flex items-center gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-xs shrink-0">
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
@@ -338,22 +358,22 @@ export function DashboardClient({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600 shrink-0">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-2xs flex items-center gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xs shrink-0">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
             <p className="text-xs font-medium text-slate-500">
               {deskCopy.metrics.learned}
             </p>
-            <p className="font-mono text-2xl font-bold text-teal-700 tabular-nums">
+            <p className="font-mono text-2xl font-bold text-emerald-700 tabular-nums">
               {data.learnedWords}
             </p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 shrink-0">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-2xs flex items-center gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-xs shrink-0">
             <Brain className="h-5 w-5" />
           </div>
           <div>
@@ -366,8 +386,8 @@ export function DashboardClient({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs flex items-center gap-3.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+        <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-2xs flex items-center gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-xs shrink-0">
             <RotateCw className="h-5 w-5" />
           </div>
           <div>
@@ -429,46 +449,54 @@ export function DashboardClient({
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link
           href="/learn?table=countable-uncountable"
-          className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800 hover:border-teal-400 hover:bg-teal-50/40 transition-colors"
+          className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-sm font-medium text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40 hover:-translate-y-0.5 hover:shadow-sm transition-all"
         >
           <span className="flex items-center gap-2.5 truncate">
-            <Table2 className="h-4 w-4 text-teal-600 shrink-0" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
+              <Table2 className="h-4 w-4" />
+            </span>
             <span className="truncate">{deskCopy.tablesCta}</span>
           </span>
-          <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
+          <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
         </Link>
 
         <Link
           href="/grammar"
-          className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800 hover:border-teal-400 hover:bg-teal-50/40 transition-colors"
+          className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-sm font-medium text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40 hover:-translate-y-0.5 hover:shadow-sm transition-all"
         >
           <span className="flex items-center gap-2.5 truncate">
-            <ScrollText className="h-4 w-4 text-teal-600 shrink-0" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-teal-600 shrink-0">
+              <ScrollText className="h-4 w-4" />
+            </span>
             <span className="truncate">{deskCopy.grammarShortcut}</span>
           </span>
-          <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
+          <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
         </Link>
 
         <Link
           href="/instructor"
-          className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800 hover:border-teal-400 hover:bg-teal-50/40 transition-colors"
+          className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-sm font-medium text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40 hover:-translate-y-0.5 hover:shadow-sm transition-all"
         >
           <span className="flex items-center gap-2.5 truncate">
-            <Bot className="h-4 w-4 text-teal-600 shrink-0" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-600 shrink-0">
+              <Bot className="h-4 w-4" />
+            </span>
             <span className="truncate">{deskCopy.instructorShortcut}</span>
           </span>
-          <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
+          <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
         </Link>
 
         <Link
           href="/vocabulary?tab=analyze"
-          className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm font-medium text-slate-800 hover:border-teal-400 hover:bg-teal-50/40 transition-colors"
+          className="group flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-sm font-medium text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40 hover:-translate-y-0.5 hover:shadow-sm transition-all"
         >
           <span className="flex items-center gap-2.5 truncate">
-            <Sparkles className="h-4 w-4 text-teal-600 shrink-0" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 shrink-0">
+              <Sparkles className="h-4 w-4" />
+            </span>
             <span className="truncate">{deskCopy.analyzerShortcut}</span>
           </span>
-          <ArrowRight className="h-4 w-4 text-slate-400 shrink-0" />
+          <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
         </Link>
       </section>
 
@@ -476,7 +504,10 @@ export function DashboardClient({
       <section className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
-            <CardTitle>{dict.dashboard.weeklyActivity}</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-indigo-600" />
+              <span>{dict.dashboard.weeklyActivity}</span>
+            </CardTitle>
             <CardDescription>{dict.dashboard.todayProgress}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -493,12 +524,15 @@ export function DashboardClient({
         <Card className="lg:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>{dict.dashboard.cefrProgress}</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-teal-600" />
+                <span>{dict.dashboard.cefrProgress}</span>
+              </CardTitle>
               <CardDescription>A1 – C2</CardDescription>
             </div>
             <Link
               href="/vocabulary"
-              className="text-xs font-semibold text-teal-700 hover:underline"
+              className="text-xs font-semibold text-indigo-600 hover:underline"
             >
               {deskCopy.cefrLink} →
             </Link>
@@ -522,7 +556,7 @@ export function DashboardClient({
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-teal-600 transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-500 transition-all duration-300"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -538,7 +572,10 @@ export function DashboardClient({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <div>
-              <CardTitle>{dict.dashboard.weakWords}</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-500" />
+                <span>{dict.dashboard.weakWords}</span>
+              </CardTitle>
               <CardDescription>{deskCopy.weakSubtitle}</CardDescription>
             </div>
             {data.weakWords.length > 0 && (
@@ -581,7 +618,10 @@ export function DashboardClient({
 
         <Card>
           <CardHeader>
-            <CardTitle>{dict.dashboard.recentActivity}</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <History className="h-5 w-5 text-indigo-600" />
+              <span>{dict.dashboard.recentActivity}</span>
+            </CardTitle>
             <CardDescription>{dict.statistics.reviewHistory}</CardDescription>
           </CardHeader>
           <CardContent>

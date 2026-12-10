@@ -47,7 +47,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#FAF8F4",
+  themeColor: "#f8fafc",
 };
 
 export default function RootLayout({
@@ -60,7 +60,7 @@ export default function RootLayout({
       lang="uz"
       className={`${newsreader.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="antialiased selection:bg-[#d6ecea] selection:text-[#142130]">
+      <body className="antialiased selection:bg-indigo-100 selection:text-slate-900">
         {children}
       </body>
     </html>

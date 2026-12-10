@@ -53,7 +53,7 @@ export function WeeklyActivityChart({
         <Bar
           dataKey="newWords"
           name={newWordsLabel}
-          fill="#0f172a"
+          fill="#4f46e5"
           radius={[6, 6, 0, 0]}
         />
         <Bar

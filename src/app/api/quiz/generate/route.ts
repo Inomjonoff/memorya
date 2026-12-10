@@ -7,7 +7,7 @@ import { cefrLevelSchema, quizFormatSchema } from "@/lib/validation/schemas";
 
 const generateQuizReqSchema = z.object({
   format: quizFormatSchema,
-  count: z.number().int().min(1).max(25).default(8),
+  count: z.number().int().min(1).max(50).default(10),
   cefr: z.union([cefrLevelSchema, z.literal("all")]).default("all"),
   scope: z.enum(["all", "due", "weak", "learned"]).default("all"),
 });

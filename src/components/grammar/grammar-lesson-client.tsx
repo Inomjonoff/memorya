@@ -446,7 +446,7 @@ function GrammarLessonInner({
       <div className="space-y-3">
         <Link
           href="/grammar"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f6e6c] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>{copy.backToPlan}</span>
@@ -463,10 +463,10 @@ function GrammarLessonInner({
                 </Badge>
               )}
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#142130]">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-900">
               {title}
             </h1>
-            <p className="text-sm text-[#556372]">{summary}</p>
+            <p className="text-sm text-slate-600">{summary}</p>
           </div>
         </div>
       </div>
@@ -478,14 +478,14 @@ function GrammarLessonInner({
           <CardDescription>{copy.formulaLabel}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="rounded-2xl border border-[#bfe0dd] bg-[#edf6f5] px-4 py-3 font-mono text-xs sm:text-sm font-semibold text-[#134a49]">
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 font-mono text-xs sm:text-sm font-semibold text-indigo-700">
             {lesson.formula}
           </div>
 
-          <p className="text-sm leading-relaxed text-[#142130]">{explanation}</p>
+          <p className="text-sm leading-relaxed text-slate-900">{explanation}</p>
           {language !== "en" && (
-            <p className="rounded-xl border border-[#efe9de] bg-[#faf7f2] px-3.5 py-2.5 text-xs leading-relaxed text-[#556372]">
-              <span className="font-semibold text-[#142130]">EN: </span>
+            <p className="rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
+              <span className="font-semibold text-slate-900">EN: </span>
               {lesson.explanationEn}
             </p>
           )}
@@ -502,13 +502,13 @@ function GrammarLessonInner({
             {lesson.examples.map((ex, i) => (
               <div
                 key={i}
-                className="flex items-start gap-2.5 rounded-2xl border border-[#efe9de] bg-[#fcfaf6] p-3.5"
+                className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-slate-50 p-3.5"
               >
                 <SpeakButton text={ex.en} className="shrink-0 mt-0.5" />
                 <div className="space-y-1 text-xs">
-                  <p className="text-sm font-medium text-[#142130]">{ex.en}</p>
-                  <p className="text-[#134a49]">UZ: {ex.uz}</p>
-                  <p className="text-[#556372]">RU: {ex.ru}</p>
+                  <p className="text-sm font-medium text-slate-900">{ex.en}</p>
+                  <p className="text-indigo-700">UZ: {ex.uz}</p>
+                  <p className="text-slate-600">RU: {ex.ru}</p>
                 </div>
               </div>
             ))}
@@ -518,7 +518,7 @@ function GrammarLessonInner({
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
-              <AlertTriangle className="h-4 w-4 text-[#c27d38]" />
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
               <span>{copy.mistakesTitle}</span>
             </CardTitle>
           </CardHeader>
@@ -526,17 +526,17 @@ function GrammarLessonInner({
             {lesson.commonMistakes.map((m, i) => (
               <div
                 key={i}
-                className="rounded-2xl border border-[#f0dcc2] bg-[#fdf8f0] p-3.5 space-y-2 text-xs"
+                className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 space-y-2 text-xs"
               >
-                <p className="text-[#8f2e29]">
+                <p className="text-rose-700">
                   <span className="font-semibold">{copy.wrongLabel}: </span>
                   <span className="line-through">{m.wrong}</span>
                 </p>
-                <p className="text-[#134a49] font-medium">
+                <p className="text-indigo-700 font-medium">
                   <span className="font-semibold">{copy.rightLabel}: </span>
                   {m.right}
                 </p>
-                <p className="text-[#556372]">
+                <p className="text-slate-600">
                   {language === "uz"
                     ? m.reasonUz
                     : language === "ru"
@@ -555,7 +555,7 @@ function GrammarLessonInner({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <ClipboardCheck className="h-5 w-5 text-[#1f6e6c]" />
+                <ClipboardCheck className="h-5 w-5 text-indigo-600" />
                 <span>{copy.quizTitle}</span>
                 {isAiSet && <Badge variant="teal">EmirAI</Badge>}
               </CardTitle>
@@ -576,7 +576,7 @@ function GrammarLessonInner({
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4 text-[#1f6e6c]" />
+                  <Sparkles className="h-4 w-4 text-indigo-600" />
                   <span>{copy.generateEmirAiBtn}</span>
                 </>
               )}
@@ -586,7 +586,7 @@ function GrammarLessonInner({
 
         <CardContent className="space-y-4">
           {aiError && (
-            <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
               {aiError}
             </div>
           )}
@@ -596,8 +596,8 @@ function GrammarLessonInner({
               <div
                 className={`rounded-2xl border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
                   gradeResult.passed
-                    ? "border-[#bfe0dd] bg-[#e6f2f1] text-[#134a49]"
-                    : "border-[#f0dcc2] bg-[#fdf6ec] text-[#8a5415]"
+                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                    : "border-amber-200 bg-amber-50 text-amber-700"
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -628,7 +628,7 @@ function GrammarLessonInner({
                       </p>
                     )}
                     {savedOfflineNote && (
-                      <p className="text-[11px] font-medium text-[#8a5415]">
+                      <p className="text-[11px] font-medium text-amber-700">
                         {language === "uz"
                           ? "Natija oflayn saqlandi — internet qaytganda avtomatik sinxronlanadi."
                           : language === "ru"
@@ -649,7 +649,7 @@ function GrammarLessonInner({
                 </Button>
               </div>
 
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                 {copy.reviewTitle}
               </p>
 
@@ -667,34 +667,34 @@ function GrammarLessonInner({
                   return (
                     <div
                       key={q.id}
-                      className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-2.5"
+                      className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold text-[#142130]">
+                        <p className="text-sm font-semibold text-slate-900">
                           {qIdx + 1}. {q.prompt}
                         </p>
                         {isCorrect ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2f855a]" />
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                         ) : (
-                          <XCircle className="h-4 w-4 shrink-0 text-[#c53030]" />
+                          <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
                         )}
                       </div>
-                      <p className="text-xs text-[#556372]">
+                      <p className="text-xs text-slate-600">
                         {copy.rightLabel}:{" "}
-                        <strong className="text-[#1c5c3d]">
+                        <strong className="text-emerald-700">
                           {q.options[q.correctIndex]}
                         </strong>
                         {!isCorrect && selected !== null && selected !== undefined && (
                           <>
                             {" "}
                             · {copy.wrongLabel}:{" "}
-                            <span className="text-[#8f2e29]">
+                            <span className="text-rose-700">
                               {q.options[selected]}
                             </span>
                           </>
                         )}
                       </p>
-                      <p className="rounded-xl bg-[#faf7f2] px-3 py-2 text-xs text-[#556372]">
+                      <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
                         {qExplanation}
                       </p>
                     </div>
@@ -739,14 +739,14 @@ function GrammarLessonInner({
                   <div className="flex gap-1.5">
                     {questions.map((item, idx) => {
                       const ans = answers[idx];
-                      let barColor = "bg-[#e5dfd3]";
+                      let barColor = "bg-slate-200";
                       if (ans !== null) {
                         barColor =
                           ans === item.correctIndex
-                            ? "bg-[#2f855a]"
-                            : "bg-[#c53030]";
+                            ? "bg-emerald-700"
+                            : "bg-rose-600";
                       } else if (idx === currentQIdx) {
-                        barColor = "bg-[#1f6e6c]";
+                        barColor = "bg-indigo-600";
                       }
                       return (
                         <div
@@ -757,8 +757,8 @@ function GrammarLessonInner({
                     })}
                   </div>
 
-                  <div className="rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-5 space-y-4">
-                    <p className="text-base sm:text-lg font-semibold text-[#142130]">
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-4">
+                    <p className="text-base sm:text-lg font-semibold text-slate-900">
                       {currentQIdx + 1}. {q.prompt}
                     </p>
 
@@ -768,16 +768,16 @@ function GrammarLessonInner({
                         const isRightOption = optIdx === q.correctIndex;
 
                         let btnStyle =
-                          "border-[#d3cab9] bg-white text-[#142130] hover:border-[#1f6e6c]";
+                          "border-slate-300 bg-white text-slate-900 hover:border-indigo-600";
                         if (locked && isRightOption) {
                           btnStyle =
-                            "border-[#2f855a] bg-[#ebf8f2] text-[#1c5c3d] font-semibold";
+                            "border-emerald-700 bg-emerald-50 text-emerald-700 font-semibold";
                         } else if (locked && picked && !isRightOption) {
                           btnStyle =
-                            "border-[#c53030] bg-[#fae9e8] text-[#8f2e29]";
+                            "border-rose-600 bg-rose-50 text-rose-700";
                         } else if (locked) {
                           btnStyle =
-                            "border-[#ebe6dc] bg-white/60 text-[#7c8794] opacity-75";
+                            "border-slate-100 bg-white/60 text-slate-500 opacity-75";
                         }
 
                         return (
@@ -797,10 +797,10 @@ function GrammarLessonInner({
                               <span>{opt}</span>
                             </span>
                             {locked && isRightOption && (
-                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2f855a]" />
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                             )}
                             {locked && picked && !isRightOption && (
-                              <XCircle className="h-4 w-4 shrink-0 text-[#c53030]" />
+                              <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
                             )}
                           </button>
                         );
@@ -812,8 +812,8 @@ function GrammarLessonInner({
                         <div
                           className={`rounded-xl border px-3.5 py-2.5 text-xs ${
                             isCorrect
-                              ? "border-[#bfe2cd] bg-[#ebf8f2] text-[#1c5c3d]"
-                              : "border-[#f0c7c4] bg-[#fae9e8] text-[#8f2e29]"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-rose-200 bg-rose-50 text-rose-700"
                           }`}
                         >
                           {qExplanation}
@@ -848,7 +848,7 @@ function GrammarLessonInner({
         {prevSlug ? (
           <Link
             href={`/grammar/${prevSlug}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#e5dfd3] bg-white px-4 py-2 text-xs font-semibold text-[#142130] hover:border-[#1f6e6c]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-900 hover:border-indigo-600"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>
@@ -862,7 +862,7 @@ function GrammarLessonInner({
         {nextSlug && (
           <Link
             href={`/grammar/${nextSlug}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1f6e6c] px-4 py-2 text-xs font-semibold text-white hover:bg-[#175755]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
           >
             <span>
               {copy.nextLesson}: {nextTitle}

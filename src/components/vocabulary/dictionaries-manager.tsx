@@ -260,12 +260,12 @@ export function SourceDictionariesManager({
         <CardContent className="p-4 sm:p-5 space-y-4">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#1f6e6c]" />
-              <h2 className="text-sm font-semibold text-[#142130]">
+              <Layers className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-semibold text-slate-900">
                 {copy.title}
               </h2>
             </div>
-            <p className="text-xs text-[#556372]">{copy.subtitle}</p>
+            <p className="text-xs text-slate-600">{copy.subtitle}</p>
           </div>
 
           {/* Create Dictionary Form */}
@@ -328,7 +328,7 @@ export function SourceDictionariesManager({
           </form>
 
           {errorMsg && (
-            <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-2.5 text-xs text-[#8f2e29]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
               {errorMsg}
             </div>
           )}
@@ -341,8 +341,8 @@ export function SourceDictionariesManager({
                 onClick={() => onSelectDictionary("all")}
                 className={`min-h-10 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   activeDictionaryId === "all"
-                    ? "border-[#1f6e6c] bg-[#edf6f5] text-[#134a49]"
-                    : "border-[#e5dfd3] bg-white text-[#556372] hover:text-[#142130]"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {copy.allDictionaries}
@@ -355,14 +355,14 @@ export function SourceDictionariesManager({
                     key={d.id}
                     className={`inline-flex min-h-10 items-center rounded-xl border transition-colors ${
                       active
-                        ? "border-[#1f6e6c] bg-[#edf6f5]"
-                        : "border-[#e5dfd3] bg-white"
+                        ? "border-indigo-600 bg-indigo-50"
+                        : "border-slate-200 bg-white"
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => onSelectDictionary(active ? "all" : d.id)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#142130] cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-900 cursor-pointer"
                     >
                       <span>{d.title}</span>
                       {d.cefr_level && <CefrBadge level={d.cefr_level} />}
@@ -373,7 +373,7 @@ export function SourceDictionariesManager({
                         href={`/learn?dict=${encodeURIComponent(d.id)}`}
                         title="O'rganish / Study this dictionary"
                         aria-label={`Study ${d.title}`}
-                        className="flex h-10 w-8 items-center justify-center border-l border-[#e5dfd3] text-[#1f6e6c] hover:bg-[#edf6f5] transition-colors"
+                        className="flex h-10 w-8 items-center justify-center border-l border-slate-200 text-indigo-600 hover:bg-indigo-50 transition-colors"
                       >
                         <GraduationCap className="h-3.5 w-3.5" />
                       </Link>
@@ -382,7 +382,7 @@ export function SourceDictionariesManager({
                       type="button"
                       onClick={() => setDeletingDict(d)}
                       aria-label={`Delete ${d.title}`}
-                      className="flex h-10 w-8 items-center justify-center rounded-r-xl border-l border-[#e5dfd3] text-[#7c8794] hover:bg-[#fae9e8] hover:text-[#a93832] transition-colors cursor-pointer"
+                      className="flex h-10 w-8 items-center justify-center rounded-r-xl border-l border-slate-200 text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -393,8 +393,8 @@ export function SourceDictionariesManager({
           )}
 
           {/* Quick Bulk Cleanup by Built-in Source Type */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-[#efe9de] pt-3">
-            <span className="text-[11px] font-medium text-[#7c8794]">
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="text-[11px] font-medium text-slate-500">
               {copy.sourceCleanupTitle}:
             </span>
             {(["cefr", "essential_4000", "gemini", "user"] as WordSourceType[])
@@ -405,7 +405,7 @@ export function SourceDictionariesManager({
                   type="button"
                   onClick={() => setDeletingSource(st)}
                   disabled={!isOnline && !isGuest}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#e5dfd3] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-medium text-[#556372] hover:border-[#ebc2bf] hover:bg-[#fae9e8] hover:text-[#8f2e29] transition-colors cursor-pointer"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span>
@@ -431,12 +431,12 @@ export function SourceDictionariesManager({
           </DialogHeader>
           {deletingDict && (
             <div className="mt-4 space-y-4">
-              <div className="rounded-xl border border-[#e5dfd3] bg-[#faf7f2] p-3.5 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-center justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-sm text-[#142130]">
+                  <p className="font-semibold text-sm text-slate-900">
                     {deletingDict.title}
                   </p>
-                  <p className="text-xs text-[#556372]">
+                  <p className="text-xs text-slate-600">
                     {dict.vocabulary.sources[deletingDict.source_type]}
                   </p>
                 </div>

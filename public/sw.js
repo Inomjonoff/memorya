@@ -1,4 +1,4 @@
-const CACHE_VERSION = "memorya-shell-v10";
+const CACHE_VERSION = "memorya-shell-v11";
 const STATIC_INSTALL_URLS = [
   "/welcome",
   "/login",

@@ -36,11 +36,11 @@ export function InterfaceLanguageSwitch({
         aria-label={`${label}: ${current.name}`}
         title={`${label}: ${current.name} → ${nextLang.name}`}
         className={cn(
-          "inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-[#e5dfd3] bg-white px-2.5 text-xs font-mono font-semibold text-[#142130] hover:bg-[#f2efe8] active:scale-[0.98] cursor-pointer",
+          "inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-mono font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] cursor-pointer shadow-2xs",
           className,
         )}
       >
-        <Languages className="h-3.5 w-3.5 text-[#1f6e6c]" />
+        <Languages className="h-3.5 w-3.5 text-indigo-600" />
         <span>{current.short}</span>
       </button>
     );
@@ -51,7 +51,7 @@ export function InterfaceLanguageSwitch({
       role="group"
       aria-label={label}
       className={cn(
-        "grid grid-cols-3 gap-1 rounded-xl border border-[#e5dfd3] bg-[#f2efe8] p-1",
+        "grid grid-cols-3 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/90 p-1",
         className,
       )}
     >
@@ -65,10 +65,10 @@ export function InterfaceLanguageSwitch({
             title={lang.name}
             onClick={() => onChange(lang.code)}
             className={cn(
-              "min-h-9 rounded-lg px-2 py-1 text-xs font-mono font-semibold transition-colors cursor-pointer",
+              "min-h-8 rounded-lg px-2 py-1 text-xs font-mono font-semibold transition-all cursor-pointer",
               active
-                ? "bg-[#142130] text-[#faf8f4] shadow-xs"
-                : "text-[#556372] hover:text-[#142130]",
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-500 hover:text-slate-900",
             )}
           >
             {lang.short}

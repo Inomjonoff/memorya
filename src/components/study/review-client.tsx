@@ -216,10 +216,10 @@ export function ReviewClient({
     <div className="space-y-5 max-w-3xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          <h1 className="font-serif text-3xl font-semibold text-slate-900">
             {dict.review.title}
           </h1>
-          <p className="mt-1 text-sm text-[#556372]">{dict.review.subtitle}</p>
+          <p className="mt-1 text-sm text-slate-600">{dict.review.subtitle}</p>
         </div>
         <Badge variant="teal" className="font-mono">
           {dueQueue.length} {reviewCopy.due} · {reviewedCount} {reviewCopy.done}
@@ -229,14 +229,14 @@ export function ReviewClient({
       {!currentWord ? (
         <Card>
           <CardContent className="p-8 text-center space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f5ed] text-[#2d7a4f]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
               <CheckCircle2 className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-serif text-2xl font-semibold text-[#142130]">
+              <h2 className="font-serif text-2xl font-semibold text-slate-900">
                 {dict.review.noDueTitle}
               </h2>
-              <p className="text-sm text-[#556372] max-w-md mx-auto">
+              <p className="text-sm text-slate-600 max-w-md mx-auto">
                 {dict.review.noDueBody}
               </p>
             </div>
@@ -264,11 +264,11 @@ export function ReviewClient({
                     </Badge>
                   )}
                 </div>
-                <h2 className="mt-2 font-serif text-4xl font-semibold text-[#142130]">
+                <h2 className="mt-2 font-serif text-4xl font-semibold text-slate-900">
                   {currentWord.word}
                 </h2>
                 {currentWord.ipa && (
-                  <p className="mt-1 font-mono text-sm text-[#556372]">
+                  <p className="mt-1 font-mono text-sm text-slate-600">
                     {currentWord.ipa}
                   </p>
                 )}
@@ -278,9 +278,9 @@ export function ReviewClient({
             </div>
 
             {!revealed ? (
-              <div className="rounded-2xl border border-dashed border-[#d3cab9] bg-[#faf8f4] p-8 text-center space-y-4">
-                <Brain className="mx-auto h-7 w-7 text-[#1f6e6c]" />
-                <p className="text-sm text-[#556372]">
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center space-y-4">
+                <Brain className="mx-auto h-7 w-7 text-indigo-600" />
+                <p className="text-sm text-slate-600">
                   {dict.learn.practiceRecall}
                 </p>
                 <Button
@@ -295,36 +295,36 @@ export function ReviewClient({
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-base leading-relaxed text-[#142130]">
+                <p className="text-base leading-relaxed text-slate-900">
                   {currentWord.english_definition}
                 </p>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
                       {dict.common.uzbek}
                     </p>
-                    <p className="mt-1 text-base font-medium text-[#142130]">
+                    <p className="mt-1 text-base font-medium text-slate-900">
                       {currentWord.uzbek_translation}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                       {dict.common.russian}
                     </p>
-                    <p className="mt-1 text-base font-medium text-[#142130]">
+                    <p className="mt-1 text-base font-medium text-slate-900">
                       {currentWord.russian_translation}
                     </p>
                   </div>
                 </div>
 
                 {currentWord.examples[0] && (
-                  <div className="rounded-xl border border-[#e5dfd3] bg-white p-3.5 text-sm space-y-1">
-                    <p className="text-[#142130]">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-sm space-y-1">
+                    <p className="text-slate-900">
                       {currentWord.examples[0].english_sentence}
                     </p>
                     {currentWord.examples[0].uzbek_translation && (
-                      <p className="text-xs text-[#134a49]">
+                      <p className="text-xs text-indigo-700">
                         {currentWord.examples[0].uzbek_translation}
                       </p>
                     )}

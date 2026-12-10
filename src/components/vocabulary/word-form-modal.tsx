@@ -246,7 +246,7 @@ function WordFormBody({
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Word or phrase *
               </label>
               <Input
@@ -257,7 +257,7 @@ function WordFormBody({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 IPA pronunciation
               </label>
               <Input
@@ -271,7 +271,7 @@ function WordFormBody({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">POS</label>
+              <label className="text-xs font-medium text-slate-600">POS</label>
               <Input
                 required
                 value={partOfSpeech}
@@ -279,7 +279,7 @@ function WordFormBody({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">CEFR</label>
+              <label className="text-xs font-medium text-slate-600">CEFR</label>
               <Select
                 value={cefrLevel}
                 onChange={(e) => setCefrLevel(e.target.value as CefrLevelCode)}
@@ -292,7 +292,7 @@ function WordFormBody({
               </Select>
             </div>
             <div className="space-y-1 col-span-2">
-              <label className="text-xs font-medium text-[#556372]">Source</label>
+              <label className="text-xs font-medium text-slate-600">Source</label>
               <Select
                 value={sourceType}
                 onChange={(e) => setSourceType(e.target.value as WordSourceType)}
@@ -307,7 +307,7 @@ function WordFormBody({
 
           {dictionaries.length > 0 && (
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Source dictionary (optional)
               </label>
               <Select
@@ -326,7 +326,7 @@ function WordFormBody({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Book # (optional)
               </label>
               <Input
@@ -339,7 +339,7 @@ function WordFormBody({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Unit # (optional)
               </label>
               <Input
@@ -354,7 +354,7 @@ function WordFormBody({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#556372]">
+            <label className="text-xs font-medium text-slate-600">
               English definition *
             </label>
             <Textarea
@@ -366,7 +366,7 @@ function WordFormBody({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 {dict.common.uzbek} *
               </label>
               <Input
@@ -376,7 +376,7 @@ function WordFormBody({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 {dict.common.russian} *
               </label>
               <Input
@@ -388,7 +388,7 @@ function WordFormBody({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#556372]">
+            <label className="text-xs font-medium text-slate-600">
               Example sentence (English)
             </label>
             <Input
@@ -399,7 +399,7 @@ function WordFormBody({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Example (Uzbek)
               </label>
               <Input
@@ -408,7 +408,7 @@ function WordFormBody({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Example (Russian)
               </label>
               <Input
@@ -420,7 +420,7 @@ function WordFormBody({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Synonyms (comma-separated)
               </label>
               <Input
@@ -430,7 +430,7 @@ function WordFormBody({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Usage notes
               </label>
               <Input
@@ -441,7 +441,7 @@ function WordFormBody({
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
               {errorMsg}
             </div>
           )}

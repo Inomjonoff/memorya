@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   GraduationCap,
   HelpCircle,
+  Layers,
   LayoutDashboard,
   LogOut,
   MoreHorizontal,
@@ -22,6 +23,7 @@ import {
   UserPlus,
   WifiOff,
   X,
+  Zap,
 } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { InterfaceLanguageSwitch } from "@/components/layout/language-switch";
@@ -143,17 +145,18 @@ export function AppShell({
           };
 
   const navGroups = [
-    { label: sectionLabels.practice, items: PRACTICE_ITEMS },
-    { label: sectionLabels.knowledge, items: KNOWLEDGE_ITEMS },
+    { label: sectionLabels.practice, icon: Zap, items: PRACTICE_ITEMS },
+    { label: sectionLabels.knowledge, icon: Layers, items: KNOWLEDGE_ITEMS },
   ];
 
   const userDisplay =
     profile?.display_name ?? userEmail ?? sectionLabels.guestFallback;
+  const userInitial = (userDisplay.trim()[0] ?? "M").toUpperCase();
 
   return (
-    <div className="min-h-dvh bg-[#f6f8fb] text-slate-900 flex flex-col lg:flex-row">
+    <div className="min-h-dvh text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Left Studio Sidebar */}
-      <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200/80 bg-white">
+      <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="px-5 py-4 border-b border-slate-100">
           <Link href="/dashboard" className="block">
             <MemoryaLogo />
@@ -164,40 +167,44 @@ export function AppShell({
           aria-label="Primary navigation"
           className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5"
         >
-          {navGroups.map((group) => (
-            <div key={group.label} className="space-y-1">
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                {group.label}
-              </p>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  pathname === item.href ||
-                  (item.href !== "/dashboard" &&
-                    pathname.startsWith(`${item.href}/`));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
-                      active
-                        ? "bg-teal-50 text-teal-800 border border-teal-200/80 shadow-2xs font-semibold"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent",
-                    )}
-                  >
-                    <Icon
+          {navGroups.map((group) => {
+            const GroupIcon = group.icon;
+            return (
+              <div key={group.label} className="space-y-1">
+                <p className="px-3 pb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                  <GroupIcon className="h-3 w-3 text-indigo-500/80" />
+                  <span>{group.label}</span>
+                </p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active =
+                    pathname === item.href ||
+                    (item.href !== "/dashboard" &&
+                      pathname.startsWith(`${item.href}/`));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
                       className={cn(
-                        "h-4 w-4 shrink-0",
-                        active ? "text-teal-600" : "text-slate-400",
+                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                        active
+                          ? "bg-indigo-50/90 text-indigo-700 border border-indigo-200/80 shadow-2xs font-semibold"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent",
                       )}
-                    />
-                    <span className="truncate">{dict.nav[item.key]}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+                    >
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          active ? "text-indigo-600" : "text-slate-400",
+                        )}
+                      />
+                      <span className="truncate">{dict.nav[item.key]}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-slate-100 space-y-3 bg-slate-50/70">
@@ -233,9 +240,14 @@ export function AppShell({
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-            <span className="truncate font-medium text-slate-700">
-              {userDisplay}
-            </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-[11px] font-bold text-white shadow-2xs">
+                {userInitial}
+              </span>
+              <span className="truncate font-medium text-slate-700">
+                {userDisplay}
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => void handleSignOut()}
@@ -251,7 +263,7 @@ export function AppShell({
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-68 flex flex-col min-w-0">
         {/* Top Mobile Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-md safe-pt lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-4 py-2.5 backdrop-blur-xl safe-pt lg:hidden">
           <Link href="/dashboard">
             <MemoryaLogo compact />
           </Link>
@@ -268,7 +280,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => void triggerSync()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-teal-800 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-indigo-700 cursor-pointer"
               >
                 <RefreshCw
                   className={cn(
@@ -296,7 +308,7 @@ export function AppShell({
             className="lg:hidden flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100/70"
           >
             <span className="truncate">{guestBannerText.mobileCta}</span>
-            <ShieldCheck className="h-4 w-4 shrink-0 text-teal-600" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-600" />
           </Link>
         )}
 
@@ -317,7 +329,7 @@ export function AppShell({
 
         {/* Online Sync Bar */}
         {isOnline && syncStatus.pendingCount > 0 && (
-          <div className="border-b border-teal-200 bg-teal-50 px-4 py-2 text-xs text-teal-900 flex items-center justify-between gap-2">
+          <div className="border-b border-indigo-200 bg-indigo-50 px-4 py-2 text-xs text-indigo-900 flex items-center justify-between gap-2">
             <span>
               {syncStatus.isSyncing
                 ? dict.status.syncing
@@ -367,7 +379,7 @@ export function AppShell({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur-md safe-pb lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 bg-white/90 backdrop-blur-xl safe-pb lg:hidden"
       >
         <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
           {PRACTICE_ITEMS.map((item) => {
@@ -383,7 +395,7 @@ export function AppShell({
                 onClick={() => setMoreOpen(false)}
                 className={cn(
                   "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors",
-                  active ? "text-teal-700 font-semibold" : "text-slate-500",
+                  active ? "text-indigo-600 font-semibold" : "text-slate-500",
                 )}
               >
                 <Icon className="h-5 w-5" />
@@ -399,7 +411,7 @@ export function AppShell({
             onClick={() => setMoreOpen((v) => !v)}
             className={cn(
               "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer",
-              moreOpen ? "text-teal-700 font-semibold" : "text-slate-500",
+              moreOpen ? "text-indigo-600 font-semibold" : "text-slate-500",
             )}
           >
             <MoreHorizontal className="h-5 w-5" />
@@ -419,9 +431,14 @@ export function AppShell({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <span className="font-serif text-base font-semibold text-slate-900">
-                {userDisplay}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-xs font-bold text-white">
+                  {userInitial}
+                </span>
+                <span className="text-base font-bold text-slate-900">
+                  {userDisplay}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
@@ -457,11 +474,11 @@ export function AppShell({
                     className={cn(
                       "flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium",
                       active
-                        ? "border-teal-500 bg-teal-50 text-teal-800"
+                        ? "border-indigo-300 bg-indigo-50 text-indigo-800 font-semibold"
                         : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
                     )}
                   >
-                    <Icon className="h-4 w-4 text-teal-600 shrink-0" />
+                    <Icon className="h-4 w-4 text-indigo-600 shrink-0" />
                     <span className="truncate">{dict.nav[item.key]}</span>
                   </Link>
                 );

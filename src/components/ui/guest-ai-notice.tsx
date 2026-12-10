@@ -34,17 +34,17 @@ export function GuestAiNotice({ featureName }: { featureName?: string }) {
           };
 
   return (
-    <div className="rounded-2xl border border-[#e7d4b8] bg-[#fbf4e7] p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#8c5210] border border-[#ebd7b8]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-700 border border-amber-200 shadow-2xs">
           <LockKeyhole className="h-5 w-5" />
         </div>
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-[#142130] flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[#1f6e6c]" />
+          <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+            <Sparkles className="h-4 w-4 text-indigo-600" />
             <span>{copy.title}</span>
           </p>
-          <p className="text-xs leading-relaxed text-[#5c5345] max-w-2xl">
+          <p className="text-xs leading-relaxed text-amber-900/80 max-w-2xl">
             {copy.body}
           </p>
         </div>

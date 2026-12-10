@@ -393,14 +393,14 @@ export function LiveInstructorClient() {
       {/* Page Hero */}
       <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1f6e6c]">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
             <Sparkles className="h-4 w-4" />
             <span>{copy.eyebrow}</span>
           </p>
-          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          <h1 className="font-serif text-3xl font-semibold text-slate-900">
             {copy.title}
           </h1>
-          <p className="mt-1 text-sm text-[#556372]">{copy.subtitle}</p>
+          <p className="mt-1 text-sm text-slate-600">{copy.subtitle}</p>
         </div>
 
         <Button
@@ -415,15 +415,15 @@ export function LiveInstructorClient() {
 
       {/* GoPrep Live Voice Room Placeholder Stage */}
       {isGuest && <GuestAiNotice featureName="EmirAI Live" />}
-      <Card className="border-[#bfe0dd] bg-gradient-to-r from-[#eef7f6] via-[#f7faf9] to-[#faf7f2]">
+      <Card className="border-indigo-200 bg-gradient-to-r from-indigo-50 via-indigo-50 to-slate-50">
         <CardContent className="p-4 sm:p-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1f6e6c] text-white shadow-xs">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-xs">
               <PhoneCall className="h-5 w-5" />
             </div>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-semibold text-sm sm:text-base text-[#142130]">
+                <h2 className="font-semibold text-sm sm:text-base text-slate-900">
                   {copy.voiceStageTitle}
                 </h2>
                 <Badge variant="ochre">{copy.voiceSoonBadge}</Badge>
@@ -432,11 +432,11 @@ export function LiveInstructorClient() {
                   EmirAI HD TTS
                 </Badge>
               </div>
-              <p className="text-xs leading-relaxed text-[#556372] max-w-2xl">
+              <p className="text-xs leading-relaxed text-slate-600 max-w-2xl">
                 {copy.voiceStageDesc}
               </p>
               {voiceToast && (
-                <p className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] px-3 py-2 text-xs font-medium text-[#8a5415]">
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
                   {copy.voiceSoonToast}
                 </p>
               )}
@@ -449,7 +449,7 @@ export function LiveInstructorClient() {
             className="shrink-0"
             onClick={() => setVoiceToast((prev) => !prev)}
           >
-            <Mic className="h-4 w-4 text-[#1f6e6c]" />
+            <Mic className="h-4 w-4 text-indigo-600" />
             <span>{copy.voiceButtonLabel}</span>
           </Button>
         </CardContent>
@@ -457,7 +457,7 @@ export function LiveInstructorClient() {
 
       {/* Controls: Mode Tabs & CEFR Band */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5dfd3] bg-[#f2efe8] p-1 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1 sm:grid-cols-4">
           {(Object.keys(copy.modes) as InstructorMode[]).map((mKey) => (
             <button
               key={mKey}
@@ -465,8 +465,8 @@ export function LiveInstructorClient() {
               onClick={() => resetSession(mKey)}
               className={`min-h-10 rounded-xl px-3 text-xs font-medium transition-colors cursor-pointer ${
                 mode === mKey
-                  ? "bg-white text-[#134a49] shadow-xs font-semibold"
-                  : "text-[#556372] hover:text-[#142130]"
+                  ? "bg-white text-indigo-700 shadow-xs font-semibold"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               {copy.modes[mKey].label}
@@ -482,8 +482,8 @@ export function LiveInstructorClient() {
               onClick={() => setCefrLevel(lvl)}
               className={`min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                 cefrLevel === lvl
-                  ? "border-[#1f6e6c] bg-[#1f6e6c] text-white"
-                  : "border-[#e5dfd3] bg-white text-[#556372] hover:text-[#142130]"
+                  ? "border-indigo-600 bg-indigo-600 text-white"
+                  : "border-slate-200 bg-white text-slate-600 hover:text-slate-900"
               }`}
             >
               {lvl}
@@ -496,10 +496,10 @@ export function LiveInstructorClient() {
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Left: Live Chat Window */}
         <Card className="lg:col-span-8 flex flex-col">
-          <CardHeader className="border-b border-[#efe9de] pb-3">
+          <CardHeader className="border-b border-slate-100 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <MessageSquare className="h-4 w-4 text-[#1f6e6c]" />
+                <MessageSquare className="h-4 w-4 text-indigo-600" />
                 <span>{copy.modes[mode].label}</span>
                 <CefrBadge level={cefrLevel} />
               </CardTitle>
@@ -511,8 +511,8 @@ export function LiveInstructorClient() {
                     onClick={() => setScenario(scenario === sc ? "" : sc)}
                     className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                       scenario === sc
-                        ? "border-[#1f6e6c] bg-[#edf6f5] text-[#134a49]"
-                        : "border-[#e5dfd3] bg-[#faf7f2] text-[#556372]"
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                        : "border-slate-200 bg-slate-50 text-slate-600"
                     }`}
                   >
                     {sc}
@@ -537,8 +537,8 @@ export function LiveInstructorClient() {
                   <div
                     className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.role === "user"
-                        ? "bg-[#1f6e6c] text-white"
-                        : "border border-[#e5dfd3] bg-[#faf8f4] text-[#142130]"
+                        ? "bg-indigo-600 text-white"
+                        : "border border-slate-200 bg-slate-50 text-slate-900"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -553,9 +553,9 @@ export function LiveInstructorClient() {
                     (msg.correctedSentence ||
                       msg.quickTip ||
                       (msg.upgradedPhrases && msg.upgradedPhrases.length > 0)) && (
-                      <div className="max-w-[88%] rounded-xl border border-[#e5dfd3] bg-white px-3.5 py-2.5 text-xs space-y-1.5">
+                      <div className="max-w-[88%] rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs space-y-1.5">
                         {msg.correctedSentence && (
-                          <p className="text-[#1c5c3d]">
+                          <p className="text-emerald-700">
                             <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
                             <span className="font-semibold">
                               {copy.correctionLabel}:{" "}
@@ -564,9 +564,9 @@ export function LiveInstructorClient() {
                           </p>
                         )}
                         {msg.quickTip && (
-                          <p className="text-[#556372]">
-                            <Wand2 className="mr-1 inline h-3.5 w-3.5 text-[#c27d38]" />
-                            <span className="font-semibold text-[#142130]">
+                          <p className="text-slate-600">
+                            <Wand2 className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
+                            <span className="font-semibold text-slate-900">
                               {copy.tipLabel}:{" "}
                             </span>
                             {msg.quickTip}
@@ -574,7 +574,7 @@ export function LiveInstructorClient() {
                         )}
                         {msg.upgradedPhrases && msg.upgradedPhrases.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <span className="text-[11px] font-semibold text-[#1f6e6c]">
+                            <span className="text-[11px] font-semibold text-indigo-600">
                               {copy.upgradeLabel}:
                             </span>
                             {msg.upgradedPhrases.map((phrase) => (
@@ -590,8 +590,8 @@ export function LiveInstructorClient() {
               ))}
 
               {sending && (
-                <div className="flex items-center gap-2 text-xs text-[#556372]">
-                  <Bot className="h-4 w-4 text-[#1f6e6c] animate-pulse" />
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <Bot className="h-4 w-4 text-indigo-600 animate-pulse" />
                   <span>EmirAI Live...</span>
                 </div>
               )}
@@ -603,14 +603,14 @@ export function LiveInstructorClient() {
                 type="button"
                 onClick={() => void sendTurn(copy.modes[mode].starter)}
                 disabled={sending || !isOnline}
-                className="rounded-full border border-[#bfe0dd] bg-[#eef7f6] px-3 py-1 text-[11px] font-medium text-[#134a49] hover:bg-[#dfeeed] transition-colors cursor-pointer"
+                className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
               >
                 + {copy.modes[mode].starter}
               </button>
             </div>
 
             {errorMsg && (
-              <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                 {errorMsg}
               </div>
             )}
@@ -674,14 +674,14 @@ export function LiveInstructorClient() {
                 return (
                   <div key={key} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#142130]">{label}</span>
-                      <span className="font-mono font-semibold text-[#1f6e6c]">
+                      <span className="font-medium text-slate-900">{label}</span>
+                      <span className="font-mono font-semibold text-indigo-600">
                         {value}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#efe9de]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-[#1f6e6c] transition-all duration-300"
+                        className="h-full rounded-full bg-indigo-600 transition-all duration-300"
                         style={{ width: `${value}%` }}
                       />
                     </div>
@@ -698,13 +698,13 @@ export function LiveInstructorClient() {
             <CardContent className="flex flex-col gap-2">
               <Link
                 href="/grammar"
-                className="inline-flex min-h-10 items-center rounded-xl border border-[#e5dfd3] bg-[#faf7f2] px-3.5 py-2 text-xs font-semibold text-[#134a49] hover:border-[#1f6e6c]"
+                className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:border-indigo-600"
               >
                 {copy.grammarLink}
               </Link>
               <Link
                 href="/vocabulary?tab=tables"
-                className="inline-flex min-h-10 items-center rounded-xl border border-[#e5dfd3] bg-[#faf7f2] px-3.5 py-2 text-xs font-semibold text-[#134a49] hover:border-[#1f6e6c]"
+                className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:border-indigo-600"
               >
                 {copy.vocabLink}
               </Link>

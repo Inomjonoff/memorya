@@ -135,10 +135,10 @@ export function RecommendationsClient({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          <h1 className="font-serif text-3xl font-semibold text-slate-900">
             {dict.recommendations.title}
           </h1>
-          <p className="mt-1 text-sm text-[#556372]">
+          <p className="mt-1 text-sm text-slate-600">
             {dict.recommendations.subtitle}
           </p>
         </div>
@@ -166,20 +166,20 @@ export function RecommendationsClient({
       {isGuest && <GuestAiNotice featureName="EmirAI Recommendations" />}
 
       {!isOnline && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs text-[#8a5415]">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
           <CloudOff className="h-4 w-4 shrink-0" />
           <span>{dict.status.offlineAiNotice}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
           {errorMsg}
         </div>
       )}
 
       {acceptedWordBanner && (
-        <div className="flex items-center justify-between rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-3.5 text-xs text-[#1e5c39]">
+        <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-700">
           <span>
             <strong>{acceptedWordBanner.word}</strong> added to your vocabulary.
           </span>
@@ -210,7 +210,7 @@ export function RecommendationsClient({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-serif text-2xl font-semibold text-[#142130]">
+                      <h3 className="font-serif text-2xl font-semibold text-slate-900">
                         {rec.suggested_word}
                       </h3>
                       <CefrBadge level={rec.cefr_level} />
@@ -222,22 +222,22 @@ export function RecommendationsClient({
                   )}
                 </div>
 
-                <p className="text-sm text-[#142130] leading-relaxed">
+                <p className="text-sm text-slate-900 leading-relaxed">
                   {rec.short_definition}
                 </p>
 
-                <div className="rounded-xl border border-[#efeae0] bg-[#faf8f4] p-3 text-xs space-y-1">
-                  <p className="font-medium text-[#134a49]">
+                <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs space-y-1">
+                  <p className="font-medium text-indigo-700">
                     UZ: {rec.uzbek_translation}
                   </p>
-                  <p className="text-[#556372]">RU: {rec.russian_translation}</p>
+                  <p className="text-slate-600">RU: {rec.russian_translation}</p>
                 </div>
 
                 <div className="space-y-1.5 text-xs">
-                  <p className="text-[#556372] leading-relaxed">{rec.reason}</p>
+                  <p className="text-slate-600 leading-relaxed">{rec.reason}</p>
                   {rec.related_known_words.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="text-[11px] text-[#7c8794]">
+                      <span className="text-[11px] text-slate-500">
                         {dict.recommendations.relatedTo}:
                       </span>
                       {rec.related_known_words.map((known) => (
@@ -249,7 +249,7 @@ export function RecommendationsClient({
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#efeae0]">
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
                   <Button
                     type="button"
                     variant="accent"
@@ -277,7 +277,7 @@ export function RecommendationsClient({
                     disabled={busyId === rec.id || !isOnline}
                     onClick={() => void handleAction(rec, "reject")}
                   >
-                    <X className="h-3.5 w-3.5 text-[#b4433d]" />
+                    <X className="h-3.5 w-3.5 text-rose-600" />
                     <span className="truncate">{dict.recommendations.reject}</span>
                   </Button>
                 </div>

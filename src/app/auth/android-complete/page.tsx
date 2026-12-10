@@ -103,15 +103,15 @@ export default function AndroidCompletePage() {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-[#faf8f4] px-4 py-10 flex items-center justify-center">
-      <div className="w-full max-w-sm rounded-2xl border border-[#e5dfd3] bg-white p-6 text-center shadow-[0_10px_28px_rgba(20,33,48,0.06)] space-y-4">
+    <div className="min-h-dvh bg-slate-50 px-4 py-10 flex items-center justify-center">
+      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-[0_10px_28px_rgba(20,33,48,0.06)] space-y-4">
         <div className="flex justify-center">
           <MemoryaLogo />
         </div>
 
         {status === "error" ? (
           <div className="space-y-3">
-            <div className="flex items-start gap-2 rounded-xl border border-[#efc4c0] bg-[#fbeaea] p-3 text-left text-xs text-[#9e332e]">
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-left text-xs text-rose-600">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -121,18 +121,18 @@ export default function AndroidCompletePage() {
           </div>
         ) : status === "done" ? (
           <div className="space-y-2 py-2">
-            <CheckCircle2 className="mx-auto h-7 w-7 text-[#1f6e6c]" />
-            <h1 className="font-serif text-xl font-semibold text-[#142130]">
+            <CheckCircle2 className="mx-auto h-7 w-7 text-indigo-600" />
+            <h1 className="font-serif text-xl font-semibold text-slate-900">
               MEMORYA tayyor
             </h1>
           </div>
         ) : (
           <div className="space-y-2 py-2">
-            <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#1f6e6c]" />
-            <h1 className="font-serif text-xl font-semibold text-[#142130]">
+            <Loader2 className="mx-auto h-7 w-7 animate-spin text-indigo-600" />
+            <h1 className="font-serif text-xl font-semibold text-slate-900">
               Hisob bog&apos;lanmoqda...
             </h1>
-            <p className="text-xs text-[#556372]">
+            <p className="text-xs text-slate-600">
               Google sessiyasi ilovaga saqlanmoqda.
             </p>
           </div>

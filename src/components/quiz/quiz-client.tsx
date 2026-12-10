@@ -3,12 +3,25 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeftRight,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Clock,
+  FileText,
   Flame,
+  Globe,
+  Hash,
   HelpCircle,
+  Keyboard,
+  Languages,
+  Layers,
+  Link2,
+  ListChecks,
   Play,
   RotateCcw,
+  SlidersHorizontal,
+  TextCursorInput,
   Trophy,
   XCircle,
 } from "lucide-react";
@@ -53,6 +66,22 @@ const ALL_FORMATS: QuizFormat[] = [
   "match_definitions",
   "context_completion",
 ];
+
+const FORMAT_ICONS: Record<
+  QuizFormat,
+  React.ComponentType<{ className?: string }>
+> = {
+  en_to_uz: Languages,
+  en_to_ru: Globe,
+  translation_to_en: ArrowLeftRight,
+  multiple_choice: ListChecks,
+  fill_missing_word: TextCursorInput,
+  type_english: Keyboard,
+  match_definitions: Link2,
+  context_completion: FileText,
+};
+
+const QUESTION_COUNT_OPTIONS = [10, 15, 20, 25, 30, 35, 40, 45, 50] as const;
 
 const ENGLISH_PROMPT_FORMATS = new Set<QuizFormat>([
   "en_to_uz",
@@ -163,7 +192,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
   const [format, setFormat] = useState<QuizFormat>("en_to_uz");
   const [cefr, setCefr] = useState<CefrLevelCode | "all">("all");
   const [scope, setScope] = useState<"all" | "learned" | "weak">("all");
-  const [questionCount, setQuestionCount] = useState(8);
+  const [questionCount, setQuestionCount] = useState(10);
 
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -473,10 +502,10 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
       <div>
-        <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+        <h1 className="font-serif text-3xl font-semibold text-slate-900">
           {dict.quiz.title}
         </h1>
-        <p className="mt-1 text-sm text-[#556372]">{dict.quiz.subtitle}</p>
+        <p className="mt-1 text-sm text-slate-600">{dict.quiz.subtitle}</p>
       </div>
 
       {/* Quiz Setup */}
@@ -484,42 +513,56 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <HelpCircle className="h-5 w-5 text-[#1f6e6c]" />
+              <HelpCircle className="h-5 w-5 text-indigo-600" />
               <span>{dict.quiz.startQuiz}</span>
             </CardTitle>
             <CardDescription>{copy.setupDesc}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {words.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
-                <p className="text-sm text-[#556372]">{dict.common.empty}</p>
+              <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center space-y-3">
+                <p className="text-sm text-slate-600">{dict.common.empty}</p>
                 <Button asChild variant="accent">
                   <Link href="/vocabulary?tab=analyze">{dict.vocabulary.analyzeAi}</Link>
                 </Button>
               </div>
             ) : (
               <>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {ALL_FORMATS.map((fmt) => (
-                    <button
-                      key={fmt}
-                      type="button"
-                      onClick={() => setFormat(fmt)}
-                      className={`min-h-12 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                        format === fmt
-                          ? "border-[#1f6e6c] bg-[#e6f2f1] text-[#134a49]"
-                          : "border-[#e5dfd3] bg-white text-[#142130] hover:bg-[#faf8f4]"
-                      }`}
-                    >
-                      {dict.quiz.formats[fmt]}
-                    </button>
-                  ))}
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {ALL_FORMATS.map((fmt) => {
+                    const FmtIcon = FORMAT_ICONS[fmt];
+                    const selected = format === fmt;
+                    return (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setFormat(fmt)}
+                        className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                          selected
+                            ? "border-indigo-300 bg-indigo-50 text-indigo-800 shadow-2xs font-semibold"
+                            : "border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                            selected
+                              ? "bg-indigo-600 text-white"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          <FmtIcon className="h-4 w-4" />
+                        </span>
+                        <span className="truncate">{dict.quiz.formats[fmt]}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#556372]">
-                      {dict.vocabulary.filterLevel}
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>{dict.vocabulary.filterLevel}</span>
                     </label>
                     <Select
                       value={cefr}
@@ -536,7 +579,10 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-slate-600">{copy.scopeLabel}</label>
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                      <Layers className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>{copy.scopeLabel}</span>
+                    </label>
                     <Select
                       value={scope}
                       onChange={(e) =>
@@ -548,23 +594,33 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                       <option value="weak">{dict.dashboard.weakWords}</option>
                     </Select>
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-slate-600">
-                      {copy.questionsLabel}
-                    </label>
-                    <Select
-                      value={String(questionCount)}
-                      onChange={(e) => setQuestionCount(Number(e.target.value))}
-                    >
-                      <option value="5">5</option>
-                      <option value="8">8</option>
-                      <option value="12">12</option>
-                    </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                    <Hash className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>{copy.questionsLabel} (10 – 50)</span>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUESTION_COUNT_OPTIONS.map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setQuestionCount(cnt)}
+                        className={`min-h-10 min-w-11 rounded-xl border px-3 font-mono text-xs font-semibold transition-all cursor-pointer ${
+                          questionCount === cnt
+                            ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        {cnt}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
                 {errorMsg && (
-                  <p className="text-xs text-[#b4433d] font-medium">{errorMsg}</p>
+                  <p className="text-xs text-rose-600 font-medium">{errorMsg}</p>
                 )}
 
                 <Button
@@ -619,11 +675,11 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
             {questions.map((q, idx) => {
               const past = answeredDetails[idx];
               const isCurrent = idx === currentIndex;
-              let color = "bg-[#e5dfd3]";
+              let color = "bg-slate-200";
               if (past) {
-                color = past.isCorrect ? "bg-[#2d7a4f]" : "bg-[#c53030]";
+                color = past.isCorrect ? "bg-emerald-700" : "bg-rose-600";
               } else if (isCurrent) {
-                color = "bg-[#1f6e6c]";
+                color = "bg-indigo-600";
               }
               return (
                 <div
@@ -634,18 +690,18 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
             })}
           </div>
 
-          <Card className="border-[#d9d0c1]">
+          <Card className="border-slate-300">
             <CardContent className="p-6 sm:p-8 space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1.5">
                   <span className="font-mono text-xs uppercase tracking-wider text-slate-500">
                     {copy.questionPrefix} {currentIndex + 1} / {questions.length}
                   </span>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#142130] leading-snug">
+                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-900 leading-snug">
                     {currentQuestion.prompt}
                   </h2>
                   {currentQuestion.helperText && (
-                    <p className="text-xs text-[#556372]">
+                    <p className="text-xs text-slate-600">
                       {currentQuestion.helperText}
                     </p>
                   )}
@@ -669,17 +725,17 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                     );
 
                     let tileClass =
-                      "border-[#d3cab9] bg-white text-[#142130] hover:border-[#1f6e6c] hover:bg-[#faf8f4]";
+                      "border-slate-300 bg-white text-slate-900 hover:border-indigo-600 hover:bg-slate-50";
                     if (currentLocked) {
                       if (isRight) {
                         tileClass =
-                          "border-[#2d7a4f] bg-[#e8f5ed] text-[#1b5936] font-semibold";
+                          "border-emerald-700 bg-emerald-50 text-emerald-700 font-semibold";
                       } else if (isPicked) {
                         tileClass =
-                          "border-[#c53030] bg-[#fae9e8] text-[#8f2e29]";
+                          "border-rose-600 bg-rose-50 text-rose-700";
                       } else {
                         tileClass =
-                          "border-[#ece6da] bg-[#faf8f4] text-[#7c8794] opacity-75";
+                          "border-slate-100 bg-slate-50 text-slate-500 opacity-75";
                       }
                     }
 
@@ -700,10 +756,10 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                           <span>{opt}</span>
                         </span>
                         {currentLocked && isRight && (
-                          <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2d7a4f]" />
+                          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
                         )}
                         {currentLocked && isPicked && !isRight && (
-                          <XCircle className="h-5 w-5 shrink-0 text-[#c53030]" />
+                          <XCircle className="h-5 w-5 shrink-0 text-rose-600" />
                         )}
                       </button>
                     );
@@ -737,7 +793,8 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                       onClick={() => lockAnswer(typedInput)}
                       className="shrink-0"
                     >
-                      {copy.checkAnswerBtn}
+                      <Check className="h-4 w-4" />
+                      <span>{copy.checkAnswerBtn}</span>
                     </Button>
                   )}
                 </div>
@@ -748,8 +805,8 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                   <div
                     className={`rounded-2xl border p-4 space-y-1.5 ${
                       currentDetail.isCorrect
-                        ? "border-[#bfe2cd] bg-[#e8f5ed] text-[#1b5936]"
-                        : "border-[#f0c7c4] bg-[#fdf1f0] text-[#8d2d27]"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-rose-200 bg-rose-50 text-rose-700"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -794,7 +851,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                 </div>
               )}
 
-              <p className="text-[11px] text-[#7c8794] text-center">
+              <p className="text-[11px] text-slate-500 text-center">
                 {copy.shortcutHint}
               </p>
             </CardContent>
@@ -805,18 +862,18 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
       {/* Viktorina Summary & Detailed Review */}
       {submittedResults && (
         <div className="space-y-4">
-          <Card className="border-[#1f6e6c]/40 bg-[#f7faf9]">
+          <Card className="border-indigo-600/40 bg-indigo-50">
             <CardContent className="p-6 space-y-5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1f6e6c] text-white shrink-0">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shrink-0">
                     <Trophy className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#134a49]">
+                    <p className="text-xs font-mono uppercase tracking-wider text-indigo-700">
                       {dict.quiz.score}
                     </p>
-                    <p className="font-serif text-3xl font-semibold text-[#142130]">
+                    <p className="font-serif text-3xl font-semibold text-slate-900">
                       {correctTotal} / {submittedResults.length} (
                       {Math.round((correctTotal / submittedResults.length) * 100)}
                       %)
@@ -848,25 +905,30 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
-                <div className="rounded-xl border border-[#e5dfd3] bg-white p-3">
-                  <p className="text-[11px] text-[#556372]">
-                    {copy.correctCountLabel}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>{copy.correctCountLabel}</span>
                   </p>
-                  <p className="mt-0.5 font-mono text-lg font-semibold text-[#1e5c39]">
+                  <p className="mt-1 font-mono text-lg font-semibold text-emerald-700">
                     {correctTotal}/{submittedResults.length}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e5dfd3] bg-white p-3">
-                  <p className="text-[11px] text-[#556372]">
-                    {copy.bestStreakLabel}
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                    <Flame className="h-3.5 w-3.5 text-amber-500" />
+                    <span>{copy.bestStreakLabel}</span>
                   </p>
-                  <p className="mt-0.5 font-mono text-lg font-semibold text-[#a56625]">
+                  <p className="mt-1 font-mono text-lg font-semibold text-amber-700">
                     {bestStreak}x
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#e5dfd3] bg-white p-3">
-                  <p className="text-[11px] text-[#556372]">{copy.timeLabel}</p>
-                  <p className="mt-0.5 font-mono text-lg font-semibold text-[#142130]">
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <p className="flex items-center gap-1 text-[11px] text-slate-500">
+                    <Clock className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>{copy.timeLabel}</span>
+                  </p>
+                  <p className="mt-1 font-mono text-lg font-semibold text-slate-900">
                     {durationSeconds}s
                   </p>
                 </div>
@@ -879,7 +941,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
               <Card key={i}>
                 <CardContent className="p-4 sm:p-5 space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-serif text-lg font-semibold text-[#142130]">
+                    <p className="font-serif text-lg font-semibold text-slate-900">
                       {i + 1}. {res.word}
                     </p>
                     {res.isCorrect ? (
@@ -894,23 +956,23 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-[#556372]">
+                  <p className="text-xs text-slate-600">
                     {copy.yourAnswerLabel}:{" "}
-                    <span className="font-medium text-[#142130]">
+                    <span className="font-medium text-slate-900">
                       {res.userAnswer}
                     </span>
                     {!res.isCorrect && (
                       <>
                         {" "}
                         · {copy.correctAnswerLabel}:{" "}
-                        <span className="font-semibold text-[#1e5c39]">
+                        <span className="font-semibold text-emerald-700">
                           {res.correctAnswer}
                         </span>
                       </>
                     )}
                   </p>
-                  <p className="rounded-xl bg-[#faf8f4] p-2.5 text-xs text-[#556372]">
-                    <span className="font-semibold text-[#142130]">
+                  <p className="rounded-xl bg-slate-50 p-2.5 text-xs text-slate-600">
+                    <span className="font-semibold text-slate-900">
                       {dict.quiz.explanation}:
                     </span>{" "}
                     {res.explanation}

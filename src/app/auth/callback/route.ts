@@ -57,12 +57,12 @@ function androidDeepLinkResponse(
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <title>MEMORYA · Return to App</title>
 </head>
-<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#FAF8F4;color:#142130;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="width:100%;max-width:360px;background:#ffffff;border:1px solid #E5DFD3;border-radius:22px;padding:26px;text-align:center;box-shadow:0 12px 32px rgba(20,33,48,0.08);">
-    <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#1F6E6C;text-transform:uppercase;margin-bottom:8px;">MEMORYA</div>
-    <h1 style="margin:0 0 8px;font-size:22px;font-family:Georgia,serif;">Ilovaga qaytilmoqda...</h1>
-    <p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#556372;">Google kirish tasdiqlandi. Agar ilova avtomatik ochilmasa, pastdagi tugmani bosing.</p>
-    <a id="openBtn" href="${escapeHtmlAttr(deepLink)}" style="display:inline-block;width:100%;box-sizing:border-box;background:#1F6E6C;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:13px 18px;border-radius:14px;">MEMORYA ilovasini ochish</a>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="width:100%;max-width:360px;background:#ffffff;border:1px solid #e2e8f0;border-radius:22px;padding:26px;text-align:center;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
+    <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;color:#4f46e5;text-transform:uppercase;margin-bottom:8px;">MEMORYA</div>
+    <h1 style="margin:0 0 8px;font-size:22px;font-family:system-ui,-apple-system,sans-serif;font-weight:700;">Ilovaga qaytilmoqda...</h1>
+    <p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#475569;">Google kirish tasdiqlandi. Agar ilova avtomatik ochilmasa, pastdagi tugmani bosing.</p>
+    <a id="openBtn" href="${escapeHtmlAttr(deepLink)}" style="display:inline-block;width:100%;box-sizing:border-box;background:#4f46e5;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:13px 18px;border-radius:14px;">MEMORYA ilovasini ochish</a>
   </div>
   <script>
     (function () {

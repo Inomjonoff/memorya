@@ -775,7 +775,7 @@ export function AiWordAnalyzer({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[#1f6e6c]" />
+            <Sparkles className="h-5 w-5 text-indigo-600" />
             <span>{dict.analyzer.title}</span>
           </CardTitle>
           <CardDescription>{dict.analyzer.subtitle}</CardDescription>
@@ -783,7 +783,7 @@ export function AiWordAnalyzer({
 
         <CardContent className="space-y-4">
           {/* 3-Mode Selector */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[#e5dfd3] bg-[#f2efe8] p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => {
@@ -792,11 +792,11 @@ export function AiWordAnalyzer({
               }}
               className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 mode === "single"
-                  ? "bg-white text-[#142130] shadow-xs"
-                  : "text-[#556372] hover:text-[#142130]"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#1f6e6c]" />
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
               <span className="truncate">{dict.analyzer.modeSingle}</span>
             </button>
 
@@ -808,11 +808,11 @@ export function AiWordAnalyzer({
               }}
               className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 mode === "prompt"
-                  ? "bg-white text-[#134a49] shadow-xs"
-                  : "text-[#556372] hover:text-[#142130]"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Layers className="h-3.5 w-3.5 shrink-0 text-[#1f6e6c]" />
+              <Layers className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
               <span className="truncate">{dict.analyzer.modePrompt}</span>
             </button>
 
@@ -824,11 +824,11 @@ export function AiWordAnalyzer({
               }}
               className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 mode === "movie_words"
-                  ? "bg-white text-[#134a49] shadow-xs"
-                  : "text-[#556372] hover:text-[#142130]"
+                  ? "bg-white text-indigo-700 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Film className="h-3.5 w-3.5 shrink-0 text-[#1f6e6c]" />
+              <Film className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
               <span className="truncate">{dict.analyzer.modeMovie}</span>
             </button>
           </div>
@@ -855,7 +855,7 @@ export function AiWordAnalyzer({
           )}
 
           {!isOnline && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs text-[#8a5415]">
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
               <CloudOff className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{dict.status.offlineAiNotice}</span>
             </div>
@@ -937,10 +937,10 @@ export function AiWordAnalyzer({
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-[#556372]">
+                  <span className="text-xs font-medium text-slate-600">
                     {dict.analyzer.targetCountLabel}:
                   </span>
-                  <div className="inline-flex rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-0.5">
+                  <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
                     {PRESET_COUNTS.map((cnt) => (
                       <button
                         key={cnt}
@@ -948,8 +948,8 @@ export function AiWordAnalyzer({
                         onClick={() => setRequestedCount(cnt)}
                         className={`min-h-9 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           requestedCount === cnt
-                            ? "bg-[#1f6e6c] text-white"
-                            : "text-[#556372] hover:text-[#142130]"
+                            ? "bg-indigo-600 text-white"
+                            : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
                         {cnt}
@@ -958,12 +958,12 @@ export function AiWordAnalyzer({
                   </div>
                 </div>
 
-                <label className="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-[#142130] cursor-pointer">
+                <label className="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-slate-900 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoSave}
                     onChange={(e) => setAutoSave(e.target.checked)}
-                    className="h-4 w-4 accent-[#1f6e6c]"
+                    className="h-4 w-4 accent-indigo-600"
                   />
                   <span>{dict.analyzer.autoSaveLabel}</span>
                 </label>
@@ -1011,7 +1011,7 @@ export function AiWordAnalyzer({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#556372]">
+                  <label className="text-xs font-medium text-slate-600">
                     {dict.analyzer.movieTagLabel}
                   </label>
                   <Input
@@ -1022,12 +1022,12 @@ export function AiWordAnalyzer({
                 </div>
 
                 <div className="flex flex-col justify-end gap-2">
-                  <label className="inline-flex min-h-11 items-center gap-2 text-xs font-medium text-[#142130] cursor-pointer">
+                  <label className="inline-flex min-h-11 items-center gap-2 text-xs font-medium text-slate-900 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={autoSave}
                       onChange={(e) => setAutoSave(e.target.checked)}
-                      className="h-4 w-4 accent-[#1f6e6c]"
+                      className="h-4 w-4 accent-indigo-600"
                     />
                     <span>{dict.analyzer.autoSaveLabel}</span>
                   </label>
@@ -1063,7 +1063,7 @@ export function AiWordAnalyzer({
           )}
 
           {mode === "single" && drafts.length > 0 && (
-            <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 space-y-2">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
               <p className="text-xs font-medium text-slate-600">
                 {ui.offlineDraftsLabel}
               </p>
@@ -1076,7 +1076,7 @@ export function AiWordAnalyzer({
                       setTerm(d.term);
                       if (isOnline) void handleAnalyze(undefined, d.term);
                     }}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#d3cab9] bg-white px-3 py-1 text-xs font-medium text-[#142130] hover:bg-[#e6f2f1] cursor-pointer"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-900 hover:bg-indigo-50 cursor-pointer"
                   >
                     <span>{d.term}</span>
                   </button>
@@ -1086,7 +1086,7 @@ export function AiWordAnalyzer({
           )}
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p>{errorMsg}</p>
@@ -1103,7 +1103,7 @@ export function AiWordAnalyzer({
           )}
 
           {successMsg && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-3 text-xs font-medium text-[#1e5c39]">
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-700">
               <Check className="h-4 w-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -1113,8 +1113,8 @@ export function AiWordAnalyzer({
 
       {/* Batch Generated / Movie-Captured Results List */}
       {batchEntries.length > 0 && (
-        <Card className="border-[#1f6e6c]/35">
-          <CardHeader className="border-b border-[#efeae0] bg-[#f7faf9] rounded-t-2xl">
+        <Card className="border-indigo-600/35">
+          <CardHeader className="border-b border-slate-100 bg-indigo-50 rounded-t-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1186,10 +1186,10 @@ export function AiWordAnalyzer({
                   key={`${entry.word}-${idx}`}
                   className={`rounded-xl border p-3.5 space-y-2 transition-colors ${
                     isSaved
-                      ? "border-[#bfe2cd] bg-[#f4fbf6]"
+                      ? "border-emerald-200 bg-emerald-50"
                       : isSelected
-                        ? "border-[#1f6e6c]/45 bg-[#f7faf9]"
-                        : "border-[#e5dfd3] bg-white"
+                        ? "border-indigo-600/45 bg-indigo-50"
+                        : "border-slate-200 bg-white"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -1207,16 +1207,16 @@ export function AiWordAnalyzer({
                               });
                             }}
                             aria-label={`Select ${entry.word}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#1f6e6c] hover:bg-[#e6f2f1] cursor-pointer"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 cursor-pointer"
                           >
                             {isSelected ? (
                               <CheckSquare className="h-4 w-4" />
                             ) : (
-                              <Square className="h-4 w-4 text-[#7c8794]" />
+                              <Square className="h-4 w-4 text-slate-500" />
                             )}
                           </button>
                         )}
-                        <h3 className="font-serif text-lg font-semibold text-[#142130]">
+                        <h3 className="font-serif text-lg font-semibold text-slate-900">
                           {entry.word}
                         </h3>
                         <CefrBadge level={entry.cefrLevel} />
@@ -1229,7 +1229,7 @@ export function AiWordAnalyzer({
                         )}
                       </div>
                       {entry.ipa && (
-                        <p className="mt-0.5 font-mono text-xs text-[#556372]">
+                        <p className="mt-0.5 font-mono text-xs text-slate-600">
                           {entry.ipa}
                         </p>
                       )}
@@ -1238,25 +1238,25 @@ export function AiWordAnalyzer({
                     <SpeakButton text={entry.word} variant="ghost" compact />
                   </div>
 
-                  <p className="text-xs leading-relaxed text-[#142130]">
+                  <p className="text-xs leading-relaxed text-slate-900">
                     {entry.englishDefinition}
                   </p>
 
-                  <div className="grid gap-1.5 rounded-lg bg-[#faf8f4] border border-[#efeae0] p-2.5 text-xs">
-                    <p className="font-medium text-[#134a49]">
+                  <div className="grid gap-1.5 rounded-lg bg-slate-50 border border-slate-100 p-2.5 text-xs">
+                    <p className="font-medium text-indigo-700">
                       UZ: {entry.uzbekTranslation}
                     </p>
-                    <p className="text-[#556372]">RU: {entry.russianTranslation}</p>
+                    <p className="text-slate-600">RU: {entry.russianTranslation}</p>
                   </div>
 
                   {entry.exampleSentence && (
-                    <div className="flex items-start justify-between gap-2 text-xs text-[#556372]">
+                    <div className="flex items-start justify-between gap-2 text-xs text-slate-600">
                       <div className="space-y-0.5">
-                        <p className="italic text-[#142130]">
+                        <p className="italic text-slate-900">
                           &ldquo;{entry.exampleSentence}&rdquo;
                         </p>
                         {entry.exampleUzbek && (
-                          <p className="text-[11px] text-[#134a49]">
+                          <p className="text-[11px] text-indigo-700">
                             {entry.exampleUzbek}
                           </p>
                         )}
@@ -1289,12 +1289,12 @@ export function AiWordAnalyzer({
 
       {/* Preview & Approval Screen for Single-Word Deep Analysis */}
       {preview && (
-        <Card className="border-[#1f6e6c]/40">
-          <CardHeader className="border-b border-[#efeae0] bg-[#f7faf9] rounded-t-2xl">
+        <Card className="border-indigo-600/40">
+          <CardHeader className="border-b border-slate-100 bg-indigo-50 rounded-t-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Badge variant="teal">{dict.analyzer.previewTitle}</Badge>
-                <p className="mt-1.5 text-xs text-[#556372]">
+                <p className="mt-1.5 text-xs text-slate-600">
                   {dict.analyzer.previewNotice}
                 </p>
               </div>
@@ -1318,7 +1318,7 @@ export function AiWordAnalyzer({
 
           <CardContent className="p-5 sm:p-6 space-y-5">
             {duplicateWordId && (
-              <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs text-[#8a5415] flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700 flex items-center justify-between gap-2">
                 <span>{dict.vocabulary.duplicateFound}</span>
                 <Link
                   href={`/vocabulary/${duplicateWordId}`}
@@ -1346,14 +1346,14 @@ export function AiWordAnalyzer({
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">Lemma</label>
+                <label className="text-xs font-medium text-slate-600">Lemma</label>
                 <Input
                   value={preview.lemma}
                   onChange={(e) => setPreview({ ...preview, lemma: e.target.value })}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">IPA</label>
+                <label className="text-xs font-medium text-slate-600">IPA</label>
                 <Input
                   value={preview.ipa}
                   onChange={(e) => setPreview({ ...preview, ipa: e.target.value })}
@@ -1362,7 +1362,7 @@ export function AiWordAnalyzer({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#556372]">POS</label>
+                  <label className="text-xs font-medium text-slate-600">POS</label>
                   <Input
                     value={preview.partOfSpeech}
                     onChange={(e) =>
@@ -1371,7 +1371,7 @@ export function AiWordAnalyzer({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-[#556372]">CEFR</label>
+                  <label className="text-xs font-medium text-slate-600">CEFR</label>
                   <Select
                     value={preview.cefrLevel}
                     onChange={(e) =>
@@ -1405,7 +1405,7 @@ export function AiWordAnalyzer({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.common.uzbek}
                 </label>
                 <Input
@@ -1416,7 +1416,7 @@ export function AiWordAnalyzer({
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.common.russian}
                 </label>
                 <Input
@@ -1430,17 +1430,17 @@ export function AiWordAnalyzer({
 
             {/* 3 Bilingual/Trilingual Example Sentences */}
             <div className="space-y-2.5">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                 {dict.analyzer.examples}
               </h4>
               <div className="space-y-2.5">
                 {preview.examples.map((ex, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5 text-sm space-y-1"
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-medium text-[#142130]">
+                      <p className="font-medium text-slate-900">
                         {idx + 1}. {ex.englishSentence}
                       </p>
                       <SpeakButton
@@ -1450,8 +1450,8 @@ export function AiWordAnalyzer({
                         ariaLabel={`Pronounce example ${idx + 1}`}
                       />
                     </div>
-                    <p className="text-xs text-[#134a49]">UZ: {ex.uzbekTranslation}</p>
-                    <p className="text-xs text-[#556372]">RU: {ex.russianTranslation}</p>
+                    <p className="text-xs text-indigo-700">UZ: {ex.uzbekTranslation}</p>
+                    <p className="text-xs text-slate-600">RU: {ex.russianTranslation}</p>
                   </div>
                 ))}
               </div>
@@ -1467,10 +1467,10 @@ export function AiWordAnalyzer({
                 { label: dict.analyzer.related, items: preview.relatedVocabulary },
               ].map((group) => (
                 <div key={group.label} className="space-y-1.5">
-                  <p className="text-xs font-medium text-[#556372]">{group.label}</p>
+                  <p className="text-xs font-medium text-slate-600">{group.label}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {group.items.length === 0 ? (
-                      <span className="text-xs text-[#7c8794]">—</span>
+                      <span className="text-xs text-slate-500">—</span>
                     ) : (
                       group.items.map((item) => (
                         <Badge key={item} variant="neutral">
@@ -1485,22 +1485,22 @@ export function AiWordAnalyzer({
 
             {/* Usage Notes, Common Mistakes, Difficulty & Confidence */}
             <div className="grid gap-3 md:grid-cols-2">
-              <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5 space-y-1">
-                <p className="text-xs font-semibold text-[#142130]">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
+                <p className="text-xs font-semibold text-slate-900">
                   {dict.analyzer.commonMistakes}
                 </p>
-                <p className="text-xs leading-relaxed text-[#556372]">
+                <p className="text-xs leading-relaxed text-slate-600">
                   {preview.commonMistakes}
                 </p>
-                <p className="text-xs leading-relaxed text-[#556372] pt-1">
+                <p className="text-xs leading-relaxed text-slate-600 pt-1">
                   {preview.usageNotes}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5 space-y-1">
-                <p className="text-xs font-semibold text-[#142130]">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
+                <p className="text-xs font-semibold text-slate-900">
                   {dict.analyzer.difficultyNote}
                 </p>
-                <p className="text-xs leading-relaxed text-[#556372]">
+                <p className="text-xs leading-relaxed text-slate-600">
                   {preview.difficultyExplanation}
                 </p>
                 <p className="text-[11px] text-teal-800 pt-1">
@@ -1512,31 +1512,31 @@ export function AiWordAnalyzer({
             {/* Additional Senses */}
             {preview.additionalSenses.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                   {dict.analyzer.additionalSenses}
                 </h4>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {preview.additionalSenses.map((sense, i) => (
                     <div
                       key={i}
-                      className="rounded-xl border border-[#e5dfd3] bg-white p-3 text-xs space-y-1"
+                      className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1"
                     >
                       <div className="flex items-center gap-2">
                         <Badge variant="neutral">{sense.partOfSpeech}</Badge>
                         <CefrBadge level={sense.cefrLevel} />
                       </div>
-                      <p className="font-medium text-[#142130]">
+                      <p className="font-medium text-slate-900">
                         {sense.englishDefinition}
                       </p>
-                      <p className="text-[#134a49]">UZ: {sense.uzbekTranslation}</p>
-                      <p className="text-[#556372]">RU: {sense.russianTranslation}</p>
+                      <p className="text-indigo-700">UZ: {sense.uzbekTranslation}</p>
+                      <p className="text-slate-600">RU: {sense.russianTranslation}</p>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#efeae0] pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
               <Button
                 type="button"
                 variant="ghost"

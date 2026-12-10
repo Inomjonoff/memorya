@@ -80,17 +80,17 @@ export const SpeakButton = React.memo(function SpeakButton({
       aria-label={effectiveLabel}
       aria-pressed={isPlaying}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f6e6c]/30",
+        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 cursor-pointer",
         variant === "ghost"
           ? compact
-            ? "h-10 w-10 border-transparent bg-transparent text-[#556372] hover:bg-[#e5dfd3]/45 hover:text-[#142130]"
-            : "h-11 w-11 border-transparent bg-transparent text-[#556372] hover:bg-[#e5dfd3]/45 hover:text-[#142130]"
+            ? "h-10 w-10 border-transparent bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            : "h-11 w-11 border-transparent bg-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-900"
           : variant === "icon"
             ? compact
-              ? "h-10 w-10 border-[#e5dfd3] bg-[#faf8f4] text-[#142130] hover:border-[#1f6e6c]/45 hover:text-[#1f6e6c]"
-              : "h-11 w-11 border-[#e5dfd3] bg-[#faf8f4] text-[#142130] hover:border-[#1f6e6c]/45 hover:text-[#1f6e6c]"
-            : "min-h-11 border-[#e5dfd3] bg-[#faf8f4] px-3 text-sm font-medium text-[#142130] hover:border-[#1f6e6c]/45 hover:text-[#1f6e6c]",
-        isPlaying && "border-[#bfe0dd] bg-[#e6f2f1] text-[#134a49]",
+              ? "h-10 w-10 border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-300 hover:text-indigo-600"
+              : "h-11 w-11 border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-300 hover:text-indigo-600"
+            : "min-h-11 border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 hover:border-indigo-300 hover:text-indigo-600",
+        isPlaying && "border-indigo-200 bg-indigo-50 text-indigo-700",
         className,
       )}
     >
@@ -180,7 +180,7 @@ export const PronunciationControls = React.memo(function PronunciationControls({
       <div
         role="group"
         aria-label={`Pronunciation options for ${text}`}
-        className="inline-flex items-center rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-0.5"
+        className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5"
       >
         <button
           type="button"
@@ -188,10 +188,10 @@ export const PronunciationControls = React.memo(function PronunciationControls({
           aria-label={`Pronounce ${text} (US English)`}
           aria-pressed={activeKey === "us" && playState === "playing"}
           className={cn(
-            "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors",
+            "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
             activeKey === "us" && (playState === "playing" || playState === "loading")
-              ? "bg-[#1f6e6c] text-white"
-              : "text-[#142130] hover:bg-white hover:text-[#1f6e6c]",
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "text-slate-700 hover:bg-white hover:text-indigo-600",
           )}
         >
           {activeKey === "us" && playState === "loading" ? (
@@ -213,10 +213,10 @@ export const PronunciationControls = React.memo(function PronunciationControls({
           aria-label={`Pronounce ${text} (UK English)`}
           aria-pressed={activeKey === "gb" && playState === "playing"}
           className={cn(
-            "inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors",
+            "inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
             activeKey === "gb" && (playState === "playing" || playState === "loading")
-              ? "bg-[#1f6e6c] text-white"
-              : "text-[#556372] hover:bg-white hover:text-[#1f6e6c]",
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-white hover:text-indigo-600",
           )}
         >
           {activeKey === "gb" && playState === "loading" ? (
@@ -232,10 +232,10 @@ export const PronunciationControls = React.memo(function PronunciationControls({
           aria-label={`Pronounce ${text} slowly`}
           aria-pressed={activeKey === "slow" && playState === "playing"}
           className={cn(
-            "inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-medium font-mono transition-colors",
+            "inline-flex min-h-10 items-center gap-1 rounded-lg px-2.5 text-xs font-medium font-mono transition-colors cursor-pointer",
             activeKey === "slow" && (playState === "playing" || playState === "loading")
-              ? "bg-[#1f6e6c] text-white"
-              : "text-[#556372] hover:bg-white hover:text-[#1f6e6c]",
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-white hover:text-indigo-600",
           )}
         >
           {activeKey === "slow" && playState === "loading" ? (
@@ -247,7 +247,7 @@ export const PronunciationControls = React.memo(function PronunciationControls({
       </div>
 
       {badge ? (
-        <span className="rounded-md border border-[#bfe0dd] bg-[#e6f2f1] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#134a49]">
+        <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
           {badge}
         </span>
       ) : null}

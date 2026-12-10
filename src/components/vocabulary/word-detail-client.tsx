@@ -86,7 +86,7 @@ export function WordDetailClient({
     return (
       <Card>
         <CardContent className="p-8 text-center space-y-4">
-          <p className="text-sm text-[#556372]">{dict.common.empty}</p>
+          <p className="text-sm text-slate-600">{dict.common.empty}</p>
           <Button asChild variant="outline">
             <Link href="/vocabulary">{dict.common.back}</Link>
           </Button>
@@ -140,10 +140,10 @@ export function WordDetailClient({
       {/* Main Lexicon Folio Card */}
       <Card>
         <CardContent className="p-5 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efeae0] pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#142130]">
+                <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-900">
                   {word.word}
                 </h1>
                 <CefrBadge level={word.cefr_level} />
@@ -154,7 +154,7 @@ export function WordDetailClient({
                   </Badge>
                 )}
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-[#556372]">
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-slate-600">
                 {word.ipa && <span className="font-mono">{word.ipa}</span>}
                 <span>Lemma: {word.lemma}</span>
                 <span>Source: {dict.vocabulary.sources[word.source_type]}</span>
@@ -171,23 +171,23 @@ export function WordDetailClient({
           </div>
 
           <div className="space-y-3">
-            <p className="text-base leading-relaxed text-[#142130]">
+            <p className="text-base leading-relaxed text-slate-900">
               {word.english_definition}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/55 p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/55 p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
                   {dict.common.uzbek}
                 </p>
-                <p className="mt-1 text-base font-medium text-[#142130]">
+                <p className="mt-1 text-base font-medium text-slate-900">
                   {word.uzbek_translation}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                   {dict.common.russian}
                 </p>
-                <p className="mt-1 text-base font-medium text-[#142130]">
+                <p className="mt-1 text-base font-medium text-slate-900">
                   {word.russian_translation}
                 </p>
               </div>
@@ -197,17 +197,17 @@ export function WordDetailClient({
           {/* Examples */}
           {word.examples.length > 0 && (
             <div className="space-y-2.5 pt-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                 {dict.analyzer.examples}
               </h2>
               <div className="space-y-2.5">
                 {word.examples.map((ex, i) => (
                   <div
                     key={ex.id}
-                    className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5 text-sm space-y-1"
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-medium text-[#142130]">
+                      <p className="font-medium text-slate-900">
                         {i + 1}. {ex.english_sentence}
                       </p>
                       <SpeakButton
@@ -218,10 +218,10 @@ export function WordDetailClient({
                       />
                     </div>
                     {ex.uzbek_translation && (
-                      <p className="text-xs text-[#134a49]">UZ: {ex.uzbek_translation}</p>
+                      <p className="text-xs text-indigo-700">UZ: {ex.uzbek_translation}</p>
                     )}
                     {ex.russian_translation && (
-                      <p className="text-xs text-[#556372]">RU: {ex.russian_translation}</p>
+                      <p className="text-xs text-slate-600">RU: {ex.russian_translation}</p>
                     )}
                   </div>
                 ))}
@@ -242,7 +242,7 @@ export function WordDetailClient({
             ).map(([label, list]) =>
               list.length > 0 ? (
                 <div key={label} className="space-y-1.5">
-                  <p className="text-xs font-medium text-[#556372]">{label}</p>
+                  <p className="text-xs font-medium text-slate-600">{label}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {list.map((rel) => (
                       <Badge key={rel.id} variant="neutral">
@@ -259,28 +259,28 @@ export function WordDetailClient({
           {(word.usage_notes || word.common_mistakes || word.difficulty_explanation) && (
             <div className="grid gap-3 md:grid-cols-2 pt-2">
               {(word.usage_notes || word.common_mistakes) && (
-                <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-4 text-xs space-y-1.5">
-                  <p className="font-semibold text-[#142130]">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-1.5">
+                  <p className="font-semibold text-slate-900">
                     {dict.analyzer.commonMistakes}
                   </p>
                   {word.common_mistakes && (
-                    <p className="text-[#556372] leading-relaxed">
+                    <p className="text-slate-600 leading-relaxed">
                       {word.common_mistakes}
                     </p>
                   )}
                   {word.usage_notes && (
-                    <p className="text-[#556372] leading-relaxed">
+                    <p className="text-slate-600 leading-relaxed">
                       {word.usage_notes}
                     </p>
                   )}
                 </div>
               )}
               {word.difficulty_explanation && (
-                <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-4 text-xs space-y-1.5">
-                  <p className="font-semibold text-[#142130]">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-1.5">
+                  <p className="font-semibold text-slate-900">
                     {dict.analyzer.difficultyNote}
                   </p>
-                  <p className="text-[#556372] leading-relaxed">
+                  <p className="text-slate-600 leading-relaxed">
                     {word.difficulty_explanation}
                   </p>
                 </div>
@@ -290,24 +290,24 @@ export function WordDetailClient({
 
           {word.ai_metadata?.senses && word.ai_metadata.senses.length > 0 && (
             <div className="space-y-2 pt-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                 {dict.analyzer.additionalSenses}
               </h2>
               <div className="grid gap-2 sm:grid-cols-2">
                 {word.ai_metadata.senses.map((sense, i) => (
                   <div
                     key={i}
-                    className="rounded-xl border border-[#e5dfd3] bg-white p-3 text-xs space-y-1"
+                    className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1"
                   >
                     <div className="flex items-center gap-2">
                       <Badge variant="neutral">{sense.partOfSpeech}</Badge>
                       <CefrBadge level={sense.cefrLevel} />
                     </div>
-                    <p className="font-medium text-[#142130]">
+                    <p className="font-medium text-slate-900">
                       {sense.englishDefinition}
                     </p>
-                    <p className="text-[#134a49]">UZ: {sense.uzbekTranslation}</p>
-                    <p className="text-[#556372]">RU: {sense.russianTranslation}</p>
+                    <p className="text-indigo-700">UZ: {sense.uzbekTranslation}</p>
+                    <p className="text-slate-600">RU: {sense.russianTranslation}</p>
                   </div>
                 ))}
               </div>
@@ -323,30 +323,30 @@ export function WordDetailClient({
             <CardTitle className="text-lg">FSRS Spaced Repetition State</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl bg-[#faf8f4] p-3">
-              <p className="text-[#556372]">Status</p>
-              <p className="mt-0.5 font-semibold text-[#142130]">
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-slate-600">Status</p>
+              <p className="mt-0.5 font-semibold text-slate-900">
                 {dict.vocabulary.statuses[word.progress?.status ?? "new"]}
               </p>
             </div>
-            <div className="rounded-xl bg-[#faf8f4] p-3">
-              <p className="text-[#556372]">Next review</p>
-              <p className="mt-0.5 font-mono font-semibold text-[#142130]">
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-slate-600">Next review</p>
+              <p className="mt-0.5 font-mono font-semibold text-slate-900">
                 {word.progress?.next_review_at
                   ? formatShortDate(word.progress.next_review_at)
                   : "Not scheduled"}
               </p>
             </div>
-            <div className="rounded-xl bg-[#faf8f4] p-3">
-              <p className="text-[#556372]">Interval / Reps</p>
-              <p className="mt-0.5 font-mono font-semibold text-[#142130]">
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-slate-600">Interval / Reps</p>
+              <p className="mt-0.5 font-mono font-semibold text-slate-900">
                 {formatIntervalDays(word.progress?.interval_days ?? 0)} ·{" "}
                 {word.progress?.reps ?? 0} reps
               </p>
             </div>
-            <div className="rounded-xl bg-[#faf8f4] p-3">
-              <p className="text-[#556372]">Accuracy</p>
-              <p className="mt-0.5 font-mono font-semibold text-[#142130]">
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-slate-600">Accuracy</p>
+              <p className="mt-0.5 font-mono font-semibold text-slate-900">
                 {word.progress?.correct_count ?? 0} ✓ /{" "}
                 {word.progress?.incorrect_count ?? 0} ✗
               </p>
@@ -360,22 +360,22 @@ export function WordDetailClient({
           </CardHeader>
           <CardContent>
             {reviewHistory.length === 0 ? (
-              <p className="text-sm text-[#7c8794]">{dict.common.empty}</p>
+              <p className="text-sm text-slate-500">{dict.common.empty}</p>
             ) : (
-              <div className="divide-y divide-[#efeae0] text-xs">
+              <div className="divide-y divide-slate-100 text-xs">
                 {reviewHistory.map((log) => (
                   <div
                     key={log.id}
                     className="flex items-center justify-between py-2"
                   >
                     <div>
-                      <span className="font-medium text-[#142130]">{log.mode}</span>
-                      <span className="ml-2 text-[#7c8794]">
+                      <span className="font-medium text-slate-900">{log.mode}</span>
+                      <span className="ml-2 text-slate-500">
                         {formatShortDate(log.reviewed_at)}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[#556372]">
+                      <span className="font-mono text-slate-600">
                         {log.previous_interval}d → {log.new_interval}d
                       </span>
                       <Badge variant={log.was_correct ? "sage" : "crimson"}>

@@ -50,9 +50,9 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#faf8f4] text-[#142130]">
+    <div className="min-h-dvh bg-slate-50 text-slate-900">
       {/* Top Studio Header */}
-      <header className="border-b border-[#e5dfd3] bg-[#faf8f4]/95 sticky top-0 z-20 backdrop-blur-sm safe-pt">
+      <header className="border-b border-slate-200 bg-slate-50/95 sticky top-0 z-20 backdrop-blur-sm safe-pt">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link href="/welcome" className="shrink-0">
             <MemoryaLogo />
@@ -87,16 +87,16 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
         {/* Asymmetric Editorial Hero */}
         <section className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7 space-y-6 animate-folio">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#dfd7c8] bg-white px-3.5 py-1.5 text-xs font-medium text-[#134a49] shadow-2xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1f6e6c]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-indigo-700 shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
               <span>{dict.welcome.eyebrow}</span>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight leading-[1.08] text-[#142130]">
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.35rem] font-semibold tracking-tight leading-[1.08] text-slate-900">
               {dict.welcome.title}
             </h1>
 
-            <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[#4f5d6c]">
+            <p className="max-w-xl text-base sm:text-lg leading-relaxed text-slate-600">
               {dict.welcome.subtitle}
             </p>
 
@@ -148,7 +148,7 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                   <CefrBadge key={lvl} level={lvl} />
                 ))}
               </div>
-              <span className="text-xs text-[#647180]">
+              <span className="text-xs text-slate-500">
                 · 1,410+ table entries & A1–C2 grammar
               </span>
             </div>
@@ -157,9 +157,9 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
               <a
                 href="/downloads/memorya-android.apk"
                 download="MEMORYA-v2.0-Android.apk"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#bfe0dd] bg-[#eef7f6] px-3.5 py-2 text-xs font-medium text-[#134a49] hover:bg-[#e1f1ef] transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-50 transition-colors"
               >
-                <Download className="h-3.5 w-3.5 text-[#1f6e6c]" />
+                <Download className="h-3.5 w-3.5 text-indigo-600" />
                 <span>Android APK (.apk)</span>
               </a>
             </div>
@@ -167,9 +167,9 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
 
           {/* Right Column: Interactive Notebook Specimen */}
           <div className="lg:col-span-5">
-            <Card className="overflow-hidden border-[#d9d0c1] bg-white shadow-md">
-              <div className="border-b border-[#efeae0] bg-[#f8f4ec] px-5 py-3 flex items-center justify-between">
-                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#134a49]">
+            <Card className="overflow-hidden border-slate-300 bg-white shadow-md">
+              <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 flex items-center justify-between">
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-indigo-700">
                   {dict.welcome.specimenBadge}
                 </span>
                 <div className="flex items-center gap-2">
@@ -181,24 +181,24 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
               <CardContent className="p-6 space-y-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="font-serif text-3xl font-semibold text-[#142130]">
+                    <h2 className="font-serif text-3xl font-semibold text-slate-900">
                       resilient
                     </h2>
-                    <p className="mt-1 font-mono text-sm text-[#556372]">
+                    <p className="mt-1 font-mono text-sm text-slate-600">
                       /rɪˈzɪl.jənt/
                     </p>
                   </div>
                   <PronunciationControls text="resilient" />
                 </div>
 
-                <p className="text-sm leading-relaxed text-[#2b3948]">
+                <p className="text-sm leading-relaxed text-slate-800">
                   Able to recover quickly and keep going after difficulty or change.
                 </p>
 
                 <button
                   type="button"
                   onClick={() => setRevealSpecimen((v) => !v)}
-                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[#1f6e6c] hover:text-[#175452] cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
                 >
                   {revealSpecimen ? (
                     <>
@@ -214,29 +214,29 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                 </button>
 
                 {revealSpecimen && (
-                  <div className="space-y-3 border-t border-[#efeae0] pt-3.5">
+                  <div className="space-y-3 border-t border-slate-100 pt-3.5">
                     <div className="grid grid-cols-2 gap-2.5 text-xs">
-                      <div className="rounded-xl border border-[#c6e3e0] bg-[#eef7f6] p-3">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#134a49]">
+                      <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
                           O&apos;zbekcha
                         </span>
-                        <span className="mt-1 block font-semibold text-[#142130]">
+                        <span className="mt-1 block font-semibold text-slate-900">
                           bardoshli, matonatli
                         </span>
                       </div>
-                      <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#556372]">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                           Русский
                         </span>
-                        <span className="mt-1 block font-semibold text-[#142130]">
+                        <span className="mt-1 block font-semibold text-slate-900">
                           стойкий, упорный
                         </span>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1.5">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="font-medium text-[#142130]">
+                        <p className="font-medium text-slate-900">
                           &ldquo;Resilient learners stay calm when a word takes three tries.&rdquo;
                         </p>
                         <SpeakButton
@@ -245,15 +245,15 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
                           ariaLabel="Speak example"
                         />
                       </div>
-                      <p className="text-[#134a49]">
+                      <p className="text-indigo-700">
                         Matonatli o&apos;rganuvchilar so&apos;z uch urinishda esda qolsa ham xotirjam davom etadi.
                       </p>
                     </div>
                   </div>
                 )}
 
-                <div className="flex items-start gap-2 rounded-xl bg-[#faf7f2] border border-[#ebe4d7] px-3 py-2.5 text-[11px] text-[#556372]">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1f6e6c] mt-0.5" />
+                <div className="flex items-start gap-2 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5 text-[11px] text-slate-600">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-indigo-600 mt-0.5" />
                   <span>{dict.welcome.specimenNote}</span>
                 </div>
               </CardContent>
@@ -262,9 +262,9 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
         </section>
 
         {/* Studio Overview Grid */}
-        <section className="space-y-6 border-t border-[#e5dfd3] pt-12">
+        <section className="space-y-6 border-t border-slate-200 pt-12">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#142130]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-900">
               {dict.welcome.pillarsTitle}
             </h2>
           </div>
@@ -273,20 +273,20 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
             {dict.welcome.pillars.map((pillar, idx) => {
               const Icon = pillarIcons[idx] ?? BookOpen;
               return (
-                <Card key={pillar.title} className="bg-white border-[#e5dfd3]">
+                <Card key={pillar.title} className="bg-white border-slate-200">
                   <CardContent className="p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf6f5] text-[#1f6e6c]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <span className="font-mono text-xs font-semibold text-[#9aa5b1]">
+                      <span className="font-mono text-xs font-semibold text-slate-400">
                         0{idx + 1}
                       </span>
                     </div>
-                    <h3 className="font-semibold text-base text-[#142130]">
+                    <h3 className="font-semibold text-base text-slate-900">
                       {pillar.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-[#556372]">
+                    <p className="text-sm leading-relaxed text-slate-600">
                       {pillar.body}
                     </p>
                   </CardContent>
@@ -297,7 +297,7 @@ export function WelcomeView({ isAuthenticated }: { isAuthenticated: boolean }) {
         </section>
 
         {/* Footer */}
-        <footer className="border-t border-[#e5dfd3] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#6a7785]">
+        <footer className="border-t border-slate-200 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-500">
           <span>{dict.welcome.privateNote}</span>
           <span className="font-mono">MEMORYA · Studio Edition</span>
         </footer>

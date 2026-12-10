@@ -43,7 +43,7 @@ export default async function VocabularyPage() {
   }
 
   return (
-    <Suspense fallback={<div className="py-10 text-sm text-[#556372]">Loading vocabulary...</div>}>
+    <Suspense fallback={<div className="py-10 text-sm text-slate-600">Loading vocabulary...</div>}>
       <VocabularyClient initialWords={words} initialDictionaries={dictionaries} />
     </Suspense>
   );

@@ -19,7 +19,7 @@ export default async function LearnPage() {
   if (ctx.isGuest && ctx.guestSnapshot) {
     const summary = buildDashboardSummaryFromGuestSnapshot(ctx.guestSnapshot);
     return (
-      <Suspense fallback={<div className="py-10 text-sm text-[#556372]">Yuklanmoqda...</div>}>
+      <Suspense fallback={<div className="py-10 text-sm text-slate-600">Yuklanmoqda...</div>}>
         <LearnClient
           initialWords={ctx.guestSnapshot.words}
           initialDictionaries={ctx.guestSnapshot.dictionaries}
@@ -66,7 +66,7 @@ export default async function LearnPage() {
   );
 
   return (
-    <Suspense fallback={<div className="py-10 text-sm text-[#556372]">Yuklanmoqda...</div>}>
+    <Suspense fallback={<div className="py-10 text-sm text-slate-600">Yuklanmoqda...</div>}>
       <LearnClient
         initialWords={words}
         initialDictionaries={dictionaries}

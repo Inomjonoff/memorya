@@ -152,7 +152,7 @@ export function CsvImportPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <FileSpreadsheet className="h-5 w-5 text-[#1f6e6c]" />
+              <FileSpreadsheet className="h-5 w-5 text-indigo-600" />
               <span>{dict.vocabulary.importCsv}</span>
             </CardTitle>
             <CardDescription>
@@ -170,7 +170,7 @@ export function CsvImportPanel({
         <form onSubmit={(e) => void handleImport(e)} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Default dataset source
               </label>
               <Select
@@ -183,7 +183,7 @@ export function CsvImportPanel({
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]" htmlFor="csvFileInput">
+              <label className="text-xs font-medium text-slate-600" htmlFor="csvFileInput">
                 Select CSV file
               </label>
               <input
@@ -191,14 +191,14 @@ export function CsvImportPanel({
                 type="file"
                 accept=".csv,text/csv"
                 onChange={(e) => void handleFileSelect(e)}
-                className="block w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3 py-2 text-sm text-[#142130] file:mr-3 file:rounded-lg file:border-0 file:bg-[#f2efe8] file:px-3 file:py-1 file:text-xs file:font-medium"
+                className="block w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium"
               />
             </div>
           </div>
 
           {dictionaries.length > 0 && (
             <div className="space-y-1">
-              <label className="text-xs font-medium text-[#556372]">
+              <label className="text-xs font-medium text-slate-600">
                 Target source dictionary (optional)
               </label>
               <Select
@@ -216,7 +216,7 @@ export function CsvImportPanel({
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-[#556372]">
+            <label className="text-xs font-medium text-slate-600">
               Or paste CSV content
             </label>
             <Textarea
@@ -229,20 +229,20 @@ export function CsvImportPanel({
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] p-3 text-xs text-[#8f2e29]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
               {errorMsg}
             </div>
           )}
 
           {resultSummary && (
-            <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] p-3.5 text-xs text-[#134a49] space-y-1.5">
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3.5 text-xs text-indigo-700 space-y-1.5">
               <p className="font-semibold">
                 Import completed: {resultSummary.insertedRows} added ·{" "}
                 {resultSummary.skippedDuplicates} duplicates skipped ·{" "}
                 {resultSummary.errorRows} errors
               </p>
               {resultSummary.errors.length > 0 && (
-                <ul className="list-disc pl-4 space-y-0.5 text-[#8f2e29]">
+                <ul className="list-disc pl-4 space-y-0.5 text-rose-700">
                   {resultSummary.errors.slice(0, 6).map((err, i) => (
                     <li key={i}>
                       Row {err.row} ({err.word ?? "—"}): {err.reason}

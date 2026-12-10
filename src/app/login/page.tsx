@@ -305,11 +305,11 @@ function LoginFormContent() {
     : "";
 
   return (
-    <div className="min-h-dvh bg-[#faf8f4] px-4 py-8 flex flex-col items-center justify-center relative">
+    <div className="min-h-dvh bg-slate-50 px-4 py-8 flex flex-col items-center justify-center relative">
       <div className="w-full max-w-md flex items-center justify-between gap-2 mb-4">
         <Link
           href="/welcome"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-[#556372] hover:bg-[#f2efe8] hover:text-[#142130]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{dict.auth.backToWelcome}</span>
@@ -326,13 +326,13 @@ function LoginFormContent() {
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
           <MemoryaLogo />
-          <p className="text-sm text-[#556372] max-w-sm pt-2">
+          <p className="text-sm text-slate-600 max-w-sm pt-2">
             {dict.auth.tagline}
           </p>
         </div>
 
         {!configured && (
-          <div className="rounded-2xl border border-[#ebd4b0] bg-[#fbf2e3] p-4 text-xs text-[#8a5415] space-y-1.5">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-700 space-y-1.5">
             <div className="flex items-center gap-2 font-semibold">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{dict.auth.setupNoticeTitle}</span>
@@ -342,8 +342,8 @@ function LoginFormContent() {
         )}
 
         {isUpgradeFromGuest && (
-          <div className="rounded-2xl border border-[#bfe0dd] bg-[#eef7f6] p-4 text-xs text-[#134a49] flex items-start gap-2.5">
-            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#1f6e6c]" />
+          <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-xs text-indigo-700 flex items-start gap-2.5">
+            <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-indigo-600" />
             <p className="leading-relaxed">
               {language === "uz"
                 ? "Mehmon rejimida to'plagan barcha so'zlaringiz, jadvallar va grammatika natijalaringiz ro'yxatdan o'tganingizdan so'ng avtomatik hisobingizga o'tkaziladi."
@@ -355,7 +355,7 @@ function LoginFormContent() {
         )}
 
         {isExpiredGuest && (
-          <div className="rounded-2xl border border-[#ebd4b0] bg-[#fbf2e3] p-4 text-xs text-[#8a5415] flex items-start gap-2.5">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-700 flex items-start gap-2.5">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               {language === "uz"
@@ -368,7 +368,7 @@ function LoginFormContent() {
         )}
 
         {!isUpgradeFromGuest && (
-          <div className="rounded-2xl border border-[#d9d0c1] bg-white p-4 shadow-xs space-y-2.5">
+          <div className="rounded-2xl border border-slate-300 bg-white p-4 shadow-xs space-y-2.5">
             <Button
               type="button"
               variant="primary"
@@ -385,7 +385,7 @@ function LoginFormContent() {
               <span>{dict.auth.tryAsGuest}</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
-            <p className="text-[11px] leading-relaxed text-[#556372] text-center">
+            <p className="text-[11px] leading-relaxed text-slate-600 text-center">
               {dict.auth.guestHint}
             </p>
           </div>
@@ -393,7 +393,7 @@ function LoginFormContent() {
 
         <Card>
           <CardHeader className="space-y-3">
-            <div className="grid grid-cols-2 rounded-xl bg-[#f2efe8] p-1">
+            <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -403,8 +403,8 @@ function LoginFormContent() {
                 }}
                 className={`min-h-11 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   mode === "signin"
-                    ? "bg-white text-[#142130] shadow-xs"
-                    : "text-[#556372]"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600"
                 }`}
               >
                 {dict.auth.signInTab}
@@ -418,8 +418,8 @@ function LoginFormContent() {
                 }}
                 className={`min-h-11 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   mode === "signup"
-                    ? "bg-white text-[#142130] shadow-xs"
-                    : "text-[#556372]"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600"
                 }`}
               >
                 {dict.auth.setupTab}
@@ -446,10 +446,10 @@ function LoginFormContent() {
                 type="button"
                 disabled={loading || oauthProvider !== null}
                 onClick={() => void handleOAuth("google")}
-                className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-[#d3cab9] bg-white px-4 text-sm font-medium text-[#142130] transition-colors hover:bg-[#f7f4ed] disabled:opacity-50 cursor-pointer"
+                className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
               >
                 {oauthProvider === "google" ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#1f6e6c]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
                 ) : (
                   <GoogleIcon />
                 )}
@@ -460,7 +460,7 @@ function LoginFormContent() {
                 type="button"
                 disabled={loading || oauthProvider !== null}
                 onClick={() => void handleOAuth("apple")}
-                className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-[#142130] bg-[#142130] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1e2f44] disabled:opacity-50 cursor-pointer"
+                className="flex w-full min-h-11 items-center justify-center gap-2.5 rounded-xl border border-slate-900 bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
               >
                 {oauthProvider === "apple" ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -471,13 +471,13 @@ function LoginFormContent() {
               </button>
 
               {appleNotice && (
-                <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] px-3.5 py-2.5 text-xs text-[#134a49]">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-700">
                   {appleNotice}
                 </div>
               )}
 
               {inAndroidApp && !hasNativeGoogleBridge && (
-                <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] px-3.5 py-2.5 text-xs text-[#8a5415] space-y-2">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-700 space-y-2">
                   <p>
                     {language === "uz"
                       ? "Android ilova ichida Google kirish uchun yangi APK versiyasini yuklang yoki quyidagi Email va parol orqali kiring."
@@ -490,17 +490,17 @@ function LoginFormContent() {
             </div>
 
             <div className="relative flex items-center py-1">
-              <div className="grow border-t border-[#e5dfd3]" />
-              <span className="shrink-0 px-3 text-xs text-[#7c8794]">
+              <div className="grow border-t border-slate-200" />
+              <span className="shrink-0 px-3 text-xs text-slate-500">
                 {dict.auth.orWithEmail}
               </span>
-              <div className="grow border-t border-[#e5dfd3]" />
+              <div className="grow border-t border-slate-200" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "signup" && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#556372]" htmlFor="displayName">
+                  <label className="text-xs font-medium text-slate-600" htmlFor="displayName">
                     {dict.auth.displayNameLabel}
                   </label>
                   <Input
@@ -514,11 +514,11 @@ function LoginFormContent() {
               )}
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#556372]" htmlFor="email">
+                <label className="text-xs font-medium text-slate-600" htmlFor="email">
                   {dict.auth.emailLabel}
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
                   <Input
                     id="email"
                     type="email"
@@ -533,11 +533,11 @@ function LoginFormContent() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#556372]" htmlFor="password">
+                <label className="text-xs font-medium text-slate-600" htmlFor="password">
                   {dict.auth.passwordLabel}
                 </label>
                 <div className="relative">
-                  <KeyRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#7c8794]" />
+                  <KeyRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
                   <Input
                     id="password"
                     type="password"
@@ -553,7 +553,7 @@ function LoginFormContent() {
               </div>
 
               {displayedError && (
-                <div className="rounded-xl border border-[#ebc2bf] bg-[#fae9e8] px-3.5 py-2.5 text-xs text-[#8f2e29] space-y-1">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 space-y-1">
                   <p>{displayedError}</p>
                   {displayedError.includes(dict.auth.oauthProviderNotEnabled) &&
                     supabaseCallbackUri && (
@@ -565,7 +565,7 @@ function LoginFormContent() {
               )}
 
               {infoMsg && (
-                <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1] px-3.5 py-2.5 text-xs text-[#134a49]">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-700">
                   {infoMsg}
                 </div>
               )}
@@ -598,7 +598,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh bg-[#faf8f4] flex items-center justify-center text-sm text-[#556372]">
+        <div className="min-h-dvh bg-slate-50 flex items-center justify-center text-sm text-slate-600">
           MEMORYA...
         </div>
       }

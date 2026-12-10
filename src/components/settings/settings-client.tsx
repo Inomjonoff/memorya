@@ -210,10 +210,10 @@ export function SettingsClient({
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
       <div>
-        <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+        <h1 className="font-serif text-3xl font-semibold text-slate-900">
           {dict.settings.title}
         </h1>
-        <p className="mt-1 text-sm text-[#556372]">{dict.settings.subtitle}</p>
+        <p className="mt-1 text-sm text-slate-600">{dict.settings.subtitle}</p>
       </div>
 
       {/* Learning & Language Preferences */}
@@ -228,7 +228,7 @@ export function SettingsClient({
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.settings.account} (Name)
                 </label>
                 <Input
@@ -238,7 +238,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.settings.dailyGoal}
                 </label>
                 <Input
@@ -253,7 +253,7 @@ export function SettingsClient({
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.settings.interfaceLang}
                 </label>
                 <Select
@@ -269,7 +269,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.settings.defaultCefr}
                 </label>
                 <Select
@@ -287,7 +287,7 @@ export function SettingsClient({
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">
+                <label className="text-xs font-medium text-slate-600">
                   {dict.settings.reviewOrder}
                 </label>
                 <Select
@@ -302,7 +302,7 @@ export function SettingsClient({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-[#556372]">
+              <p className="text-xs font-medium text-slate-600">
                 {dict.settings.translationLangs}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -315,8 +315,8 @@ export function SettingsClient({
                       onClick={() => toggleTranslationLang(code)}
                       className={`min-h-11 rounded-xl border px-4 text-sm font-medium cursor-pointer ${
                         active
-                          ? "border-[#1f6e6c] bg-[#e6f2f1] text-[#134a49]"
-                          : "border-[#d3cab9] bg-white text-[#556372]"
+                          ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                          : "border-slate-300 bg-white text-slate-600"
                       }`}
                     >
                       {code === "uz" ? dict.common.uzbek : dict.common.russian}
@@ -326,18 +326,18 @@ export function SettingsClient({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
-              <label className="flex items-center gap-2.5 text-sm font-medium text-[#142130] cursor-pointer min-h-11">
+            <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-slate-900 cursor-pointer min-h-11">
                 <input
                   type="checkbox"
                   checked={reminderEnabled}
                   onChange={(e) => setReminderEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#1f6e6c]"
+                  className="h-4 w-4 accent-indigo-600"
                 />
                 <span>{dict.settings.reminders}</span>
               </label>
               <div className="space-y-1">
-                <label className="text-xs text-[#556372]">Reminder time</label>
+                <label className="text-xs text-slate-600">Reminder time</label>
                 <Input
                   type="time"
                   value={reminderTime}
@@ -348,10 +348,10 @@ export function SettingsClient({
             </div>
 
             {errorMsg && (
-              <p className="text-xs text-[#b4433d] font-medium">{errorMsg}</p>
+              <p className="text-xs text-rose-600 font-medium">{errorMsg}</p>
             )}
             {saveMessage && (
-              <div className="flex items-center gap-1.5 text-xs text-[#1e5c39] font-medium">
+              <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
                 <Check className="h-4 w-4" />
                 <span>{saveMessage}</span>
               </div>
@@ -382,37 +382,37 @@ export function SettingsClient({
               Pending: {syncStatus.pendingCount}
             </Badge>
             {syncStatus.lastSyncedAt && (
-              <span className="text-[#556372]">
+              <span className="text-slate-600">
                 Last synced: {new Date(syncStatus.lastSyncedAt).toLocaleString()}
               </span>
             )}
           </div>
 
           {offlineSummary && (
-            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#e5dfd3] bg-[#faf7f2] p-3 text-center">
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-center">
               <div>
-                <p className="font-mono text-base font-bold text-[#142130]">
+                <p className="font-mono text-base font-bold text-slate-900">
                   {offlineSummary.wordsCount}
                 </p>
-                <p className="text-[11px] text-[#556372]">Words</p>
+                <p className="text-[11px] text-slate-600">Words</p>
               </div>
               <div>
-                <p className="font-mono text-base font-bold text-[#1f6e6c]">
+                <p className="font-mono text-base font-bold text-indigo-600">
                   {offlineSummary.dictionariesCount}
                 </p>
-                <p className="text-[11px] text-[#556372]">Dictionaries</p>
+                <p className="text-[11px] text-slate-600">Dictionaries</p>
               </div>
               <div>
-                <p className="font-mono text-base font-bold text-[#134a49]">
+                <p className="font-mono text-base font-bold text-indigo-700">
                   {offlineSummary.grammarCompletedCount}/36
                 </p>
-                <p className="text-[11px] text-[#556372]">Grammar</p>
+                <p className="text-[11px] text-slate-600">Grammar</p>
               </div>
             </div>
           )}
 
           {syncStatus.lastError && (
-            <p className="text-xs text-[#b4433d]">{syncStatus.lastError}</p>
+            <p className="text-xs text-rose-600">{syncStatus.lastError}</p>
           )}
           <div className="flex flex-wrap gap-2.5">
             <Button
@@ -457,10 +457,10 @@ export function SettingsClient({
       </Card>
 
       {/* Android Native APK */}
-      <Card className="border-[#bfe0dd] bg-[#f8fbfa]">
+      <Card className="border-indigo-200 bg-indigo-50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5 text-[#1f6e6c]" />
+            <Smartphone className="h-5 w-5 text-indigo-600" />
             <span>
               {language === "uz"
                 ? "Android ilova (.apk · Onlayn va Oflayn bir xil)"
@@ -567,14 +567,14 @@ export function SettingsClient({
       </Card>
 
       {/* Account */}
-      <Card className={isGuest ? "border-[#e7d4b8] bg-[#fbf4e7]" : undefined}>
+      <Card className={isGuest ? "border-amber-200 bg-amber-50" : undefined}>
         <CardHeader>
           <CardTitle>{dict.settings.account}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm text-[#556372]">
+        <CardContent className="space-y-3 text-sm text-slate-600">
           {isGuest ? (
             <>
-              <p className="text-[#142130]">
+              <p className="text-slate-900">
                 {language === "uz"
                   ? "Hozir Mehmon rejimidasiz. Ma'lumotlar 7 kun faol bo'lmasangiz bazadan o'chiriladi — doimiy saqlash uchun bepul hisob yarating."
                   : language === "ru"
@@ -593,7 +593,7 @@ export function SettingsClient({
             </>
           ) : (
             <p>
-              Signed in as <span className="font-medium text-[#142130]">{userEmail}</span>
+              Signed in as <span className="font-medium text-slate-900">{userEmail}</span>
             </p>
           )}
         </CardContent>

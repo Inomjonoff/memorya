@@ -90,10 +90,10 @@ function RecallComparisonBanner({
 
   const palette =
     result.status === "exact"
-      ? "border-[#b7dec7] bg-[#edf8f1] text-[#1b5936]"
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
       : result.status === "close"
-        ? "border-[#ebd4b0] bg-[#fbf2e3] text-[#7d490d]"
-        : "border-[#f0c7c4] bg-[#fdf1f0] text-[#8d2d27]";
+        ? "border-amber-200 bg-amber-50 text-amber-700"
+        : "border-rose-200 bg-rose-50 text-rose-700";
 
   const badgeLabel =
     result.status === "exact"
@@ -814,16 +814,16 @@ export function LearnClient({
     <div className="space-y-5 max-w-4xl mx-auto">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-[#142130]">
+          <h1 className="font-serif text-3xl font-semibold text-slate-900">
             {dict.learn.title}
           </h1>
-          <p className="mt-1 text-sm text-[#556372]">
+          <p className="mt-1 text-sm text-slate-600">
             {dict.learn.subtitle} · {todayNewWords}/{dailyTarget}
           </p>
         </div>
 
         {/* Source Switcher: My Vocabulary vs Reference Tables */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#e5dfd3] bg-[#f2efe8] p-1">
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1">
           <button
             type="button"
             onClick={() => {
@@ -831,11 +831,11 @@ export function LearnClient({
               setTableActive(false);
             }}
             className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${studyMode === "vocabulary"
-              ? "bg-white text-[#142130] shadow-xs"
-              : "text-[#556372] hover:text-[#142130]"
+              ? "bg-white text-slate-900 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
               }`}
           >
-            <BookOpen className="h-4 w-4 text-[#1f6e6c]" />
+            <BookOpen className="h-4 w-4 text-indigo-600" />
             <span>{labels.vocabTab}</span>
           </button>
 
@@ -846,11 +846,11 @@ export function LearnClient({
               setSessionActive(false);
             }}
             className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${studyMode === "tables"
-              ? "bg-white text-[#134a49] shadow-xs"
-              : "text-[#556372] hover:text-[#142130]"
+              ? "bg-white text-indigo-700 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
               }`}
           >
-            <Table2 className="h-4 w-4 text-[#1f6e6c]" />
+            <Table2 className="h-4 w-4 text-indigo-600" />
             <span>{labels.tablesTab}</span>
           </button>
         </div>
@@ -862,13 +862,13 @@ export function LearnClient({
           {!sessionActive &&
             pausedSession &&
             pausedSession.word_ids.length > pausedSession.current_index && (
-              <Card className="border-[#1f6e6c]/40 bg-[#e6f2f1]/50">
+              <Card className="border-indigo-600/40 bg-indigo-50/50">
                 <CardContent className="p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-medium text-[#142130]">
+                    <p className="font-medium text-slate-900">
                       {dict.learn.resumeSession}
                     </p>
-                    <p className="text-xs text-[#134a49]">
+                    <p className="text-xs text-indigo-700">
                       {pausedSession.current_index} / {pausedSession.word_ids.length}
                     </p>
                   </div>
@@ -884,7 +884,7 @@ export function LearnClient({
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-[#1f6e6c]" />
+                  <GraduationCap className="h-5 w-5 text-indigo-600" />
                   <span>{unstudiedPool.length} new words ready</span>
                 </CardTitle>
                 <CardDescription>
@@ -893,7 +893,7 @@ export function LearnClient({
               </CardHeader>
               <CardContent className="space-y-4">
                 {sessionDone && (
-                  <div className="rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-4 text-sm text-[#1e5c39] flex items-center gap-2.5">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 flex items-center gap-2.5">
                     <CheckCircle2 className="h-5 w-5 shrink-0" />
                     <span>
                       {dict.learn.sessionComplete} ({completedInSession} ·{" "}
@@ -903,8 +903,8 @@ export function LearnClient({
                 )}
 
                 {unstudiedPool.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
-                    <p className="text-sm text-[#556372]">{dict.learn.noNewWords}</p>
+                  <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center space-y-3">
+                    <p className="text-sm text-slate-600">{dict.learn.noNewWords}</p>
                     <div className="flex flex-wrap justify-center gap-2">
                       {dictionaryFilter !== "all" && (
                         <Button
@@ -928,7 +928,7 @@ export function LearnClient({
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-[#556372]">
+                      <label className="text-xs font-medium text-slate-600">
                         {labels.sourceDictLabel}
                       </label>
                       <Select
@@ -964,7 +964,7 @@ export function LearnClient({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-[#556372]">
+                      <label className="text-xs font-medium text-slate-600">
                         {dict.vocabulary.filterLevel}
                       </label>
                       <Select
@@ -1000,10 +1000,10 @@ export function LearnClient({
           )}
 
           {sessionActive && currentWord && (
-            <Card className="overflow-hidden border-[#d9d0c1]">
-              <div className="border-b border-[#efeae0] bg-[#faf7f2] px-5 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs text-[#556372]">
-                  <span className="font-mono font-semibold text-[#142130]">
+            <Card className="overflow-hidden border-slate-300">
+              <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <span className="font-mono font-semibold text-slate-900">
                     {index + 1} / {queueIds.length}
                   </span>
                   <span>
@@ -1021,9 +1021,9 @@ export function LearnClient({
                 </Button>
               </div>
 
-              <div className="h-1 bg-[#efeae0]">
+              <div className="h-1 bg-slate-100">
                 <div
-                  className="h-full bg-[#1f6e6c] transition-all duration-300"
+                  className="h-full bg-indigo-600 transition-all duration-300"
                   style={{ width: `${((index + 1) / queueIds.length) * 100}%` }}
                 />
               </div>
@@ -1032,14 +1032,14 @@ export function LearnClient({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#142130]">
+                      <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-900">
                         {currentWord.word}
                       </h2>
                       <CefrBadge level={currentWord.cefr_level} />
                       <Badge variant="neutral">{currentWord.part_of_speech}</Badge>
                     </div>
                     {currentWord.ipa && (
-                      <p className="mt-1 font-mono text-sm text-[#556372]">
+                      <p className="mt-1 font-mono text-sm text-slate-600">
                         {currentWord.ipa}
                       </p>
                     )}
@@ -1047,13 +1047,13 @@ export function LearnClient({
                   <PronunciationControls text={currentWord.word} />
                 </div>
 
-                <p className="text-base text-[#142130] leading-relaxed">
+                <p className="text-base text-slate-900 leading-relaxed">
                   {currentWord.english_definition}
                 </p>
 
                 {!revealed ? (
-                  <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-4">
-                    <label className="block text-xs font-medium text-[#556372]">
+                  <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <label className="block text-xs font-medium text-slate-600">
                       {dict.learn.practiceRecall}
                     </label>
                     <input
@@ -1067,7 +1067,7 @@ export function LearnClient({
                         }
                       }}
                       placeholder="..."
-                      className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
+                      className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 text-sm focus:outline-none focus:border-indigo-600"
                     />
                     <Button
                       type="button"
@@ -1089,19 +1089,19 @@ export function LearnClient({
                       language={language}
                     />
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                      <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
                           {dict.common.uzbek}
                         </p>
-                        <p className="mt-1 text-base font-medium text-[#142130]">
+                        <p className="mt-1 text-base font-medium text-slate-900">
                           {currentWord.uzbek_translation}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                           {dict.common.russian}
                         </p>
-                        <p className="mt-1 text-base font-medium text-[#142130]">
+                        <p className="mt-1 text-base font-medium text-slate-900">
                           {currentWord.russian_translation}
                         </p>
                       </div>
@@ -1109,17 +1109,17 @@ export function LearnClient({
 
                     {currentWord.examples.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
                           {dict.analyzer.examples}
                         </p>
                         {currentWord.examples.slice(0, 2).map((ex) => (
                           <div
                             key={ex.id}
-                            className="rounded-xl border border-[#e5dfd3] bg-white p-3 text-sm space-y-1"
+                            className="rounded-xl border border-slate-200 bg-white p-3 text-sm space-y-1"
                           >
-                            <p className="text-[#142130]">{ex.english_sentence}</p>
+                            <p className="text-slate-900">{ex.english_sentence}</p>
                             {ex.uzbek_translation && (
-                              <p className="text-xs text-[#134a49]">
+                              <p className="text-xs text-indigo-700">
                                 {ex.uzbek_translation}
                               </p>
                             )}
@@ -1180,24 +1180,24 @@ export function LearnClient({
                         setTableDone(false);
                       }}
                       className={`flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${selected
-                        ? "border-[#1f6e6c] bg-[#edf6f5] shadow-xs"
-                        : "border-[#e5dfd3] bg-white hover:border-[#c8bfae]"
+                        ? "border-indigo-600 bg-indigo-50 shadow-xs"
+                        : "border-slate-200 bg-white hover:border-slate-300"
                         }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <Badge variant={selected ? "teal" : "neutral"}>
                           {pack.cefrBand}
                         </Badge>
-                        <span className="font-mono text-[11px] font-semibold text-[#556372]">
+                        <span className="font-mono text-[11px] font-semibold text-slate-600">
                           {stat.known}/{stat.total}
                         </span>
                       </div>
-                      <p className="text-sm font-semibold leading-snug text-[#142130]">
+                      <p className="text-sm font-semibold leading-snug text-slate-900">
                         {getPackTitle(pack)}
                       </p>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#e5dfd3]">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                         <div
-                          className="h-full bg-[#1f6e6c] transition-all"
+                          className="h-full bg-indigo-600 transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -1228,7 +1228,7 @@ export function LearnClient({
 
                 <CardContent className="space-y-4">
                   {tableDone && (
-                    <div className="rounded-xl border border-[#bfe2cd] bg-[#e8f5ed] p-4 text-sm text-[#1e5c39] flex items-center gap-2.5">
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 flex items-center gap-2.5">
                       <CheckCircle2 className="h-5 w-5 shrink-0" />
                       <span>
                         {dict.learn.sessionComplete} ({tableStudiedCount} ·{" "}
@@ -1239,14 +1239,14 @@ export function LearnClient({
 
                   {!activePack ? (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-pulse">
-                      <div className="h-14 rounded-xl bg-[#efeae0]" />
-                      <div className="h-14 rounded-xl bg-[#efeae0]" />
-                      <div className="h-14 rounded-xl bg-[#efeae0]" />
-                      <div className="h-10 rounded-xl bg-[#efeae0]" />
+                      <div className="h-14 rounded-xl bg-slate-100" />
+                      <div className="h-14 rounded-xl bg-slate-100" />
+                      <div className="h-14 rounded-xl bg-slate-100" />
+                      <div className="h-10 rounded-xl bg-slate-100" />
                     </div>
                   ) : tablePool.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
-                      <p className="text-sm text-[#556372]">
+                    <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center space-y-3">
+                      <p className="text-sm text-slate-600">
                         {labels.emptyTablePool}
                       </p>
                       <Button
@@ -1263,7 +1263,7 @@ export function LearnClient({
                   ) : (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <div className="space-y-1">
-                        <label className="text-xs font-medium text-[#556372]">
+                        <label className="text-xs font-medium text-slate-600">
                           {labels.tableScopeLabel}
                         </label>
                         <Select
@@ -1282,7 +1282,7 @@ export function LearnClient({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-xs font-medium text-[#556372]">
+                        <label className="text-xs font-medium text-slate-600">
                           {dict.vocabulary.filterLevel}
                         </label>
                         <Select
@@ -1303,7 +1303,7 @@ export function LearnClient({
                       </div>
 
                       <div className="space-y-1">
-                        <label className="text-xs font-medium text-[#556372]">
+                        <label className="text-xs font-medium text-slate-600">
                           Batch
                         </label>
                         <Select
@@ -1338,13 +1338,13 @@ export function LearnClient({
           )}
 
           {tableActive && currentTableItem && (
-            <Card className="overflow-hidden border-[#d9d0c1]">
-              <div className="border-b border-[#efeae0] bg-[#faf7f2] px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs text-[#556372]">
-                  <span className="font-medium text-[#134a49]">
+            <Card className="overflow-hidden border-slate-300">
+              <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <span className="font-medium text-indigo-700">
                     {getPackTitle(activePackMeta)}
                   </span>
-                  <span className="font-mono font-semibold text-[#142130]">
+                  <span className="font-mono font-semibold text-slate-900">
                     · {tableIndex + 1} / {tableQueue.length}
                   </span>
                 </div>
@@ -1358,9 +1358,9 @@ export function LearnClient({
                 </Button>
               </div>
 
-              <div className="h-1 bg-[#efeae0]">
+              <div className="h-1 bg-slate-100">
                 <div
-                  className="h-full bg-[#1f6e6c] transition-all duration-300"
+                  className="h-full bg-indigo-600 transition-all duration-300"
                   style={{
                     width: `${((tableIndex + 1) / tableQueue.length) * 100}%`,
                   }}
@@ -1371,14 +1371,14 @@ export function LearnClient({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#142130]">
+                      <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-900">
                         {currentTableItem.word}
                       </h2>
                       <CefrBadge level={currentTableItem.cefrLevel} />
                       <Badge variant="teal">{currentTableItem.tableTag}</Badge>
                     </div>
                     {currentTableItem.ipa && (
-                      <p className="mt-1 font-mono text-sm text-[#556372]">
+                      <p className="mt-1 font-mono text-sm text-slate-600">
                         {currentTableItem.ipa} · {currentTableItem.partOfSpeech}
                       </p>
                     )}
@@ -1411,29 +1411,29 @@ export function LearnClient({
                 </div>
 
                 {tableSaveToast && (
-                  <p className="text-xs font-medium text-[#134a49]">
+                  <p className="text-xs font-medium text-indigo-700">
                     {tableSaveToast}
                   </p>
                 )}
 
                 {currentTableItem.helperForm && (
-                  <div className="rounded-xl border border-[#bfe0dd] bg-[#edf6f5] px-4 py-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
                       {helperColumnLabel}
                     </p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-[#142130]">
+                    <p className="mt-0.5 font-mono text-sm font-semibold text-slate-900">
                       {currentTableItem.helperForm}
                     </p>
                   </div>
                 )}
 
-                <p className="text-base text-[#142130] leading-relaxed">
+                <p className="text-base text-slate-900 leading-relaxed">
                   {currentTableItem.englishDefinition}
                 </p>
 
                 {!tableRevealed ? (
-                  <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-4">
-                    <label className="block text-xs font-medium text-[#556372]">
+                  <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <label className="block text-xs font-medium text-slate-600">
                       {dict.learn.practiceRecall}
                     </label>
                     <input
@@ -1447,7 +1447,7 @@ export function LearnClient({
                         }
                       }}
                       placeholder="..."
-                      className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
+                      className="w-full min-h-11 rounded-xl border border-slate-300 bg-white px-3.5 text-sm focus:outline-none focus:border-indigo-600"
                     />
                     <Button
                       type="button"
@@ -1469,28 +1469,28 @@ export function LearnClient({
                       language={language}
                     />
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
+                      <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
                           {dict.common.uzbek}
                         </p>
-                        <p className="mt-1 text-base font-medium text-[#142130]">
+                        <p className="mt-1 text-base font-medium text-slate-900">
                           {currentTableItem.uzbekTranslation}
                         </p>
                       </div>
-                      <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#556372]">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                           {dict.common.russian}
                         </p>
-                        <p className="mt-1 text-base font-medium text-[#142130]">
+                        <p className="mt-1 text-base font-medium text-slate-900">
                           {currentTableItem.russianTranslation}
                         </p>
                       </div>
                     </div>
 
                     {currentTableItem.exampleSentence && (
-                      <div className="rounded-xl border border-[#e5dfd3] bg-white p-3.5 space-y-1.5">
+                      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-medium text-[#142130]">
+                          <p className="text-sm font-medium text-slate-900">
                             {currentTableItem.exampleSentence}
                           </p>
                           <SpeakButton
@@ -1506,7 +1506,7 @@ export function LearnClient({
                           />
                         </div>
                         {currentTableItem.exampleUzbek && (
-                          <p className="text-xs text-[#134a49]">
+                          <p className="text-xs text-indigo-700">
                             {currentTableItem.exampleUzbek}
                           </p>
                         )}
@@ -1517,17 +1517,17 @@ export function LearnClient({
                       currentTableItem.commonMistakes) && (
                         <div className="grid gap-3 sm:grid-cols-2">
                           {currentTableItem.usageNotes && (
-                            <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1">
-                              <p className="font-semibold text-[#556372]">
+                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+                              <p className="font-semibold text-slate-600">
                                 {labels.usageNote}
                               </p>
-                              <p className="text-[#142130] leading-relaxed">
+                              <p className="text-slate-900 leading-relaxed">
                                 {currentTableItem.usageNotes}
                               </p>
                             </div>
                           )}
                           {currentTableItem.commonMistakes && (
-                            <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs space-y-1 text-[#7d490d]">
+                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs space-y-1 text-amber-700">
                               <p className="font-semibold flex items-center gap-1">
                                 <AlertTriangle className="h-3.5 w-3.5" />
                                 <span>{labels.commonTrap}</span>
