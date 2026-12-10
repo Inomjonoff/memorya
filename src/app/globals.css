@@ -5,37 +5,37 @@
   --font-serif: var(--font-newsreader), Georgia, Cambria, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 
-  --color-paper: #faf8f4;
+  --color-paper: #f6f8fb;
   --color-paper-elevated: #ffffff;
-  --color-paper-muted: #f2efe8;
-  --color-ink: #142130;
-  --color-ink-muted: #556372;
-  --color-ink-subtle: #7c8794;
-  --color-stone-border: #e5dfd3;
-  --color-stone-strong: #d3cab9;
-  --color-teal: #1f6e6c;
-  --color-teal-soft: #e6f2f1;
-  --color-teal-ink: #134a49;
-  --color-ochre: #c27d2c;
-  --color-ochre-soft: #fbf2e3;
-  --color-crimson: #b4433d;
-  --color-crimson-soft: #fae9e8;
-  --color-sage: #2d7a4f;
-  --color-sage-soft: #e8f5ed;
+  --color-paper-muted: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
+  --color-stone-border: #e2e8f0;
+  --color-stone-strong: #cbd5e1;
+  --color-teal: #0d9488;
+  --color-teal-soft: #f0fdfa;
+  --color-teal-ink: #115e59;
+  --color-ochre: #d97706;
+  --color-ochre-soft: #fffbeb;
+  --color-crimson: #dc2626;
+  --color-crimson-soft: #fef2f2;
+  --color-sage: #059669;
+  --color-sage-soft: #ecfdf5;
 }
 
 @layer base {
   html {
-    background-color: #faf8f4;
-    color: #142130;
+    background-color: #f6f8fb;
+    color: #0f172a;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
     touch-action: manipulation;
   }
 
   body {
-    background-color: #faf8f4;
-    color: #142130;
+    background-color: #f6f8fb;
+    color: #0f172a;
     font-family: var(--font-sans);
     min-height: 100dvh;
     overflow-x: hidden;
@@ -50,8 +50,8 @@
   }
 
   ::selection {
-    background-color: #d6ecea;
-    color: #142130;
+    background-color: #ccfbf1;
+    color: #0f172a;
   }
 }
 

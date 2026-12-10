@@ -9,7 +9,6 @@ import {
   Bot,
   Brain,
   CheckCircle2,
-  ClipboardCheck,
   GraduationCap,
   HelpCircle,
   LayoutDashboard,
@@ -57,23 +56,16 @@ const PRACTICE_ITEMS: NavItem[] = [
   { key: "quiz", href: "/quiz", icon: HelpCircle },
 ];
 
-const LIBRARY_ITEMS: NavItem[] = [
+const KNOWLEDGE_ITEMS: NavItem[] = [
   { key: "vocabulary", href: "/vocabulary", icon: BookOpen },
   { key: "grammar", href: "/grammar", icon: ScrollText },
   { key: "instructor", href: "/instructor", icon: Bot },
-];
-
-const INSIGHTS_ITEMS: NavItem[] = [
   { key: "recommendations", href: "/recommendations", icon: Sparkles },
   { key: "statistics", href: "/statistics", icon: BarChart3 },
   { key: "settings", href: "/settings", icon: Settings },
 ];
 
-const ALL_NAV_ITEMS: NavItem[] = [
-  ...PRACTICE_ITEMS,
-  ...LIBRARY_ITEMS,
-  ...INSIGHTS_ITEMS,
-];
+const ALL_NAV_ITEMS: NavItem[] = [...PRACTICE_ITEMS, ...KNOWLEDGE_ITEMS];
 
 export function AppShell({
   userEmail,
@@ -118,19 +110,12 @@ export function AppShell({
     router.refresh();
   }
 
-  const mobilePrimary: NavItem[] = [
-    PRACTICE_ITEMS[0]!,
-    LIBRARY_ITEMS[0]!,
-    PRACTICE_ITEMS[1]!,
-    PRACTICE_ITEMS[2]!,
-  ];
-
   const sectionLabels =
     language === "uz"
-      ? { practice: "Mashg'ulot", library: "Kutubxona", insights: "Tahlil" }
+      ? { practice: "Mashg'ulot", knowledge: "Kutubxona va Tahlil", guestFallback: "O'quvchi" }
       : language === "ru"
-        ? { practice: "Практика", library: "База знаний", insights: "Анализ" }
-        : { practice: "Practice", library: "Library", insights: "Insights" };
+        ? { practice: "Практика", knowledge: "База и Аналитика", guestFallback: "Ученик" }
+        : { practice: "Practice", knowledge: "Library & Insights", guestFallback: "Learner" };
 
   const guestBannerText =
     language === "uz"
@@ -159,15 +144,17 @@ export function AppShell({
 
   const navGroups = [
     { label: sectionLabels.practice, items: PRACTICE_ITEMS },
-    { label: sectionLabels.library, items: LIBRARY_ITEMS },
-    { label: sectionLabels.insights, items: INSIGHTS_ITEMS },
+    { label: sectionLabels.knowledge, items: KNOWLEDGE_ITEMS },
   ];
 
+  const userDisplay =
+    profile?.display_name ?? userEmail ?? sectionLabels.guestFallback;
+
   return (
-    <div className="min-h-dvh bg-[#faf8f4] text-[#142130] flex flex-col lg:flex-row">
+    <div className="min-h-dvh bg-[#f6f8fb] text-slate-900 flex flex-col lg:flex-row">
       {/* Desktop Left Studio Sidebar */}
-      <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[#e5dfd3] bg-[#fbf9f5]">
-        <div className="p-5 border-b border-[#ebe5da]">
+      <aside className="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200/80 bg-white">
+        <div className="px-5 py-4 border-b border-slate-100">
           <Link href="/dashboard" className="block">
             <MemoryaLogo />
           </Link>
@@ -179,7 +166,7 @@ export function AppShell({
         >
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-1">
-              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7c8794]">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                 {group.label}
               </p>
               {group.items.map((item) => {
@@ -195,14 +182,14 @@ export function AppShell({
                     className={cn(
                       "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                       active
-                        ? "bg-[#edf6f5] text-[#134a49] shadow-2xs border border-[#cfe5e3]"
-                        : "text-[#4a5766] hover:bg-[#f2efe8] hover:text-[#142130] border border-transparent",
+                        ? "bg-teal-50 text-teal-800 border border-teal-200/80 shadow-2xs font-semibold"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent",
                     )}
                   >
                     <Icon
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        active ? "text-[#1f6e6c]" : "text-[#718090]",
+                        active ? "text-teal-600" : "text-slate-400",
                       )}
                     />
                     <span className="truncate">{dict.nav[item.key]}</span>
@@ -213,16 +200,16 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="p-4 border-t border-[#ebe5da] space-y-3 bg-[#f7f4ed]/70">
+        <div className="p-4 border-t border-slate-100 space-y-3 bg-slate-50/70">
           {isGuest && (
-            <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf4e7] p-3 space-y-2">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3 space-y-2">
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[11px] font-semibold text-[#8a5415]">
+                <span className="text-[11px] font-semibold text-amber-900">
                   {guestBannerText.badge}
                 </span>
-                <span className="font-mono text-[10px] text-[#8a5415]">7d</span>
+                <span className="font-mono text-[10px] text-amber-700">7d</span>
               </div>
-              <p className="text-[11px] leading-snug text-[#6c4f24]">
+              <p className="text-[11px] leading-snug text-amber-800/90">
                 {guestBannerText.note}
               </p>
               <Button asChild variant="primary" size="sm" className="w-full">
@@ -235,7 +222,7 @@ export function AppShell({
           )}
 
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#647180]">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
               {dict.langSwitch.label}
             </p>
             <InterfaceLanguageSwitch
@@ -246,14 +233,14 @@ export function AppShell({
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1 text-xs">
-            <span className="truncate text-[#556372]">
-              {profile?.display_name ?? userEmail ?? "Learner"}
+            <span className="truncate font-medium text-slate-700">
+              {userDisplay}
             </span>
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#556372] hover:bg-[#e8e3d9] hover:text-[#142130] cursor-pointer"
-              title={isGuest ? guestBannerText.exit : "Sign out"}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 cursor-pointer"
+              title={isGuest ? guestBannerText.exit : dict.common.signOut}
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
@@ -262,9 +249,9 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-72 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-68 flex flex-col min-w-0">
         {/* Top Mobile Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#e5dfd3] bg-[#faf8f4]/95 px-4 py-2.5 backdrop-blur-sm safe-pt lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/90 px-4 py-2.5 backdrop-blur-md safe-pt lg:hidden">
           <Link href="/dashboard">
             <MemoryaLogo compact />
           </Link>
@@ -281,7 +268,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => void triggerSync()}
-                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#d3cab9] bg-white px-2.5 text-xs font-medium text-[#134a49] cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-teal-800 cursor-pointer"
               >
                 <RefreshCw
                   className={cn(
@@ -306,16 +293,16 @@ export function AppShell({
         {isGuest && (
           <Link
             href="/login?upgrade=guest"
-            className="lg:hidden flex items-center justify-between gap-2 border-b border-[#ebd4b0] bg-[#fbf4e7] px-4 py-2 text-xs font-medium text-[#8a5415] hover:bg-[#f7ebd4]"
+            className="lg:hidden flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100/70"
           >
             <span className="truncate">{guestBannerText.mobileCta}</span>
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#1f6e6c]" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-teal-600" />
           </Link>
         )}
 
         {/* Offline Banner */}
         {!isOnline && (
-          <div className="border-b border-[#ebd4b0] bg-[#fbf2e3] px-4 py-2 text-xs text-[#8a5415] flex items-center justify-between gap-2">
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
               <span>{dict.status.offlineReadOnlyNotice}</span>
@@ -328,9 +315,9 @@ export function AppShell({
           </div>
         )}
 
-        {/* Online Sync Bar when pending mutations exist */}
+        {/* Online Sync Bar */}
         {isOnline && syncStatus.pendingCount > 0 && (
-          <div className="border-b border-[#bfe0dd] bg-[#eef7f6] px-4 py-2 text-xs text-[#134a49] flex items-center justify-between gap-2">
+          <div className="border-b border-teal-200 bg-teal-50 px-4 py-2 text-xs text-teal-900 flex items-center justify-between gap-2">
             <span>
               {syncStatus.isSyncing
                 ? dict.status.syncing
@@ -356,7 +343,7 @@ export function AppShell({
 
         {/* Migrated Guest Progress Success Toast */}
         {guestMigratedNotice && (
-          <div className="border-b border-[#bfe2cd] bg-[#e8f5ed] px-4 py-2.5 text-xs text-[#1e5c39] flex items-center justify-between gap-2">
+          <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900 flex items-center justify-between gap-2">
             <span className="flex items-center gap-2 font-medium">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{guestMigratedNotice}</span>
@@ -364,8 +351,8 @@ export function AppShell({
             <button
               type="button"
               onClick={dismissGuestMigratedNotice}
-              aria-label="Close"
-              className="p-1 text-[#1e5c39] hover:opacity-75 cursor-pointer"
+              aria-label={dict.common.close}
+              className="p-1 text-emerald-800 hover:opacity-75 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -380,13 +367,15 @@ export function AppShell({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-30 border-t border-[#e5dfd3] bg-[#faf8f4]/95 backdrop-blur-md safe-pb lg:hidden"
+        className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/90 bg-white/95 backdrop-blur-md safe-pb lg:hidden"
       >
         <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
-          {mobilePrimary.map((item) => {
+          {PRACTICE_ITEMS.map((item) => {
             const Icon = item.icon;
             const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+              pathname === item.href ||
+              (item.href !== "/dashboard" &&
+                pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}
@@ -394,7 +383,7 @@ export function AppShell({
                 onClick={() => setMoreOpen(false)}
                 className={cn(
                   "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors",
-                  active ? "text-[#1f6e6c]" : "text-[#647180]",
+                  active ? "text-teal-700 font-semibold" : "text-slate-500",
                 )}
               >
                 <Icon className="h-5 w-5" />
@@ -410,7 +399,7 @@ export function AppShell({
             onClick={() => setMoreOpen((v) => !v)}
             className={cn(
               "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer",
-              moreOpen ? "text-[#1f6e6c]" : "text-[#647180]",
+              moreOpen ? "text-teal-700 font-semibold" : "text-slate-500",
             )}
           >
             <MoreHorizontal className="h-5 w-5" />
@@ -419,33 +408,33 @@ export function AppShell({
         </div>
       </nav>
 
-      {/* Mobile "More" Sheet */}
+      {/* Mobile "More" Drawer Sheet */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#142130]/35 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-xs lg:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="absolute bottom-16 inset-x-3 mb-2 rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-4 shadow-xl space-y-4 max-h-[75dvh] overflow-y-auto"
+            className="absolute bottom-16 inset-x-3 mb-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl space-y-4 max-h-[75dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <span className="font-serif text-base font-semibold">
-                {profile?.display_name ?? userEmail ?? "MEMORYA"}
+              <span className="font-serif text-base font-semibold text-slate-900">
+                {userDisplay}
               </span>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label={dict.common.close}
-                className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-[#f2efe8]"
+                className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {isGuest && (
-              <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf4e7] p-3 flex items-center justify-between gap-2">
-                <span className="text-xs text-[#8a5415]">{guestBannerText.note}</span>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-center justify-between gap-2">
+                <span className="text-xs text-amber-900">{guestBannerText.note}</span>
                 <Button asChild size="sm" variant="primary">
                   <Link href="/login?upgrade=guest" onClick={() => setMoreOpen(false)}>
                     {guestBannerText.cta}
@@ -456,7 +445,7 @@ export function AppShell({
 
             <div className="grid grid-cols-2 gap-2">
               {ALL_NAV_ITEMS.filter(
-                (i) => !mobilePrimary.some((m) => m.href === i.href),
+                (i) => !PRACTICE_ITEMS.some((p) => p.href === i.href),
               ).map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -468,27 +457,18 @@ export function AppShell({
                     className={cn(
                       "flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium",
                       active
-                        ? "border-[#1f6e6c] bg-[#edf6f5] text-[#134a49]"
-                        : "border-[#e5dfd3] bg-white text-[#142130]",
+                        ? "border-teal-500 bg-teal-50 text-teal-800"
+                        : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
                     )}
                   >
-                    <Icon className="h-4 w-4 text-[#1f6e6c] shrink-0" />
+                    <Icon className="h-4 w-4 text-teal-600 shrink-0" />
                     <span className="truncate">{dict.nav[item.key]}</span>
                   </Link>
                 );
               })}
-
-              <Link
-                href="/vocabulary?tab=tables"
-                onClick={() => setMoreOpen(false)}
-                className="flex min-h-11 items-center gap-2.5 rounded-xl border border-[#e5dfd3] bg-white px-3 py-2 text-sm font-medium text-[#142130]"
-              >
-                <ClipboardCheck className="h-4 w-4 text-[#1f6e6c] shrink-0" />
-                <span className="truncate">Tables</span>
-              </Link>
             </div>
 
-            <div className="pt-2 border-t border-[#e5dfd3] flex items-center justify-between gap-3">
+            <div className="pt-2 border-t border-slate-200 flex items-center justify-between gap-3">
               <InterfaceLanguageSwitch
                 value={language}
                 onChange={setLanguage}
@@ -502,7 +482,7 @@ export function AppShell({
                 onClick={() => void handleSignOut()}
               >
                 <LogOut className="h-4 w-4" />
-                <span>{isGuest ? guestBannerText.exit : "Sign out"}</span>
+                <span>{isGuest ? guestBannerText.exit : dict.common.signOut}</span>
               </Button>
             </div>
           </div>

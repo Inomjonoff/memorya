@@ -41,6 +41,7 @@ import {
 import type { AiBatchEntry, GeminiWordAnalysis } from "@/lib/validation/schemas";
 import type {
   CefrLevelCode,
+  InterfaceLanguage,
   SourceDictionary,
   WordBundle,
 } from "@/types/database";
@@ -48,12 +49,188 @@ import type {
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const PRESET_COUNTS = [10, 25, 50, 100] as const;
 
-const PROMPT_SUGGESTIONS = [
-  "Menga 100 ta A1 level kundalik lug'at qo'shib ber",
-  "30 ta B1 kundalik fe'l va frazalar tayyorlab ber",
-  "25 ta B2 biznes va ish bo'yicha so'zlar",
-  "20 ta C1 akademik va IELTS so'zlar",
-] as const;
+const PROMPT_SUGGESTIONS: Record<InterfaceLanguage, readonly string[]> = {
+  uz: [
+    "Menga 100 ta A1 level kundalik lug'at qo'shib ber",
+    "30 ta B1 kundalik fe'l va frazalar tayyorlab ber",
+    "25 ta B2 biznes va ish bo'yicha so'zlar",
+    "20 ta C1 akademik va IELTS so'zlar",
+  ],
+  ru: [
+    "Подбери 100 базовых слов уровня A1 с переводом",
+    "30 полезных глаголов и фраз уровня B1",
+    "25 бизнес-слов уровня B2 для работы",
+    "20 академических слов C1 для IELTS",
+  ],
+  en: [
+    "Give me 100 everyday A1 words with Uzbek and Russian translations",
+    "30 practical B1 daily verbs and phrases",
+    "25 B2 business and workplace vocabulary words",
+    "20 C1 academic and IELTS words",
+  ],
+};
+
+const ANALYZER_COPY: Record<
+  InterfaceLanguage,
+  {
+    emptyMovieError: string;
+    chunkTranslating: (idx: number, total: number) => string;
+    movieError: string;
+    packStageProgress: (idx: number, total: number, done: number, goal: number) => string;
+    packPreparing: (goal: number) => string;
+    packPartialError: (err: string | undefined, count: number) => string;
+    packCreateError: string;
+    autoSavedSummary: (saved: number, skipped: number) => string;
+    allSkippedSummary: (skipped: number) => string;
+    networkError: string;
+    saveSelectedError: string;
+    selectedSavedSummary: (saved: number, skipped: number) => string;
+    serverSaveNetworkError: string;
+    sourceDictLabel: string;
+    sourceDictDefault: string;
+    detectedTerms: (n: number) => string;
+    offlineDraftsLabel: string;
+    viewExisting: string;
+    batchResultsCount: (n: number) => string;
+    batchAutoSavedHint: string;
+    batchManualHint: string;
+    clearSelection: string;
+    selectAll: string;
+    savedBadge: string;
+    existsBadge: string;
+    openCard: string;
+    wordPhraseLabel: string;
+    englishDefLabel: string;
+    cefrCalibration: string;
+    saveError: string;
+    wordSavedToast: (word: string) => string;
+    saveTimeoutToast: string;
+  }
+> = {
+  uz: {
+    emptyMovieError:
+      "Kamida bitta inglizcha so'z yoki ibora kiriting (vergul yoki yangi qatordan ajrating).",
+    chunkTranslating: (idx, total) => `${idx}/${total}-qism tarjima qilinmoqda...`,
+    movieError: "So'zlarni tarjima qilishda xatolik yuz berdi.",
+    packStageProgress: (idx, total, done, goal) =>
+      `${idx}/${total}-bosqich tayyorlanmoqda (${done}/${goal})...`,
+    packPreparing: (goal) => `${goal} ta so'z tayyorlanmoqda...`,
+    packPartialError: (err, count) =>
+      `${err || "Keyingi qismda xatolik"} (birinchi ${count} ta so'z olindi).`,
+    packCreateError: "So'zlar to'plamini yaratib bo'lmadi.",
+    autoSavedSummary: (saved, skipped) =>
+      `${saved} ta yangi so'z tarjimalari bilan bazaga qo'shildi${skipped > 0 ? ` (${skipped} ta avvaldan bor so'z o'tkazib yuborildi)` : ""}.`,
+    allSkippedSummary: (skipped) =>
+      `Kiritilgan ${skipped} ta so'zning barchasi lug'atingizda allaqachon mavjud.`,
+    networkError: "Tarmoq xatosi. Internet aloqasini tekshirib qayta urining.",
+    saveSelectedError: "Tanlangan so'zlarni saqlashda xatolik.",
+    selectedSavedSummary: (saved, skipped) =>
+      `${saved} ta so'z lug'atingizga qo'shildi${skipped > 0 ? ` (${skipped} ta dublikat o'tkazib yuborildi)` : ""}.`,
+    serverSaveNetworkError: "Serverga saqlashda tarmoq xatosi yuz berdi.",
+    sourceDictLabel: "Manba lug'at (ixtiyoriy):",
+    sourceDictDefault: "— Umumiy lug'at / avtomatik —",
+    detectedTerms: (n) => `${n} ta so'z / ibora aniqlandi`,
+    offlineDraftsLabel: "Oflayn saqlangan so'zlar (tahlilga tayyor):",
+    viewExisting: "Mavjud so'zni ochish →",
+    batchResultsCount: (n) => `${n} ta natija`,
+    batchAutoSavedHint:
+      "Barcha yangi so'zlar tarjimalari va misollari bilan lug'atingizga saqlandi.",
+    batchManualHint: "Saqlamoqchi bo'lgan so'zlaringizni belgilab, tasdiqlang.",
+    clearSelection: "Tanlovni bekor qilish",
+    selectAll: "Barchasini tanlash",
+    savedBadge: "Saqlandi",
+    existsBadge: "Mavjud",
+    openCard: "Kartochkani ochish →",
+    wordPhraseLabel: "So'z yoki ibora",
+    englishDefLabel: "Inglizcha ta'rif",
+    cefrCalibration: "CEFR izohi",
+    saveError: "So'zni saqlab bo'lmadi.",
+    wordSavedToast: (word) => `"${word}" lug'atingizga qo'shildi!`,
+    saveTimeoutToast: "Serverga saqlashda tarmoq xatosi yuz berdi.",
+  },
+  ru: {
+    emptyMovieError:
+      "Введите хотя бы одно английское слово или фразу (через запятую или с новой строки).",
+    chunkTranslating: (idx, total) => `Переводится часть ${idx} из ${total}...`,
+    movieError: "Не удалось перевести список слов.",
+    packStageProgress: (idx, total, done, goal) =>
+      `Этап ${idx}/${total}: подготовлено ${done} из ${goal}...`,
+    packPreparing: (goal) => `Подготовка ${goal} слов...`,
+    packPartialError: (err, count) =>
+      `${err || "Ошибка в следующей части"} (получены первые ${count} слов).`,
+    packCreateError: "Не удалось создать набор слов.",
+    autoSavedSummary: (saved, skipped) =>
+      `Добавлено ${saved} новых слов с переводами${skipped > 0 ? ` (пропущено ${skipped} уже существующих)` : ""}.`,
+    allSkippedSummary: (skipped) =>
+      `Все ${skipped} введённых слов уже есть в вашем словаре.`,
+    networkError: "Ошибка сети. Проверьте подключение и попробуйте снова.",
+    saveSelectedError: "Не удалось сохранить выбранные слова.",
+    selectedSavedSummary: (saved, skipped) =>
+      `В словарь добавлено ${saved} слов${skipped > 0 ? ` (дубликатов пропущено: ${skipped})` : ""}.`,
+    serverSaveNetworkError: "Ошибка сети при сохранении на сервер.",
+    sourceDictLabel: "Словарь-источник (необязательно):",
+    sourceDictDefault: "— Общий словарь / автоматически —",
+    detectedTerms: (n) => `Обнаружено слов / фраз: ${n}`,
+    offlineDraftsLabel: "Сохранённые офлайн-запросы (готовы к анализу):",
+    viewExisting: "Открыть существующее слово →",
+    batchResultsCount: (n) => `Результатов: ${n}`,
+    batchAutoSavedHint:
+      "Все новые слова с переводами и примерами сохранены в ваш словарь.",
+    batchManualHint: "Отметьте нужные слова и подтвердите сохранение.",
+    clearSelection: "Снять выбор",
+    selectAll: "Выбрать все",
+    savedBadge: "Сохранено",
+    existsBadge: "Есть в базе",
+    openCard: "Открыть карточку →",
+    wordPhraseLabel: "Слово или фраза",
+    englishDefLabel: "Английское определение",
+    cefrCalibration: "Обоснование CEFR",
+    saveError: "Не удалось сохранить слово.",
+    wordSavedToast: (word) => `«${word}» добавлено в ваш словарь!`,
+    saveTimeoutToast: "Ошибка сети при сохранении.",
+  },
+  en: {
+    emptyMovieError:
+      "Enter at least one English word or phrase (separated by commas or new lines).",
+    chunkTranslating: (idx, total) => `Translating part ${idx} of ${total}...`,
+    movieError: "Failed to translate word list.",
+    packStageProgress: (idx, total, done, goal) =>
+      `Generating batch ${idx}/${total} (${done}/${goal} ready)...`,
+    packPreparing: (goal) => `Preparing ${goal} words...`,
+    packPartialError: (err, count) =>
+      `${err || "Error in follow-up batch"} (kept first ${count} words).`,
+    packCreateError: "Could not generate vocabulary pack.",
+    autoSavedSummary: (saved, skipped) =>
+      `Added ${saved} new words with translations${skipped > 0 ? ` (${skipped} already in library skipped)` : ""}.`,
+    allSkippedSummary: (skipped) =>
+      `All ${skipped} entered terms are already in your vocabulary.`,
+    networkError: "Network error. Check your internet connection and retry.",
+    saveSelectedError: "Failed to save selected words.",
+    selectedSavedSummary: (saved, skipped) =>
+      `Added ${saved} words to your library${skipped > 0 ? ` (${skipped} duplicates skipped)` : ""}.`,
+    serverSaveNetworkError: "Network error while saving to server.",
+    sourceDictLabel: "Source dictionary (optional):",
+    sourceDictDefault: "— General library / auto —",
+    detectedTerms: (n) => `${n} terms / phrases detected`,
+    offlineDraftsLabel: "Saved offline entries ready to analyze:",
+    viewExisting: "View existing entry →",
+    batchResultsCount: (n) => `${n} results`,
+    batchAutoSavedHint:
+      "All new words were saved to your library with translations and examples.",
+    batchManualHint: "Select the words you want to keep and approve to save.",
+    clearSelection: "Clear selection",
+    selectAll: "Select all",
+    savedBadge: "Saved",
+    existsBadge: "Exists",
+    openCard: "Open card →",
+    wordPhraseLabel: "Word / Phrase",
+    englishDefLabel: "English Definition",
+    cefrCalibration: "CEFR calibration",
+    saveError: "Could not save analyzed word.",
+    wordSavedToast: (word) => `"${word}" saved to your vocabulary!`,
+    saveTimeoutToast: "Failed to save word to server.",
+  },
+};
 
 interface BatchResultEntry extends AiBatchEntry {
   alreadyExists?: boolean;
@@ -70,6 +247,8 @@ export function AiWordAnalyzer({
   onWordsSaved?: (words: WordBundle[]) => void;
 }) {
   const { dict, language, isOnline, isGuest } = useAppContext();
+  const ui = ANALYZER_COPY[language];
+  const suggestions = PROMPT_SUGGESTIONS[language];
   const [mode, setMode] = useState<AnalyzerInputMode>("single");
   const [targetUnitId, setTargetUnitId] = useState<string>("");
 
@@ -148,9 +327,7 @@ export function AiWordAnalyzer({
       if (targetMode === "movie_words") {
         const terms = parseMovieWordsList(cleanInput, 60);
         if (terms.length === 0) {
-          setErrorMsg(
-            "Kamida bitta inglizcha so'z yoki ibora kiriting (vergul yoki yangi qatordan ajrating).",
-          );
+          setErrorMsg(ui.emptyMovieError);
           return;
         }
 
@@ -161,9 +338,7 @@ export function AiWordAnalyzer({
 
         for (let i = 0; i < chunks.length; i += 1) {
           if (chunks.length > 1) {
-            setBatchProgress(
-              `${i + 1}/${chunks.length}-qism tarjima qilinmoqda...`,
-            );
+            setBatchProgress(ui.chunkTranslating(i + 1, chunks.length));
           } else {
             setBatchProgress(null);
           }
@@ -193,7 +368,7 @@ export function AiWordAnalyzer({
           };
 
           if (!res.ok) {
-            setErrorMsg(payload.error || "So'zlarni tarjima qilishda xatolik yuz berdi.");
+            setErrorMsg(payload.error || ui.movieError);
             return;
           }
 
@@ -242,8 +417,13 @@ export function AiWordAnalyzer({
           const chunkTarget = batchCounts[i]!;
           setBatchProgress(
             batchCounts.length > 1
-              ? `${i + 1}/${batchCounts.length}-bosqich tayyorlanmoqda (${accumulatedEntries.length}/${goalCount})...`
-              : `${goalCount} ta so'z tayyorlanmoqda...`,
+              ? ui.packStageProgress(
+                  i + 1,
+                  batchCounts.length,
+                  accumulatedEntries.length,
+                  goalCount,
+                )
+              : ui.packPreparing(goalCount),
           );
 
           const res = await fetch("/api/ai/generate-pack", {
@@ -271,12 +451,10 @@ export function AiWordAnalyzer({
 
           if (!res.ok) {
             if (accumulatedEntries.length > 0) {
-              setErrorMsg(
-                `${payload.error || "Keyingi qismda xatolik"} (birinchi ${accumulatedEntries.length} ta so'z olindi).`,
-              );
+              setErrorMsg(ui.packPartialError(payload.error, accumulatedEntries.length));
               break;
             }
-            setErrorMsg(payload.error || "So'zlar to'plamini yaratib bo'lmadi.");
+            setErrorMsg(payload.error || ui.packCreateError);
             return;
           }
 
@@ -325,20 +503,16 @@ export function AiWordAnalyzer({
 
       if (autoSave) {
         if (accumulatedSaved.length > 0) {
-          setSuccessMsg(
-            `${accumulatedSaved.length} ta yangi so'z tarjimalari bilan bazaga qo'shildi${totalSkipped > 0 ? ` (${totalSkipped} ta avvaldan bor so'z o'tkazib yuborildi)` : ""}.`,
-          );
+          setSuccessMsg(ui.autoSavedSummary(accumulatedSaved.length, totalSkipped));
           if (targetMode === "movie_words") {
             setMovieText("");
           }
         } else if (totalSkipped > 0) {
-          setSuccessMsg(
-            `Kiritilgan ${totalSkipped} ta so'zning barchasi lug'atingizda allaqachon mavjud.`,
-          );
+          setSuccessMsg(ui.allSkippedSummary(totalSkipped));
         }
       }
     } catch {
-      setErrorMsg("Tarmoq xatosi. Internet aloqasini tekshirib qayta urining.");
+      setErrorMsg(ui.networkError);
     } finally {
       setBatchBusy(false);
       setBatchProgress(null);
@@ -377,7 +551,7 @@ export function AiWordAnalyzer({
       };
 
       if (!res.ok) {
-        setErrorMsg(payload.error || "Tanlangan so'zlarni saqlashda xatolik.");
+        setErrorMsg(payload.error || ui.saveSelectedError);
         return;
       }
 
@@ -395,12 +569,10 @@ export function AiWordAnalyzer({
       }
 
       const skippedCount = payload.skippedDuplicates?.length ?? 0;
-      setSuccessMsg(
-        `${savedList.length} ta so'z lug'atingizga qo'shildi${skippedCount > 0 ? ` (${skippedCount} ta dublikat o'tkazib yuborildi)` : ""}.`,
-      );
+      setSuccessMsg(ui.selectedSavedSummary(savedList.length, skippedCount));
       setSelectedIndices(new Set());
     } catch {
-      setErrorMsg("Serverga saqlashda tarmoq xatosi yuz berdi.");
+      setErrorMsg(ui.serverSaveNetworkError);
     } finally {
       setSavingSelected(false);
     }
@@ -486,57 +658,86 @@ export function AiWordAnalyzer({
     setErrorMsg(null);
 
     try {
+      const cleanWord = preview.originalWord.trim().slice(0, 120);
+      const cleanLemma = preview.lemma.trim().slice(0, 120) || cleanWord;
+      const cleanPos = preview.partOfSpeech.trim().slice(0, 60) || "word";
+      const cleanUz = preview.uzbekTranslation.trim().slice(0, 400);
+      const cleanRu = preview.russianTranslation.trim().slice(0, 400);
+      const cleanDef = preview.englishDefinition.trim().slice(0, 1000);
+
+      const cleanExamples = preview.examples
+        .map((ex) => ({
+          english_sentence: ex.englishSentence.trim().slice(0, 500),
+          uzbek_translation: ex.uzbekTranslation.trim().slice(0, 500),
+          russian_translation: ex.russianTranslation.trim().slice(0, 500),
+        }))
+        .filter((ex) => ex.english_sentence.length >= 3);
+
+      const cleanRelations = [
+        ...preview.wordFamily.map((t) => ({
+          relation_type: "word_family" as const,
+          related_term: t.trim().slice(0, 120),
+        })),
+        ...preview.synonyms.map((t) => ({
+          relation_type: "synonym" as const,
+          related_term: t.trim().slice(0, 120),
+        })),
+        ...preview.antonyms.map((t) => ({
+          relation_type: "antonym" as const,
+          related_term: t.trim().slice(0, 120),
+        })),
+        ...preview.commonCollocations.map((t) => ({
+          relation_type: "collocation" as const,
+          related_term: t.trim().slice(0, 120),
+        })),
+        ...preview.relatedVocabulary.map((t) => ({
+          relation_type: "related" as const,
+          related_term: t.trim().slice(0, 120),
+        })),
+      ].filter((r) => r.related_term.length >= 1);
+
       const res = await fetch("/api/vocabulary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          word: preview.originalWord,
-          lemma: preview.lemma,
-          ipa: preview.ipa,
-          part_of_speech: preview.partOfSpeech,
+          word: cleanWord,
+          lemma: cleanLemma,
+          ipa: preview.ipa.trim().slice(0, 120),
+          part_of_speech: cleanPos,
           cefr_level: preview.cefrLevel,
           cefr_confidence: preview.cefrConfidence,
           source_type: "gemini",
           unit_id: targetUnitId || null,
-          english_definition: preview.englishDefinition,
-          uzbek_translation: preview.uzbekTranslation,
-          russian_translation: preview.russianTranslation,
-          usage_notes: preview.usageNotes,
-          common_mistakes: preview.commonMistakes,
-          difficulty_explanation: preview.difficultyExplanation,
+          english_definition:
+            cleanDef.length >= 2 ? cleanDef : `Meaning of "${cleanWord}".`,
+          uzbek_translation: cleanUz || cleanRu || cleanWord,
+          russian_translation: cleanRu || cleanUz || cleanWord,
+          usage_notes: preview.usageNotes.trim().slice(0, 1500),
+          common_mistakes: preview.commonMistakes.trim().slice(0, 1500),
+          difficulty_explanation: preview.difficultyExplanation
+            .trim()
+            .slice(0, 1500),
           ai_metadata: {
-            senses: preview.additionalSenses,
-            cefrConfidenceReason: preview.cefrConfidenceReason,
+            senses: preview.additionalSenses
+              .filter(
+                (s) =>
+                  s.englishDefinition.trim().length >= 2 &&
+                  (s.uzbekTranslation.trim() || s.russianTranslation.trim()),
+              )
+              .slice(0, 4)
+              .map((s) => ({
+                ...s,
+                uzbekTranslation:
+                  s.uzbekTranslation.trim() || s.russianTranslation.trim(),
+                russianTranslation:
+                  s.russianTranslation.trim() || s.uzbekTranslation.trim(),
+              })),
+            cefrConfidenceReason: preview.cefrConfidenceReason.slice(0, 500),
             model: modelUsed ?? undefined,
             analyzedAt: new Date().toISOString(),
           },
-          examples: preview.examples.map((ex) => ({
-            english_sentence: ex.englishSentence,
-            uzbek_translation: ex.uzbekTranslation,
-            russian_translation: ex.russianTranslation,
-          })),
-          relations: [
-            ...preview.wordFamily.map((t) => ({
-              relation_type: "word_family" as const,
-              related_term: t,
-            })),
-            ...preview.synonyms.map((t) => ({
-              relation_type: "synonym" as const,
-              related_term: t,
-            })),
-            ...preview.antonyms.map((t) => ({
-              relation_type: "antonym" as const,
-              related_term: t,
-            })),
-            ...preview.commonCollocations.map((t) => ({
-              relation_type: "collocation" as const,
-              related_term: t,
-            })),
-            ...preview.relatedVocabulary.map((t) => ({
-              relation_type: "related" as const,
-              related_term: t,
-            })),
-          ],
+          examples: cleanExamples,
+          relations: cleanRelations,
         }),
       });
 
@@ -551,16 +752,16 @@ export function AiWordAnalyzer({
         if (payload.duplicate && payload.existingWordId) {
           setDuplicateWordId(payload.existingWordId);
         }
-        setErrorMsg(payload.error || "Could not save analyzed word.");
+        setErrorMsg(payload.error || ui.saveError);
         return;
       }
 
       onWordSaved(payload.word);
-      setSuccessMsg(`"${payload.word.word}" saved to your vocabulary!`);
+      setSuccessMsg(ui.wordSavedToast(payload.word.word));
       setPreview(null);
       setTerm("");
     } catch {
-      setErrorMsg("Failed to save word to server.");
+      setErrorMsg(ui.saveTimeoutToast);
     } finally {
       setSaving(false);
     }
@@ -633,17 +834,17 @@ export function AiWordAnalyzer({
           </div>
 
           {dictionaries.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dfd3] bg-[#faf8f4] px-3 py-2">
-              <span className="text-xs font-medium text-[#556372]">
-                Manba lug&apos;at (ixtiyoriy):
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+              <span className="text-xs font-medium text-slate-600">
+                {ui.sourceDictLabel}
               </span>
               <Select
-                aria-label="Target source dictionary"
+                aria-label={ui.sourceDictLabel}
                 value={targetUnitId}
                 onChange={(e) => setTargetUnitId(e.target.value)}
                 className="sm:max-w-xs h-9 text-xs"
               >
-                <option value="">— Umumiy lug&apos;at / avtomatik —</option>
+                <option value="">{ui.sourceDictDefault}</option>
                 {dictionaries.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.title} ({d.word_count})
@@ -717,7 +918,7 @@ export function AiWordAnalyzer({
               />
 
               <div className="flex flex-wrap gap-1.5">
-                {PROMPT_SUGGESTIONS.map((suggestion) => (
+                {suggestions.map((suggestion) => (
                   <button
                     key={suggestion}
                     type="button"
@@ -727,7 +928,7 @@ export function AiWordAnalyzer({
                         extractRequestedCountFromPrompt(suggestion, 30),
                       );
                     }}
-                    className="min-h-9 rounded-full border border-[#e5dfd3] bg-[#faf8f4] px-3 py-1 text-xs text-[#556372] hover:border-[#1f6e6c]/40 hover:text-[#142130] cursor-pointer"
+                    className="min-h-9 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600 hover:border-teal-500/50 hover:text-slate-900 cursor-pointer"
                   >
                     {suggestion}
                   </button>
@@ -835,7 +1036,7 @@ export function AiWordAnalyzer({
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <Badge variant="neutral" className="font-mono">
-                  {detectedMovieTerms.length} ta so&apos;z / ibora aniqlandi
+                  {ui.detectedTerms(detectedMovieTerms.length)}
                 </Badge>
 
                 <Button
@@ -863,8 +1064,8 @@ export function AiWordAnalyzer({
 
           {mode === "single" && drafts.length > 0 && (
             <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 space-y-2">
-              <p className="text-xs font-medium text-[#556372]">
-                Saved offline entries ready to analyze:
+              <p className="text-xs font-medium text-slate-600">
+                {ui.offlineDraftsLabel}
               </p>
               <div className="flex flex-wrap gap-2">
                 {drafts.map((d) => (
@@ -894,7 +1095,7 @@ export function AiWordAnalyzer({
                     href={`/vocabulary/${duplicateWordId}`}
                     className="inline-block font-semibold underline"
                   >
-                    View existing entry →
+                    {ui.viewExisting}
                   </Link>
                 )}
               </div>
@@ -918,7 +1119,7 @@ export function AiWordAnalyzer({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="teal">
-                    {batchEntries.length} ta natija
+                    {ui.batchResultsCount(batchEntries.length)}
                     {batchSummary ? " · Dictionary Base / EmirAI" : ""}
                   </Badge>
                   {batchSummary && batchSummary.cacheHitsCount > 0 && (
@@ -931,10 +1132,8 @@ export function AiWordAnalyzer({
                     </Badge>
                   )}
                 </div>
-                <p className="mt-1.5 text-xs text-[#556372]">
-                  {autoSave
-                    ? "Barcha yangi so'zlar tarjimalari va misollari bilan lug'atingizga saqlandi."
-                    : "Saqlamoqchi bo'lgan so'zlaringizni belgilab, tasdiqlang."}
+                <p className="mt-1.5 text-xs text-slate-600">
+                  {autoSave ? ui.batchAutoSavedHint : ui.batchManualHint}
                 </p>
               </div>
 
@@ -956,7 +1155,7 @@ export function AiWordAnalyzer({
                       }
                     }}
                   >
-                    {selectedIndices.size > 0 ? "Tanlovni bekor qilish" : "Barchasini tanlash"}
+                    {selectedIndices.size > 0 ? ui.clearSelection : ui.selectAll}
                   </Button>
                   <Button
                     type="button"
@@ -1023,10 +1222,10 @@ export function AiWordAnalyzer({
                         <CefrBadge level={entry.cefrLevel} />
                         <Badge variant="neutral">{entry.partOfSpeech}</Badge>
                         {isSaved && (
-                          <Badge variant="teal">Saqlandi</Badge>
+                          <Badge variant="teal">{ui.savedBadge}</Badge>
                         )}
                         {entry.alreadyExists && !isSaved && (
-                          <Badge variant="ochre">Mavjud</Badge>
+                          <Badge variant="ochre">{ui.existsBadge}</Badge>
                         )}
                       </div>
                       {entry.ipa && (
@@ -1075,9 +1274,9 @@ export function AiWordAnalyzer({
                     <div className="pt-1 text-right">
                       <Link
                         href={`/vocabulary/${entry.savedWordId}`}
-                        className="text-xs font-medium text-[#1f6e6c] hover:underline"
+                        className="text-xs font-medium text-teal-700 hover:underline"
                       >
-                        Kartochkani ochish →
+                        {ui.openCard}
                       </Link>
                     </div>
                   )}
@@ -1125,7 +1324,7 @@ export function AiWordAnalyzer({
                   href={`/vocabulary/${duplicateWordId}`}
                   className="font-semibold underline"
                 >
-                  Open existing →
+                  {ui.viewExisting}
                 </Link>
               </div>
             )}
@@ -1133,7 +1332,7 @@ export function AiWordAnalyzer({
             {/* Editable Core Header */}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
-                <label className="text-xs font-medium text-[#556372]">Word / Phrase</label>
+                <label className="text-xs font-medium text-slate-600">{ui.wordPhraseLabel}</label>
                 <div className="space-y-1.5">
                   <Input
                     value={preview.originalWord}
@@ -1195,8 +1394,8 @@ export function AiWordAnalyzer({
             {/* Definitions & Translations */}
             <div className="grid gap-3 md:grid-cols-3">
               <div className="space-y-1 md:col-span-3">
-                <label className="text-xs font-medium text-[#556372]">
-                  English Definition
+                <label className="text-xs font-medium text-slate-600">
+                  {ui.englishDefLabel}
                 </label>
                 <Textarea
                   value={preview.englishDefinition}
@@ -1304,8 +1503,8 @@ export function AiWordAnalyzer({
                 <p className="text-xs leading-relaxed text-[#556372]">
                   {preview.difficultyExplanation}
                 </p>
-                <p className="text-[11px] text-[#134a49] pt-1">
-                  CEFR calibration: {preview.cefrConfidenceReason}
+                <p className="text-[11px] text-teal-800 pt-1">
+                  {ui.cefrCalibration}: {preview.cefrConfidenceReason}
                 </p>
               </div>
             </div>

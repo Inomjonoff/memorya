@@ -134,6 +134,7 @@ const WordCard = memo(function WordCard({
   unitInfo,
   canModify,
   isEditingLoading,
+  detailsLabel,
   onEdit,
   onDelete,
 }: {
@@ -143,12 +144,13 @@ const WordCard = memo(function WordCard({
   unitInfo: { book_number: number | null; unit_number: number | null; title: string } | null;
   canModify: boolean;
   isEditingLoading: boolean;
+  detailsLabel: string;
   onEdit: (item: WordBundle) => void;
   onDelete: (item: WordBundle) => void;
 }) {
   const status = item.progress?.status ?? "new";
   return (
-    <Card className="flex flex-col justify-between transition-colors hover:border-[#c8bfae]">
+    <Card className="flex flex-col justify-between transition-colors hover:border-slate-300">
       <CardContent className="p-4 sm:p-5 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -202,11 +204,11 @@ const WordCard = memo(function WordCard({
           {item.english_definition}
         </p>
 
-        <div className="rounded-xl bg-[#faf8f4] border border-[#efeae0] p-2.5 text-xs space-y-1">
-          <p className="text-[#134a49] font-medium">
+        <div className="rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-xs space-y-1">
+          <p className="text-teal-800 font-medium">
             UZ: {item.uzbek_translation}
           </p>
-          <p className="text-[#556372]">RU: {item.russian_translation}</p>
+          <p className="text-slate-600">RU: {item.russian_translation}</p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
@@ -235,9 +237,9 @@ const WordCard = memo(function WordCard({
 
           <Link
             href={`/vocabulary/${item.id}`}
-            className="font-medium text-[#1f6e6c] hover:underline py-1"
+            className="font-medium text-teal-700 hover:underline py-1"
           >
-            Details →
+            {detailsLabel} →
           </Link>
         </div>
       </CardContent>
@@ -514,6 +516,12 @@ export function VocabularyClient({
       : language === "ru"
         ? "Словари"
         : "Dictionaries";
+  const detailsLabel =
+    language === "uz"
+      ? "Batafsil"
+      : language === "ru"
+        ? "Подробнее"
+        : "Details";
 
   return (
     <div className="space-y-5">
@@ -787,6 +795,7 @@ export function VocabularyClient({
                             unitInfo={resolvedUnit}
                             canModify={isOnline || isGuest}
                             isEditingLoading={loadingEditId === item.id}
+                            detailsLabel={detailsLabel}
                             onEdit={handleEditWord}
                             onDelete={handleDeleteRequest}
                           />

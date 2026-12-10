@@ -945,8 +945,12 @@ export function LearnClient({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-medium text-[#556372]">
-                        Batch size
+                      <label className="text-xs font-medium text-slate-500">
+                        {language === "uz"
+                          ? "So'zlar soni"
+                          : language === "ru"
+                            ? "Размер блока"
+                            : "Batch size"}
                       </label>
                       <Select
                         value={String(batchSize)}
@@ -1492,7 +1496,13 @@ export function LearnClient({
                           <SpeakButton
                             text={currentTableItem.exampleSentence}
                             variant="ghost"
-                            ariaLabel="Listen to example"
+                            ariaLabel={
+                              language === "uz"
+                                ? "Misolni eshitish"
+                                : language === "ru"
+                                  ? "Прослушать пример"
+                                  : "Listen to example"
+                            }
                           />
                         </div>
                         {currentTableItem.exampleUzbek && (

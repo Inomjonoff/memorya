@@ -618,7 +618,13 @@ function GrammarLessonInner({
                     {savingScore && (
                       <p className="text-[11px] opacity-80 inline-flex items-center gap-1">
                         <Loader2 className="h-3 w-3 animate-spin" />
-                        <span>Saving...</span>
+                        <span>
+                          {language === "uz"
+                            ? "Saqlanmoqda..."
+                            : language === "ru"
+                              ? "Сохранение..."
+                              : "Saving..."}
+                        </span>
                       </p>
                     )}
                     {savedOfflineNote && (

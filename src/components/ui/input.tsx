@@ -9,7 +9,7 @@ export const Input = React.forwardRef<
     <input
       type={type}
       className={cn(
-        "flex min-h-11 w-full rounded-xl border border-[#d3cab9] bg-white px-3.5 py-2.5 text-base sm:text-sm text-[#142130] placeholder:text-[#7c8794] transition-colors focus-visible:outline-none focus-visible:border-[#1f6e6c] focus-visible:ring-2 focus-visible:ring-[#1f6e6c]/20 disabled:cursor-not-allowed disabled:bg-[#f2efe8] disabled:opacity-70",
+        "flex min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus-visible:outline-none focus-visible:border-teal-600 focus-visible:ring-2 focus-visible:ring-teal-600/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70",
         className,
       )}
       ref={ref}
@@ -26,7 +26,7 @@ export const Textarea = React.forwardRef<
   return (
     <textarea
       className={cn(
-        "flex min-h-24 w-full rounded-xl border border-[#d3cab9] bg-white px-3.5 py-2.5 text-base sm:text-sm text-[#142130] placeholder:text-[#7c8794] transition-colors focus-visible:outline-none focus-visible:border-[#1f6e6c] focus-visible:ring-2 focus-visible:ring-[#1f6e6c]/20 disabled:cursor-not-allowed disabled:bg-[#f2efe8] disabled:opacity-70",
+        "flex min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus-visible:outline-none focus-visible:border-teal-600 focus-visible:ring-2 focus-visible:ring-teal-600/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70",
         className,
       )}
       ref={ref}
@@ -43,7 +43,7 @@ export const Select = React.forwardRef<
   return (
     <select
       className={cn(
-        "flex min-h-11 w-full rounded-xl border border-[#d3cab9] bg-white px-3.5 py-2.5 text-base sm:text-sm text-[#142130] transition-colors focus-visible:outline-none focus-visible:border-[#1f6e6c] focus-visible:ring-2 focus-visible:ring-[#1f6e6c]/20 disabled:cursor-not-allowed disabled:bg-[#f2efe8]",
+        "flex min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 transition-colors focus-visible:outline-none focus-visible:border-teal-600 focus-visible:ring-2 focus-visible:ring-teal-600/20 disabled:cursor-not-allowed disabled:bg-slate-100",
         className,
       )}
       ref={ref}

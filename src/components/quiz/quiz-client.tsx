@@ -79,6 +79,11 @@ const VIKTORINA_COPY: Record<
     yourAnswerLabel: string;
     correctAnswerLabel: string;
     shortcutHint: string;
+    setupDesc: string;
+    scopeLabel: string;
+    questionsLabel: string;
+    questionPrefix: string;
+    noMatchError: string;
   }
 > = {
   uz: {
@@ -97,6 +102,11 @@ const VIKTORINA_COPY: Record<
     yourAnswerLabel: "Sizning javobingiz",
     correctAnswerLabel: "To'g'ri javob",
     shortcutHint: "1–4 yoki A–D tugmalari bilan belgilang · Enter — keyingi savol",
+    setupDesc: "8 ta faol eslash formatidan birini tanlang.",
+    scopeLabel: "So'zlar doirasi",
+    questionsLabel: "Savollar soni",
+    questionPrefix: "Savol",
+    noMatchError: "Tanlangan filtr bo'yicha lug'atingizda so'z topilmadi.",
   },
   ru: {
     streakLabel: (n) => `Серия ${n}x`,
@@ -114,6 +124,11 @@ const VIKTORINA_COPY: Record<
     yourAnswerLabel: "Ваш ответ",
     correctAnswerLabel: "Правильный ответ",
     shortcutHint: "Клавиши 1–4 или A–D для выбора · Enter — дальше",
+    setupDesc: "Выберите один из 8 интерактивных форматов викторины.",
+    scopeLabel: "Область слов",
+    questionsLabel: "Вопросов",
+    questionPrefix: "Вопрос",
+    noMatchError: "По выбранным фильтрам слова не найдены.",
   },
   en: {
     streakLabel: (n) => `${n}x streak`,
@@ -131,6 +146,11 @@ const VIKTORINA_COPY: Record<
     yourAnswerLabel: "Your answer",
     correctAnswerLabel: "Correct answer",
     shortcutHint: "Press 1–4 or A–D to answer · Enter to continue",
+    setupDesc: "Choose one of the 8 active-recall formats below.",
+    scopeLabel: "Scope",
+    questionsLabel: "Questions",
+    questionPrefix: "Question",
+    noMatchError: "No vocabulary matches your current quiz filter.",
   },
 };
 
@@ -219,7 +239,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
     }
 
     if (pool.length === 0) {
-      setErrorMsg("No vocabulary matches your current quiz filter.");
+      setErrorMsg(copy.noMatchError);
       return;
     }
 
@@ -467,9 +487,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
               <HelpCircle className="h-5 w-5 text-[#1f6e6c]" />
               <span>{dict.quiz.startQuiz}</span>
             </CardTitle>
-            <CardDescription>
-              Choose one of the 8 active-recall formats below.
-            </CardDescription>
+            <CardDescription>{copy.setupDesc}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {words.length === 0 ? (
@@ -518,7 +536,7 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#556372]">Scope</label>
+                    <label className="text-xs font-medium text-slate-600">{copy.scopeLabel}</label>
                     <Select
                       value={scope}
                       onChange={(e) =>
@@ -531,8 +549,8 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-[#556372]">
-                      Questions
+                    <label className="text-xs font-medium text-slate-600">
+                      {copy.questionsLabel}
                     </label>
                     <Select
                       value={String(questionCount)}
@@ -620,8 +638,8 @@ export function QuizClient({ initialWords }: { initialWords: WordBundle[] }) {
             <CardContent className="p-6 sm:p-8 space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1.5">
-                  <span className="font-mono text-xs uppercase tracking-wider text-[#7c8794]">
-                    Savol {currentIndex + 1} / {questions.length}
+                  <span className="font-mono text-xs uppercase tracking-wider text-slate-500">
+                    {copy.questionPrefix} {currentIndex + 1} / {questions.length}
                   </span>
                   <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#142130] leading-snug">
                     {currentQuestion.prompt}

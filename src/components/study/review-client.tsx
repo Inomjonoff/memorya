@@ -30,7 +30,14 @@ export function ReviewClient({
   initialWords: WordBundle[];
   reviewOrder: ReviewOrder;
 }) {
-  const { dict, isOnline, isGuest, profile, triggerSync } = useAppContext();
+  const { dict, language, isOnline, isGuest, profile, triggerSync } =
+    useAppContext();
+  const reviewCopy =
+    language === "uz"
+      ? { due: "navbatda", done: "bajarildi", lapses: "xato" }
+      : language === "ru"
+        ? { due: "к повтору", done: "готово", lapses: "ошиб." }
+        : { due: "due", done: "done", lapses: "lapses" };
   const [words, setWords] = useState<WordBundle[]>(initialWords);
   const [pendingRatedIds, setPendingRatedIds] = useState<string[]>([]);
   const [revealed, setRevealed] = useState(false);
@@ -215,7 +222,7 @@ export function ReviewClient({
           <p className="mt-1 text-sm text-[#556372]">{dict.review.subtitle}</p>
         </div>
         <Badge variant="teal" className="font-mono">
-          {dueQueue.length} due · {reviewedCount} done
+          {dueQueue.length} {reviewCopy.due} · {reviewedCount} {reviewCopy.done}
         </Badge>
       </div>
 
@@ -253,7 +260,7 @@ export function ReviewClient({
                   <Badge variant="neutral">{currentWord.part_of_speech}</Badge>
                   {(currentWord.progress?.lapses ?? 0) > 0 && (
                     <Badge variant="ochre" className="font-mono">
-                      {currentWord.progress?.lapses} lapses
+                      {currentWord.progress?.lapses} {reviewCopy.lapses}
                     </Badge>
                   )}
                 </div>

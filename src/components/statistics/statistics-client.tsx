@@ -67,8 +67,57 @@ export function StatisticsClient({
   dashboard: DashboardSummary;
   analytics: AnalyticsPayload;
 }) {
-  const { dict } = useAppContext();
+  const { dict, language } = useAppContext();
   const [range, setRange] = useState<"daily" | "weekly" | "monthly">("weekly");
+
+  const statsCopy =
+    language === "uz"
+      ? {
+          rangeLabels: { daily: "Kunlik", weekly: "Haftalik", monthly: "Oylik" },
+          activityTitle: "O'quv faolligi",
+          activityDesc: "Yangi o'rganilgan so'zlar va FSRS takrorlashlar",
+          growthDesc: "Vaqt bo'yicha o'rganilgan umumiy so'zlar",
+          recentQuizzes: "So'nggi test natijalari",
+          streakUnit: "k",
+          scorePrefix: "Ball",
+          newWords: "Yangi so'zlar",
+          reviews: "Takrorlashlar",
+          studied: "O'rganilgan",
+          total: "Jami",
+          learned: "O'rganilgan",
+          mastered: "Mukammal",
+        }
+      : language === "ru"
+        ? {
+            rangeLabels: { daily: "День", weekly: "Неделя", monthly: "Месяц" },
+            activityTitle: "Учебная активность",
+            activityDesc: "Изученные новые слова и повторения FSRS",
+            growthDesc: "Накопленный объём изученных слов",
+            recentQuizzes: "Недавние тесты",
+            streakUnit: "д",
+            scorePrefix: "Балл",
+            newWords: "Новые слова",
+            reviews: "Повторения",
+            studied: "Изучено",
+            total: "Всего",
+            learned: "Изучено",
+            mastered: "Освоено",
+          }
+        : {
+            rangeLabels: { daily: "Daily", weekly: "Weekly", monthly: "Monthly" },
+            activityTitle: "Study Activity",
+            activityDesc: "New words learned & FSRS reviews completed",
+            growthDesc: "Cumulative studied vocabulary over time",
+            recentQuizzes: "Recent Quiz Results",
+            streakUnit: "d",
+            scorePrefix: "Score",
+            newWords: "New Words",
+            reviews: "Reviews",
+            studied: "Studied",
+            total: "Total",
+            learned: "Learned",
+            mastered: "Mastered",
+          };
 
   const activitySeries = useMemo(() => {
     const sliceLen = range === "daily" ? 7 : range === "weekly" ? 14 : 30;
@@ -110,7 +159,7 @@ export function StatisticsClient({
           { label: dict.statistics.mastered, value: analytics.totalMastered },
           { label: dict.dashboard.learningWords, value: analytics.totalBeingLearned },
           { label: dict.dashboard.dueRevision, value: analytics.awaitingReview },
-          { label: dict.dashboard.streak, value: `${dashboard.streakDays}d` },
+          { label: dict.dashboard.streak, value: `${dashboard.streakDays}${statsCopy.streakUnit}` },
           { label: dict.statistics.accuracy, value: `${analytics.quizAccuracyPct}%` },
         ].map((kpi) => (
           <Card key={kpi.label}>
@@ -141,13 +190,13 @@ export function StatisticsClient({
                 key={r}
                 type="button"
                 onClick={() => setRange(r)}
-                className={`min-h-10 rounded-xl px-3.5 text-xs font-medium capitalize cursor-pointer ${
+                className={`min-h-10 rounded-xl px-3.5 text-xs font-medium cursor-pointer ${
                   range === r
-                    ? "bg-[#142130] text-[#faf8f4]"
-                    : "bg-[#f2efe8] text-[#556372]"
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-600"
                 }`}
               >
-                {r}
+                {statsCopy.rangeLabels[r]}
               </button>
             ))}
           </div>
@@ -158,17 +207,23 @@ export function StatisticsClient({
       <section className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Study Activity ({range})</CardTitle>
-            <CardDescription>New words learned & FSRS reviews completed</CardDescription>
+            <CardTitle className="text-lg">
+              {statsCopy.activityTitle} ({statsCopy.rangeLabels[range]})
+            </CardTitle>
+            <CardDescription>{statsCopy.activityDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {activitySeries.length === 0 ? (
-              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-[#e5dfd3] text-sm text-[#7c8794]">
+              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-400">
                 {dict.common.empty}
               </div>
             ) : (
               <div className="h-60 w-full">
-                <ActivityBarChart data={activitySeries} />
+                <ActivityBarChart
+                  data={activitySeries}
+                  newWordsLabel={statsCopy.newWords}
+                  reviewsLabel={statsCopy.reviews}
+                />
               </div>
             )}
           </CardContent>
@@ -177,16 +232,19 @@ export function StatisticsClient({
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">{dict.statistics.growth}</CardTitle>
-            <CardDescription>Cumulative studied vocabulary over time</CardDescription>
+            <CardDescription>{statsCopy.growthDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {growthSeries.length === 0 ? (
-              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-[#e5dfd3] text-sm text-[#7c8794]">
+              <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-400">
                 {dict.common.empty}
               </div>
             ) : (
               <div className="h-60 w-full">
-                <GrowthAreaChart data={growthSeries} />
+                <GrowthAreaChart
+                  data={growthSeries}
+                  studiedLabel={statsCopy.studied}
+                />
               </div>
             )}
           </CardContent>
@@ -201,7 +259,12 @@ export function StatisticsClient({
           </CardHeader>
           <CardContent>
             <div className="h-60 w-full">
-              <CefrProgressBarChart data={dashboard.cefrProgress} />
+              <CefrProgressBarChart
+                data={dashboard.cefrProgress}
+                totalLabel={statsCopy.total}
+                learnedLabel={statsCopy.learned}
+                masteredLabel={statsCopy.mastered}
+              />
             </div>
           </CardContent>
         </Card>
@@ -227,7 +290,7 @@ export function StatisticsClient({
                       </p>
                     </div>
                     <Badge variant="ochre" className="font-mono">
-                      Score {grp.avgWeakness}
+                      {statsCopy.scorePrefix} {grp.avgWeakness}
                     </Badge>
                   </div>
                 ))}
@@ -241,7 +304,7 @@ export function StatisticsClient({
       <section className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Recent Quiz Results</CardTitle>
+            <CardTitle className="text-lg">{statsCopy.recentQuizzes}</CardTitle>
           </CardHeader>
           <CardContent>
             {analytics.quizResults.length === 0 ? (

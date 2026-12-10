@@ -4,6 +4,12 @@ import {
   extractRequestedCountFromPrompt,
   parseMovieWordsList,
 } from "@/lib/ai/intent";
+import {
+  extractJsonText,
+  normalizeRawBatchEntries,
+  normalizeRawRecommendations,
+  normalizeRawWordAnalysis,
+} from "@/lib/ai/sanitize";
 import { normalizeWord } from "@/lib/utils";
 import {
   geminiBatchWordsSchema,
@@ -14,12 +20,11 @@ import {
 } from "@/lib/validation/schemas";
 import type { CefrLevelCode } from "@/types/database";
 
-const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
 const FALLBACK_GEMINI_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-3-flash-preview",
-  "gemini-3.8-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
 ] as const;
 const SINGLE_REQUEST_TIMEOUT_MS = 14_000;
 const BATCH_CHUNK_TIMEOUT_MS = 22_000;
@@ -57,12 +62,12 @@ function getGeminiClient(): { ai: GoogleGenAI; models: string[] } {
   }
   const configured = process.env.GEMINI_MODEL?.trim();
   const ordered = [
-    ...(configured && configured !== "gemini-3.8-flash" ? [configured] : []),
+    ...(configured ? [configured] : []),
     ...FALLBACK_GEMINI_MODELS,
-    ...(configured === "gemini-3.8-flash" ? ["gemini-3.8-flash"] : []),
   ];
-  // Prioritize responsive Flash-Lite models if default/legacy gemini-3.8-flash is throttled
-  const uniqueModels = Array.from(new Set(ordered.length > 0 ? ordered : [DEFAULT_GEMINI_MODEL]));
+  const uniqueModels = Array.from(
+    new Set(ordered.length > 0 ? ordered : [DEFAULT_GEMINI_MODEL]),
+  );
 
   return {
     ai: new GoogleGenAI({
@@ -178,6 +183,7 @@ export async function generateStructuredWithFallback<T>(params: {
   systemInstruction: string;
   userText: string;
   schema: z.ZodType<T>;
+  preprocess?: (raw: unknown) => unknown;
   temperature?: number;
   timeoutMs?: number;
 }): Promise<{ data: T; model: string }> {
@@ -212,12 +218,19 @@ export async function generateStructuredWithFallback<T>(params: {
         throw new GeminiUpstreamError("EmirAI returned an empty response.");
       }
 
-      const parsedJson = JSON.parse(text) as unknown;
-      const validated = params.schema.parse(parsedJson);
+      const parsedJson = JSON.parse(extractJsonText(text)) as unknown;
+      const prepared = params.preprocess
+        ? params.preprocess(parsedJson)
+        : parsedJson;
+      const validated = params.schema.parse(prepared);
       return { data: validated, model };
     } catch (error) {
       lastError = error;
-      if (!isRetryableModelFailure(error) && !(error instanceof z.ZodError)) {
+      if (
+        !isRetryableModelFailure(error) &&
+        !(error instanceof z.ZodError) &&
+        !(error instanceof SyntaxError)
+      ) {
         break;
       }
     }
@@ -259,6 +272,7 @@ export async function analyzeEnglishEntryWithGemini(rawTerm: string): Promise<{
     systemInstruction,
     userText: `<user_entry>${promptPayload}</user_entry>`,
     schema: geminiWordAnalysisSchema,
+    preprocess: (raw) => normalizeRawWordAnalysis(raw, safeTerm),
     temperature: 0.2,
     timeoutMs: SINGLE_REQUEST_TIMEOUT_MS,
   });
@@ -302,6 +316,7 @@ export async function generateRecommendationsWithGemini(context: RecommendationC
     systemInstruction,
     userText: `<learner_profile>${JSON.stringify(compactContext)}</learner_profile>`,
     schema: geminiRecommendationsResponseSchema,
+    preprocess: normalizeRawRecommendations,
     temperature: 0.4,
     timeoutMs: SINGLE_REQUEST_TIMEOUT_MS,
   });
@@ -364,6 +379,7 @@ export async function generateWordPackWithGemini(params: {
           excludedWords: excludedSlice,
         })}</user_request>`,
         schema: geminiBatchWordsSchema,
+        preprocess: normalizeRawBatchEntries,
         temperature: 0.35,
         timeoutMs: BATCH_CHUNK_TIMEOUT_MS,
       }),
@@ -458,6 +474,7 @@ export async function enrichMovieWordsWithGemini(params: {
         systemInstruction,
         userText: `<movie_terms>${JSON.stringify({ terms: termsSlice })}</movie_terms>`,
         schema: geminiBatchWordsSchema,
+        preprocess: normalizeRawBatchEntries,
         temperature: 0.2,
         timeoutMs: BATCH_CHUNK_TIMEOUT_MS,
       }),

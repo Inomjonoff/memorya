@@ -4,30 +4,30 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f6e6c]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#faf8f4] disabled:pointer-events-none disabled:opacity-50 cursor-pointer min-h-11 px-4 py-2.5 active:scale-[0.99]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f6f8fb] disabled:pointer-events-none disabled:opacity-50 cursor-pointer min-h-11 px-4 py-2.5 active:scale-[0.985]",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#142130] text-[#faf8f4] hover:bg-[#1f3145] shadow-xs",
+          "bg-slate-900 text-white hover:bg-slate-800 shadow-xs",
         accent:
-          "bg-[#1f6e6c] text-white hover:bg-[#185856] shadow-xs",
+          "bg-teal-600 text-white hover:bg-teal-700 shadow-xs",
         secondary:
-          "bg-[#f2efe8] text-[#142130] border border-[#e5dfd3] hover:bg-[#eae5db]",
+          "bg-slate-100 text-slate-900 border border-slate-200 hover:bg-slate-200/75",
         outline:
-          "bg-white text-[#142130] border border-[#d3cab9] hover:bg-[#f2efe8]/70",
+          "bg-white text-slate-800 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-2xs",
         ghost:
-          "bg-transparent text-[#556372] hover:bg-[#f2efe8] hover:text-[#142130]",
+          "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900",
         danger:
-          "bg-[#b4433d] text-white hover:bg-[#993530] shadow-xs",
+          "bg-red-600 text-white hover:bg-red-700 shadow-xs",
         warm:
-          "bg-[#fbf2e3] text-[#8a5415] border border-[#ebd4b0] hover:bg-[#f6e6cb]",
+          "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100/80",
       },
       size: {
         default: "min-h-11 px-4 py-2.5 text-sm",
-        sm: "min-h-11 px-3.5 py-2 text-xs",
+        sm: "min-h-9 px-3 py-1.5 text-xs",
         lg: "min-h-12 px-6 py-3 text-base",
-        icon: "h-11 w-11 p-0",
+        icon: "h-10 w-10 p-0",
       },
     },
     defaultVariants: {

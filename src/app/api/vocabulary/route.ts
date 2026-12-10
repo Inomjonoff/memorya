@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { contributeBatchToDictionaryBase } from "@/lib/ai/dictionary-base";
+import { normalizeCefrLevel } from "@/lib/ai/sanitize";
 import { jsonError, requireApiUser } from "@/lib/api/route-helpers";
 import {
   createWordForUser,
@@ -70,9 +71,92 @@ export async function POST(request: Request) {
     return jsonError("Invalid JSON request body.", 400);
   }
 
-  const parsed = wordInputSchema.safeParse(body);
+  const raw =
+    body && typeof body === "object" ? { ...(body as Record<string, unknown>) } : {};
+
+  const cleanWord =
+    typeof raw.word === "string" ? raw.word.trim().slice(0, 120) : "";
+  const cleanUz =
+    typeof raw.uzbek_translation === "string"
+      ? raw.uzbek_translation.trim().slice(0, 400)
+      : "";
+  const cleanRu =
+    typeof raw.russian_translation === "string"
+      ? raw.russian_translation.trim().slice(0, 400)
+      : "";
+  const cleanDef =
+    typeof raw.english_definition === "string"
+      ? raw.english_definition.trim().slice(0, 1000)
+      : "";
+
+  const sanitizedBody = {
+    ...raw,
+    word: cleanWord,
+    lemma:
+      typeof raw.lemma === "string" && raw.lemma.trim()
+        ? raw.lemma.trim().slice(0, 120)
+        : cleanWord || undefined,
+    part_of_speech:
+      typeof raw.part_of_speech === "string" && raw.part_of_speech.trim()
+        ? raw.part_of_speech.trim().slice(0, 60)
+        : "word",
+    cefr_level: normalizeCefrLevel(raw.cefr_level, "B1"),
+    english_definition:
+      cleanDef.length >= 2
+        ? cleanDef
+        : cleanWord
+          ? `Meaning and usage of "${cleanWord}".`
+          : "",
+    uzbek_translation: cleanUz || cleanRu || cleanWord,
+    russian_translation: cleanRu || cleanUz || cleanWord,
+    examples: Array.isArray(raw.examples)
+      ? raw.examples
+          .filter(
+            (ex): ex is Record<string, unknown> =>
+              Boolean(ex && typeof ex === "object"),
+          )
+          .map((ex) => ({
+            english_sentence:
+              typeof ex.english_sentence === "string"
+                ? ex.english_sentence.trim().slice(0, 500)
+                : "",
+            uzbek_translation:
+              typeof ex.uzbek_translation === "string"
+                ? ex.uzbek_translation.trim().slice(0, 500)
+                : "",
+            russian_translation:
+              typeof ex.russian_translation === "string"
+                ? ex.russian_translation.trim().slice(0, 500)
+                : "",
+          }))
+          .filter((ex) => ex.english_sentence.length >= 3)
+          .slice(0, 10)
+      : [],
+    relations: Array.isArray(raw.relations)
+      ? raw.relations
+          .filter(
+            (rel): rel is Record<string, unknown> =>
+              Boolean(rel && typeof rel === "object"),
+          )
+          .map((rel) => ({
+            relation_type: rel.relation_type,
+            related_term:
+              typeof rel.related_term === "string"
+                ? rel.related_term.trim().slice(0, 120)
+                : "",
+          }))
+          .filter((rel) => rel.related_term.length >= 1)
+          .slice(0, 40)
+      : [],
+  };
+
+  const parsed = wordInputSchema.safeParse(sanitizedBody);
   if (!parsed.success) {
-    return jsonError("Invalid vocabulary entry.", 400, parsed.error.flatten());
+    return jsonError(
+      parsed.error.issues[0]?.message || "Invalid vocabulary entry.",
+      400,
+      parsed.error.flatten(),
+    );
   }
 
   try {
