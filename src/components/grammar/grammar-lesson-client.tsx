@@ -9,9 +9,11 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
+  Flame,
   Loader2,
   RotateCcw,
   Sparkles,
+  Trophy,
   XCircle,
 } from "lucide-react";
 import { useAppContext } from "@/components/providers/app-provider";
@@ -68,6 +70,10 @@ const COPY: Record<
     bestBadge: (pct: number) => string;
     prevLesson: string;
     nextLesson: string;
+    nextQuestionBtn: string;
+    finishQuizBtn: string;
+    streakLabel: (n: number) => string;
+    reviewTitle: string;
   }
 > = {
   uz: {
@@ -78,10 +84,10 @@ const COPY: Record<
     mistakesTitle: "Ko'p uchraydigan xatolar",
     wrongLabel: "Xato",
     rightLabel: "To'g'ri",
-    quizTitle: "Mavzuni mustahkamlash testi",
+    quizTitle: "Mavzuni mustahkamlash viktorinasi",
     quizSubtitle:
-      "Barcha savollarga javob belgilab tekshiring — 60%+ natija mavzuni yakunlangan deb belgilaydi.",
-    submitQuizBtn: "Javoblarni tekshirish va saqlash",
+      "Har bir savolga bittadan javob bering — darhol izoh ko'rasiz; 60%+ natija mavzuni yakunlaydi.",
+    submitQuizBtn: "Natijani yakunlash",
     retakeBtn: "Qayta yechish",
     generateEmirAiBtn: "EmirAI bilan yana 5 ta yangi mashq tuzish",
     generatingBtn: "EmirAI mashq tuzmoqda...",
@@ -91,6 +97,10 @@ const COPY: Record<
     bestBadge: (pct) => `Eng yuqori: ${pct}%`,
     prevLesson: "Oldingi mavzu",
     nextLesson: "Keyingi mavzu",
+    nextQuestionBtn: "Keyingi savol",
+    finishQuizBtn: "Natijani yakunlash",
+    streakLabel: (n) => `${n}x seriya`,
+    reviewTitle: "Barcha savollar tahlili",
   },
   en: {
     backToPlan: "All CEFR Grammar Plan",
@@ -102,8 +112,8 @@ const COPY: Record<
     rightLabel: "Correct",
     quizTitle: "Topic Mastery Quiz",
     quizSubtitle:
-      "Select an answer for each question and submit — 60%+ marks this part completed.",
-    submitQuizBtn: "Check & Save Score",
+      "Answer one question at a time for instant feedback — 60%+ marks this part completed.",
+    submitQuizBtn: "Finish & Save Score",
     retakeBtn: "Retake Quiz",
     generateEmirAiBtn: "Generate 5 Extra Drills with EmirAI",
     generatingBtn: "EmirAI is creating drills...",
@@ -113,6 +123,10 @@ const COPY: Record<
     bestBadge: (pct) => `Best: ${pct}%`,
     prevLesson: "Previous Lesson",
     nextLesson: "Next Lesson",
+    nextQuestionBtn: "Next question",
+    finishQuizBtn: "Finish & See Score",
+    streakLabel: (n) => `${n}x streak`,
+    reviewTitle: "Question Breakdown",
   },
   ru: {
     backToPlan: "Весь план грамматики CEFR",
@@ -122,10 +136,10 @@ const COPY: Record<
     mistakesTitle: "Частые ошибки",
     wrongLabel: "Неверно",
     rightLabel: "Верно",
-    quizTitle: "Тест для закрепления темы",
+    quizTitle: "Викторина для закрепления темы",
     quizSubtitle:
-      "Выберите ответы на все вопросы — результат 60%+ засчитывает тему как пройденную.",
-    submitQuizBtn: "Проверить и сохранить",
+      "Отвечайте по одному вопросу с мгновенным разбором — результат 60%+ засчитывает тему.",
+    submitQuizBtn: "Завершить и сохранить",
     retakeBtn: "Пройти заново",
     generateEmirAiBtn: "Создать ещё 5 заданий через EmirAI",
     generatingBtn: "EmirAI создаёт задания...",
@@ -135,6 +149,10 @@ const COPY: Record<
     bestBadge: (pct) => `Лучший: ${pct}%`,
     prevLesson: "Предыдущий урок",
     nextLesson: "Следующий урок",
+    nextQuestionBtn: "Следующий вопрос",
+    finishQuizBtn: "Завершить викторину",
+    streakLabel: (n) => `Серия ${n}x`,
+    reviewTitle: "Разбор всех вопросов",
   },
 };
 
@@ -204,6 +222,8 @@ function GrammarLessonInner({
   const [answers, setAnswers] = useState<Array<number | null>>(() =>
     lesson.quizQuestions.map(() => null),
   );
+  const [currentQIdx, setCurrentQIdx] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [savingScore, setSavingScore] = useState(false);
   const [savedOfflineNote, setSavedOfflineNote] = useState(false);
@@ -261,17 +281,16 @@ function GrammarLessonInner({
         : lesson.explanationEn;
 
   const gradeResult = gradeGrammarQuiz(questions, answers);
-  const allAnswered = answers.every((a) => a !== null);
 
-  async function handleSubmitQuiz() {
-    if (!allAnswered) return;
+  async function saveCompletedScore(nextAnswers: Array<number | null>) {
+    const finalGrade = gradeGrammarQuiz(questions, nextAnswers);
     setSubmitted(true);
     setSavingScore(true);
     setSavedOfflineNote(false);
 
     const bestScorePct = Math.max(
       topicProgress?.bestScorePct ?? 0,
-      gradeResult.scorePct,
+      finalGrade.scorePct,
     );
     const localTopic: GrammarTopicProgress = {
       topicSlug: lesson.slug,
@@ -291,8 +310,8 @@ function GrammarLessonInner({
           {
             topicSlug: lesson.slug,
             cefrLevel: lesson.cefrLevel,
-            correctCount: gradeResult.correctCount,
-            totalCount: gradeResult.totalCount,
+            correctCount: finalGrade.correctCount,
+            totalCount: finalGrade.totalCount,
           },
           profile,
         );
@@ -313,8 +332,8 @@ function GrammarLessonInner({
           clientEventId: createUuid(),
           topicSlug: lesson.slug,
           cefrLevel: lesson.cefrLevel,
-          correctCount: gradeResult.correctCount,
-          totalCount: gradeResult.totalCount,
+          correctCount: finalGrade.correctCount,
+          totalCount: finalGrade.totalCount,
         },
       });
       setSavedOfflineNote(true);
@@ -332,8 +351,8 @@ function GrammarLessonInner({
         body: JSON.stringify({
           topicSlug: lesson.slug,
           cefrLevel: lesson.cefrLevel,
-          correctCount: gradeResult.correctCount,
-          totalCount: gradeResult.totalCount,
+          correctCount: finalGrade.correctCount,
+          totalCount: finalGrade.totalCount,
         }),
       });
       if (res.ok) {
@@ -354,8 +373,26 @@ function GrammarLessonInner({
     }
   }
 
+  function handleSelectGrammarOption(optIdx: number) {
+    const q = questions[currentQIdx];
+    if (!q || answers[currentQIdx] !== null || submitted) return;
+    setAnswers((prev) => prev.map((val, idx) => (idx === currentQIdx ? optIdx : val)));
+    setStreak((prev) => (optIdx === q.correctIndex ? prev + 1 : 0));
+  }
+
+  function handleNextGrammarQuestion() {
+    if (answers[currentQIdx] === null) return;
+    if (currentQIdx + 1 >= questions.length) {
+      void saveCompletedScore(answers);
+      return;
+    }
+    setCurrentQIdx((prev) => prev + 1);
+  }
+
   function handleRetake() {
     setAnswers(questions.map(() => null));
+    setCurrentQIdx(0);
+    setStreak(0);
     setSubmitted(false);
   }
 
@@ -392,6 +429,8 @@ function GrammarLessonInner({
 
       setQuestions(payload.questions);
       setAnswers(payload.questions.map(() => null));
+      setCurrentQIdx(0);
+      setStreak(0);
       setSubmitted(false);
       setIsAiSet(true);
     } catch {
@@ -552,39 +591,117 @@ function GrammarLessonInner({
             </div>
           )}
 
-          {submitted && (
-            <div
-              className={`rounded-2xl border p-4 space-y-1 ${
-                gradeResult.passed
-                  ? "border-[#bfe0dd] bg-[#e6f2f1] text-[#134a49]"
-                  : "border-[#f0dcc2] bg-[#fdf6ec] text-[#8a5415]"
-              }`}
-            >
-              <p className="font-semibold text-sm">
-                {copy.scoreBanner(
-                  gradeResult.correctCount,
-                  gradeResult.totalCount,
-                  gradeResult.scorePct,
-                )}
-              </p>
-              <p className="text-xs">
-                {gradeResult.passed ? copy.passedNote : copy.retryNote}
-              </p>
-              {savedOfflineNote && (
-                <p className="text-[11px] font-medium text-[#8a5415]">
-                  {language === "uz"
-                    ? "Natija oflayn saqlandi — internet qaytganda avtomatik sinxronlanadi."
-                    : language === "ru"
-                      ? "Результат сохранён офлайн и синхронизируется при подключении."
-                      : "Saved offline — your score will sync automatically once back online."}
-                </p>
-              )}
-            </div>
-          )}
+          {submitted ? (
+            <div className="space-y-4">
+              <div
+                className={`rounded-2xl border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
+                  gradeResult.passed
+                    ? "border-[#bfe0dd] bg-[#e6f2f1] text-[#134a49]"
+                    : "border-[#f0dcc2] bg-[#fdf6ec] text-[#8a5415]"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/80 shrink-0">
+                    <Trophy className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-semibold text-sm">
+                      {copy.scoreBanner(
+                        gradeResult.correctCount,
+                        gradeResult.totalCount,
+                        gradeResult.scorePct,
+                      )}
+                    </p>
+                    <p className="text-xs">
+                      {gradeResult.passed ? copy.passedNote : copy.retryNote}
+                    </p>
+                    {savingScore && (
+                      <p className="text-[11px] opacity-80 inline-flex items-center gap-1">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span>Saving...</span>
+                      </p>
+                    )}
+                    {savedOfflineNote && (
+                      <p className="text-[11px] font-medium text-[#8a5415]">
+                        {language === "uz"
+                          ? "Natija oflayn saqlandi — internet qaytganda avtomatik sinxronlanadi."
+                          : language === "ru"
+                            ? "Результат сохранён офлайн и синхронизируется при подключении."
+                            : "Saved offline — your score will sync automatically once back online."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleRetake}
+                  className="shrink-0 bg-white"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  <span>{copy.retakeBtn}</span>
+                </Button>
+              </div>
 
-          <div className="space-y-4">
-            {questions.map((q, qIdx) => {
-              const selected = answers[qIdx];
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#556372]">
+                {copy.reviewTitle}
+              </p>
+
+              <div className="space-y-3">
+                {questions.map((q, qIdx) => {
+                  const selected = answers[qIdx];
+                  const isCorrect = selected === q.correctIndex;
+                  const qExplanation =
+                    language === "uz"
+                      ? q.explanationUz
+                      : language === "ru"
+                        ? q.explanationRu
+                        : q.explanationEn;
+
+                  return (
+                    <div
+                      key={q.id}
+                      className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-[#142130]">
+                          {qIdx + 1}. {q.prompt}
+                        </p>
+                        {isCorrect ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2f855a]" />
+                        ) : (
+                          <XCircle className="h-4 w-4 shrink-0 text-[#c53030]" />
+                        )}
+                      </div>
+                      <p className="text-xs text-[#556372]">
+                        {copy.rightLabel}:{" "}
+                        <strong className="text-[#1c5c3d]">
+                          {q.options[q.correctIndex]}
+                        </strong>
+                        {!isCorrect && selected !== null && selected !== undefined && (
+                          <>
+                            {" "}
+                            · {copy.wrongLabel}:{" "}
+                            <span className="text-[#8f2e29]">
+                              {q.options[selected]}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                      <p className="rounded-xl bg-[#faf7f2] px-3 py-2 text-xs text-[#556372]">
+                        {qExplanation}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            (() => {
+              const q = questions[currentQIdx];
+              if (!q) return null;
+              const selected = answers[currentQIdx];
+              const locked = selected !== null;
               const isCorrect = selected === q.correctIndex;
               const qExplanation =
                 language === "uz"
@@ -594,103 +711,129 @@ function GrammarLessonInner({
                     : q.explanationEn;
 
               return (
-                <div
-                  key={q.id}
-                  className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-3"
-                >
-                  <p className="text-sm font-semibold text-[#142130]">
-                    {qIdx + 1}. {q.prompt}
-                  </p>
+                <div className="space-y-4">
+                  {/* Viktorina Progress & Streak Strip */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="neutral" className="font-mono">
+                        {currentQIdx + 1} / {questions.length}
+                      </Badge>
+                      <Badge variant="sage" className="font-mono">
+                        ✓ {gradeResult.correctCount}
+                      </Badge>
+                      {streak >= 2 && (
+                        <Badge variant="ochre" className="font-mono">
+                          <Flame className="h-3.5 w-3.5" />
+                          {copy.streakLabel(streak)}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
 
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {q.options.map((opt, optIdx) => {
-                      const picked = selected === optIdx;
-                      const isRightOption = optIdx === q.correctIndex;
-
-                      let btnStyle =
-                        "border-[#e5dfd3] bg-[#faf8f4] text-[#142130] hover:border-[#1f6e6c]/60";
-                      if (!submitted && picked) {
-                        btnStyle =
-                          "border-[#1f6e6c] bg-[#edf6f5] text-[#134a49] font-semibold";
-                      } else if (submitted && isRightOption) {
-                        btnStyle =
-                          "border-[#2f855a] bg-[#ebf8f2] text-[#1c5c3d] font-semibold";
-                      } else if (submitted && picked && !isRightOption) {
-                        btnStyle =
-                          "border-[#c53030] bg-[#fae9e8] text-[#8f2e29]";
+                  <div className="flex gap-1.5">
+                    {questions.map((item, idx) => {
+                      const ans = answers[idx];
+                      let barColor = "bg-[#e5dfd3]";
+                      if (ans !== null) {
+                        barColor =
+                          ans === item.correctIndex
+                            ? "bg-[#2f855a]"
+                            : "bg-[#c53030]";
+                      } else if (idx === currentQIdx) {
+                        barColor = "bg-[#1f6e6c]";
                       }
-
                       return (
-                        <button
-                          key={optIdx}
-                          type="button"
-                          disabled={submitted}
-                          onClick={() =>
-                            setAnswers((prev) =>
-                              prev.map((val, idx) =>
-                                idx === qIdx ? optIdx : val,
-                              ),
-                            )
-                          }
-                          className={`flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs sm:text-sm transition-colors ${
-                            submitted ? "cursor-default" : "cursor-pointer"
-                          } ${btnStyle}`}
-                        >
-                          <span>
-                            <span className="mr-2 font-mono text-xs opacity-60">
-                              {String.fromCharCode(65 + optIdx)}.
-                            </span>
-                            {opt}
-                          </span>
-                          {submitted && isRightOption && (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2f855a]" />
-                          )}
-                          {submitted && picked && !isRightOption && (
-                            <XCircle className="h-4 w-4 shrink-0 text-[#c53030]" />
-                          )}
-                        </button>
+                        <div
+                          key={item.id}
+                          className={`h-2 flex-1 rounded-full transition-colors ${barColor}`}
+                        />
                       );
                     })}
                   </div>
 
-                  {submitted && (
-                    <div
-                      className={`rounded-xl px-3 py-2 text-xs ${
-                        isCorrect
-                          ? "bg-[#ebf8f2] text-[#1c5c3d]"
-                          : "bg-[#faf7f2] text-[#556372]"
-                      }`}
-                    >
-                      {qExplanation}
+                  <div className="rounded-2xl border border-[#e5dfd3] bg-[#faf8f4] p-5 space-y-4">
+                    <p className="text-base sm:text-lg font-semibold text-[#142130]">
+                      {currentQIdx + 1}. {q.prompt}
+                    </p>
+
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {q.options.map((opt, optIdx) => {
+                        const picked = selected === optIdx;
+                        const isRightOption = optIdx === q.correctIndex;
+
+                        let btnStyle =
+                          "border-[#d3cab9] bg-white text-[#142130] hover:border-[#1f6e6c]";
+                        if (locked && isRightOption) {
+                          btnStyle =
+                            "border-[#2f855a] bg-[#ebf8f2] text-[#1c5c3d] font-semibold";
+                        } else if (locked && picked && !isRightOption) {
+                          btnStyle =
+                            "border-[#c53030] bg-[#fae9e8] text-[#8f2e29]";
+                        } else if (locked) {
+                          btnStyle =
+                            "border-[#ebe6dc] bg-white/60 text-[#7c8794] opacity-75";
+                        }
+
+                        return (
+                          <button
+                            key={optIdx}
+                            type="button"
+                            disabled={locked}
+                            onClick={() => handleSelectGrammarOption(optIdx)}
+                            className={`flex min-h-12 items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-all ${
+                              locked ? "cursor-default" : "cursor-pointer"
+                            } ${btnStyle}`}
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current/15 bg-white/80 font-mono text-xs font-semibold">
+                                {String.fromCharCode(65 + optIdx)}
+                              </span>
+                              <span>{opt}</span>
+                            </span>
+                            {locked && isRightOption && (
+                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2f855a]" />
+                            )}
+                            {locked && picked && !isRightOption && (
+                              <XCircle className="h-4 w-4 shrink-0 text-[#c53030]" />
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
-                  )}
+
+                    {locked && (
+                      <div className="space-y-3 pt-1">
+                        <div
+                          className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                            isCorrect
+                              ? "border-[#bfe2cd] bg-[#ebf8f2] text-[#1c5c3d]"
+                              : "border-[#f0c7c4] bg-[#fae9e8] text-[#8f2e29]"
+                          }`}
+                        >
+                          {qExplanation}
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="lg"
+                          className="w-full"
+                          onClick={handleNextGrammarQuestion}
+                        >
+                          <span>
+                            {currentQIdx + 1 >= questions.length
+                              ? copy.finishQuizBtn
+                              : copy.nextQuestionBtn}
+                          </span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-            {submitted ? (
-              <Button type="button" variant="outline" onClick={handleRetake}>
-                <RotateCcw className="h-4 w-4" />
-                <span>{copy.retakeBtn}</span>
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="primary"
-                disabled={!allAnswered || savingScore}
-                onClick={() => void handleSubmitQuiz()}
-              >
-                {savingScore ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ClipboardCheck className="h-4 w-4" />
-                )}
-                <span>{copy.submitQuizBtn}</span>
-              </Button>
-            )}
-          </div>
+            })()
+          )}
         </CardContent>
       </Card>
 
