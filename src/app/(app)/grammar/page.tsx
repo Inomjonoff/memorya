@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { GrammarHubClient } from "@/components/grammar/grammar-hub-client";
+import { getGrammarLessonSummaries } from "@/lib/data/grammar-curriculum";
 import { readGrammarProgressFromUser } from "@/lib/grammar/progress";
 import { getRequestAuthContext } from "@/lib/supabase/request-context";
 
@@ -14,5 +15,10 @@ export default async function GrammarPage() {
       ? ctx.guestSnapshot.grammarProgress
       : readGrammarProgressFromUser(ctx.user);
 
-  return <GrammarHubClient initialProgress={progress} />;
+  return (
+    <GrammarHubClient
+      lessons={getGrammarLessonSummaries()}
+      initialProgress={progress}
+    />
+  );
 }

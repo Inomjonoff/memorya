@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -218,18 +219,23 @@ export function AppProvider({
         const snap = await getSyncStatusSnapshot();
         if (snap.pendingCount > 0) {
           await syncPendingMutations();
+          await refreshOfflineSnapshot(false);
+          await refreshSyncBadge();
+          return;
         }
-        let shouldPrewarm = false;
-        try {
-          if (window.sessionStorage.getItem("memorya_shell_prewarmed_v5") !== "1") {
-            shouldPrewarm = true;
-            window.sessionStorage.setItem("memorya_shell_prewarmed_v5", "1");
-          }
-        } catch {
-          shouldPrewarm = true;
+
+        const lastSyncedMs = snap.lastSyncedAt ? Date.parse(snap.lastSyncedAt) : 0;
+        const isSnapshotFresh =
+          Number.isFinite(lastSyncedMs) && Date.now() - lastSyncedMs < 5 * 60 * 1000;
+        if (!isSnapshotFresh) {
+          const scheduleIdle =
+            typeof window.requestIdleCallback === "function"
+              ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 5000 })
+              : (cb: () => void) => window.setTimeout(cb, 4000);
+          scheduleIdle(() => {
+            void refreshOfflineSnapshot(false).then(() => refreshSyncBadge());
+          });
         }
-        await refreshOfflineSnapshot(shouldPrewarm);
-        await refreshSyncBadge();
       }
     })();
 
@@ -278,25 +284,44 @@ export function AppProvider({
     [isGuest, profile],
   );
 
-  const dict = getDictionary(language);
+  const dict = useMemo(() => getDictionary(language), [language]);
+  const dismissGuestMigratedNotice = useCallback(
+    () => setGuestMigratedNotice(null),
+    [],
+  );
+
+  const contextValue = useMemo<AppContextValue>(
+    () => ({
+      profile,
+      setProfile,
+      language,
+      setLanguage,
+      dict,
+      isOnline,
+      isGuest,
+      syncStatus,
+      triggerSync,
+      refreshCache,
+      guestMigratedNotice,
+      dismissGuestMigratedNotice,
+    }),
+    [
+      profile,
+      language,
+      setLanguage,
+      dict,
+      isOnline,
+      isGuest,
+      syncStatus,
+      triggerSync,
+      refreshCache,
+      guestMigratedNotice,
+      dismissGuestMigratedNotice,
+    ],
+  );
 
   return (
-    <AppContext.Provider
-      value={{
-        profile,
-        setProfile,
-        language,
-        setLanguage,
-        dict,
-        isOnline,
-        isGuest,
-        syncStatus,
-        triggerSync,
-        refreshCache,
-        guestMigratedNotice,
-        dismissGuestMigratedNotice: () => setGuestMigratedNotice(null),
-      }}
-    >
+    <AppContext.Provider value={contextValue}>
       {children}
     </AppContext.Provider>
   );

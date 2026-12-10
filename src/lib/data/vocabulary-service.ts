@@ -110,6 +110,9 @@ export async function listUserWords(
     source?: WordSourceType | "all";
     status?: LearningStatus | "all";
     limit?: number;
+    includeExamples?: boolean;
+    includeRelations?: boolean;
+    includeUnits?: boolean;
   },
 ): Promise<WordBundle[]> {
   let query = supabase
@@ -136,26 +139,38 @@ export async function listUserWords(
   const words = (wordsData ?? []) as WordRecord[];
   if (words.length === 0) return [];
 
+  const includeExamples = filters?.includeExamples ?? true;
+  const includeRelations = filters?.includeRelations ?? true;
+  const includeUnits = filters?.includeUnits ?? true;
+
   const wordIds = words.map((w) => w.id);
-  const unitIds = Array.from(
-    new Set(words.map((w) => w.unit_id).filter((id): id is string => Boolean(id))),
-  );
+  const unitIds = includeUnits
+    ? Array.from(
+        new Set(words.map((w) => w.unit_id).filter((id): id is string => Boolean(id))),
+      )
+    : [];
 
   const [examplesData, relationsData, progressRes, unitsData] = await Promise.all([
-    fetchByIdChunks<WordExample>(wordIds, (chunk) =>
-      supabase
-        .from("word_examples")
-        .select("*")
-        .in("word_id", chunk)
-        .order("sort_order", { ascending: true }),
-    ),
-    fetchByIdChunks<WordRelation>(wordIds, (chunk) =>
-      supabase.from("word_relations").select("*").in("word_id", chunk),
-    ),
+    includeExamples
+      ? fetchByIdChunks<WordExample>(wordIds, (chunk) =>
+          supabase
+            .from("word_examples")
+            .select("*")
+            .in("word_id", chunk)
+            .order("sort_order", { ascending: true }),
+        )
+      : Promise.resolve<WordExample[]>([]),
+    includeRelations
+      ? fetchByIdChunks<WordRelation>(wordIds, (chunk) =>
+          supabase.from("word_relations").select("*").in("word_id", chunk),
+        )
+      : Promise.resolve<WordRelation[]>([]),
     supabase.from("user_word_progress").select("*").eq("user_id", userId),
-    fetchByIdChunks<Unit>(unitIds, (chunk) =>
-      supabase.from("units").select("*").in("id", chunk),
-    ),
+    includeUnits
+      ? fetchByIdChunks<Unit>(unitIds, (chunk) =>
+          supabase.from("units").select("*").in("id", chunk),
+        )
+      : Promise.resolve<Unit[]>([]),
   ]);
 
   if (progressRes.error) throw new Error(progressRes.error.message);

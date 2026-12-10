@@ -5,7 +5,7 @@ import {
   cacheWordsOffline,
   getCachedDictionaries,
   getCachedWords,
-  getPendingMutations,
+  getPendingMutationsCount,
 } from "@/lib/offline/db";
 import { computeWeaknessScore, isWordDue } from "@/lib/srs/fsrs";
 import type {
@@ -18,25 +18,51 @@ import type {
 
 const CEFR_ORDER: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
+let lastWordsSig = "";
+let lastDictsSig = "";
+
+function computeWordsSig(words: WordBundle[]): string {
+  let maxUpdated = "";
+  for (const w of words) {
+    if (w.updated_at > maxUpdated) maxUpdated = w.updated_at;
+    if (w.progress?.updated_at && w.progress.updated_at > maxUpdated) {
+      maxUpdated = w.progress.updated_at;
+    }
+  }
+  return `${words.length}:${maxUpdated}`;
+}
+
+function computeDictsSig(dicts: SourceDictionary[]): string {
+  const totalWords = dicts.reduce((sum, d) => sum + d.word_count, 0);
+  return `${dicts.length}:${totalWords}`;
+}
+
 export async function resolveClientWords(
   initialWords: WordBundle[],
   isOnline: boolean,
   isGuest = false,
 ): Promise<WordBundle[]> {
-  const [pending, cached] = await Promise.all([
-    getPendingMutations(),
-    getCachedWords(),
-  ]);
-
-  if (isGuest && cached.length > 0) {
-    return cached;
-  }
-
-  if (!isOnline || pending.length > 0 || initialWords.length === 0) {
+  if (isGuest) {
+    const cached = await getCachedWords();
     return cached.length > 0 ? cached : initialWords;
   }
 
-  await cacheWordsOffline(initialWords);
+  const pendingCount = await getPendingMutationsCount();
+  if (!isOnline || pendingCount > 0 || initialWords.length === 0) {
+    const cached = await getCachedWords();
+    return cached.length > 0 ? cached : initialWords;
+  }
+
+  const sig = computeWordsSig(initialWords);
+  const hasFullDetails = initialWords.some((w) => w.examples.length > 0);
+  if (sig !== lastWordsSig && (hasFullDetails || lastWordsSig === "")) {
+    lastWordsSig = sig;
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        void cacheWordsOffline(initialWords);
+      }, 800);
+    }
+  }
   return initialWords;
 }
 
@@ -45,17 +71,25 @@ export async function resolveClientDictionaries(
   isOnline: boolean,
   isGuest = false,
 ): Promise<SourceDictionary[]> {
-  const cached = await getCachedDictionaries();
-
-  if (isGuest && cached.length > 0) {
-    return cached;
-  }
-
-  if (!isOnline || initialDictionaries.length === 0) {
+  if (isGuest) {
+    const cached = await getCachedDictionaries();
     return cached.length > 0 ? cached : initialDictionaries;
   }
 
-  await cacheDictionariesOffline(initialDictionaries);
+  if (!isOnline || initialDictionaries.length === 0) {
+    const cached = await getCachedDictionaries();
+    return cached.length > 0 ? cached : initialDictionaries;
+  }
+
+  const sig = computeDictsSig(initialDictionaries);
+  if (sig !== lastDictsSig) {
+    lastDictsSig = sig;
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        void cacheDictionariesOffline(initialDictionaries);
+      }, 800);
+    }
+  }
   return initialDictionaries;
 }
 

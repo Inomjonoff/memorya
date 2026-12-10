@@ -12,7 +12,11 @@ export default async function QuizPage() {
   const words =
     ctx.isGuest && ctx.guestSnapshot
       ? ctx.guestSnapshot.words
-      : await listUserWords(ctx.supabase, ctx.user.id);
+      : await listUserWords(ctx.supabase, ctx.user.id, {
+          includeExamples: true,
+          includeRelations: false,
+          includeUnits: false,
+        });
 
   return <QuizClient initialWords={words} />;
 }

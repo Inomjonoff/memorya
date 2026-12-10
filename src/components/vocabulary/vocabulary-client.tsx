@@ -2,9 +2,19 @@
 
 import { SpeakButton } from "@/components/ui/speak-button";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import {
   BookOpen,
   Edit3,
@@ -28,11 +38,54 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
-import { AiWordAnalyzer } from "@/components/vocabulary/ai-word-analyzer";
-import { CsvImportPanel } from "@/components/vocabulary/csv-import-panel";
-import { SourceDictionariesManager } from "@/components/vocabulary/dictionaries-manager";
-import { ReferenceTablesPanel } from "@/components/vocabulary/reference-tables-panel";
-import { WordFormModal } from "@/components/vocabulary/word-form-modal";
+
+const DynamicPanelSkeleton = () => (
+  <div className="space-y-3 rounded-2xl border border-[#e5dfd3] bg-white p-6 animate-pulse">
+    <div className="h-6 w-48 rounded-lg bg-[#efeae0]" />
+    <div className="h-24 rounded-xl bg-[#f5f2eb]" />
+    <div className="h-24 rounded-xl bg-[#f5f2eb]" />
+  </div>
+);
+
+const ReferenceTablesPanel = dynamic(
+  () =>
+    import("@/components/vocabulary/reference-tables-panel").then(
+      (m) => m.ReferenceTablesPanel,
+    ),
+  { ssr: false, loading: DynamicPanelSkeleton },
+);
+
+const AiWordAnalyzer = dynamic(
+  () =>
+    import("@/components/vocabulary/ai-word-analyzer").then(
+      (m) => m.AiWordAnalyzer,
+    ),
+  { ssr: false, loading: DynamicPanelSkeleton },
+);
+
+const CsvImportPanel = dynamic(
+  () =>
+    import("@/components/vocabulary/csv-import-panel").then(
+      (m) => m.CsvImportPanel,
+    ),
+  { ssr: false, loading: DynamicPanelSkeleton },
+);
+
+const SourceDictionariesManager = dynamic(
+  () =>
+    import("@/components/vocabulary/dictionaries-manager").then(
+      (m) => m.SourceDictionariesManager,
+    ),
+  { ssr: false, loading: DynamicPanelSkeleton },
+);
+
+const WordFormModal = dynamic(
+  () =>
+    import("@/components/vocabulary/word-form-modal").then(
+      (m) => m.WordFormModal,
+    ),
+  { ssr: false },
+);
 import { guestDeleteWord } from "@/lib/auth/guest-client";
 import {
   cacheDictionariesOffline,
@@ -55,6 +108,142 @@ import type {
 } from "@/types/database";
 
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+const subscribeTwoCol = (onChange: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mql = window.matchMedia("(min-width: 768px)");
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+};
+
+function useIsTwoColumns() {
+  return useSyncExternalStore(
+    subscribeTwoCol,
+    () =>
+      typeof window !== "undefined"
+        ? window.matchMedia("(min-width: 768px)").matches
+        : true,
+    () => true,
+  );
+}
+
+const WordCard = memo(function WordCard({
+  item,
+  statusLabel,
+  sourceLabel,
+  unitInfo,
+  canModify,
+  isEditingLoading,
+  onEdit,
+  onDelete,
+}: {
+  item: WordBundle;
+  statusLabel: string;
+  sourceLabel: string;
+  unitInfo: { book_number: number | null; unit_number: number | null; title: string } | null;
+  canModify: boolean;
+  isEditingLoading: boolean;
+  onEdit: (item: WordBundle) => void;
+  onDelete: (item: WordBundle) => void;
+}) {
+  const status = item.progress?.status ?? "new";
+  return (
+    <Card className="flex flex-col justify-between transition-colors hover:border-[#c8bfae]">
+      <CardContent className="p-4 sm:p-5 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/vocabulary/${item.id}`}
+                className="font-serif text-xl font-semibold text-[#142130] hover:text-[#1f6e6c] transition-colors"
+              >
+                {item.word}
+              </Link>
+              <CefrBadge level={item.cefr_level} />
+              <Badge variant="neutral">{item.part_of_speech}</Badge>
+            </div>
+            {item.ipa && (
+              <p className="mt-0.5 font-mono text-xs text-[#556372]">
+                {item.ipa}
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <SpeakButton
+              text={item.word}
+              variant="ghost"
+              ariaLabel={`Pronounce ${item.word}`}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={!canModify || isEditingLoading}
+              aria-label={`Edit ${item.word}`}
+              onClick={() => onEdit(item)}
+            >
+              <Edit3 className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={!canModify}
+              aria-label={`Delete ${item.word}`}
+              onClick={() => onDelete(item)}
+            >
+              <Trash2 className="h-4 w-4 text-[#b4433d]" />
+            </Button>
+          </div>
+        </div>
+
+        <p className="text-sm text-[#142130] leading-relaxed line-clamp-2">
+          {item.english_definition}
+        </p>
+
+        <div className="rounded-xl bg-[#faf8f4] border border-[#efeae0] p-2.5 text-xs space-y-1">
+          <p className="text-[#134a49] font-medium">
+            UZ: {item.uzbek_translation}
+          </p>
+          <p className="text-[#556372]">RU: {item.russian_translation}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <div className="flex items-center gap-1.5">
+            <Badge
+              variant={
+                status === "mastered"
+                  ? "sage"
+                  : status === "learning" || status === "reviewing"
+                    ? "teal"
+                    : "neutral"
+              }
+            >
+              {statusLabel}
+            </Badge>
+            <Badge variant="neutral">{sourceLabel}</Badge>
+            {unitInfo?.book_number ? (
+              <Badge variant="ochre">
+                B{unitInfo.book_number}
+                {unitInfo.unit_number ? `·U${unitInfo.unit_number}` : ""}
+              </Badge>
+            ) : unitInfo?.title ? (
+              <Badge variant="teal">{unitInfo.title}</Badge>
+            ) : null}
+          </div>
+
+          <Link
+            href={`/vocabulary/${item.id}`}
+            className="font-medium text-[#1f6e6c] hover:underline py-1"
+          >
+            Details →
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+});
 
 export function VocabularyClient({
   initialWords,
@@ -84,15 +273,22 @@ export function VocabularyClient({
     initialDictionaries.length > 0,
   );
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [cefrFilter, setCefrFilter] = useState<CefrLevelCode | "all">("all");
   const [sourceFilter, setSourceFilter] = useState<WordSourceType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<LearningStatus | "all">("all");
   const [dictionaryFilter, setDictionaryFilter] = useState<string | "all">("all");
 
   const [formOpen, setFormOpen] = useState(() => tabParam === "add");
+  const [formMounted, setFormMounted] = useState(() => tabParam === "add");
   const [editingWord, setEditingWord] = useState<WordBundle | null>(null);
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
   const [deletingWord, setDeletingWord] = useState<WordBundle | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
+
+  const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  const isTwoCol = useIsTwoColumns();
 
   function selectTab(nextTab: "library" | "tables" | "analyze" | "import") {
     router.replace(
@@ -115,6 +311,24 @@ export function VocabularyClient({
       active = false;
     };
   }, [initialWords, initialDictionaries, isOnline, isGuest]);
+
+  useEffect(() => {
+    if (!listElement) return;
+    const update = () => {
+      setScrollMargin(listElement.offsetTop);
+    };
+    const raf = requestAnimationFrame(update);
+    const observeTarget = listElement.parentElement ?? listElement;
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(observeTarget);
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [listElement]);
 
   async function reloadWords() {
     if (isGuest) {
@@ -171,26 +385,101 @@ export function VocabularyClient({
     return counts;
   }, [words]);
 
+  const dictionaryById = useMemo(() => {
+    const map = new Map<string, SourceDictionary>();
+    for (const d of dictionaries) {
+      map.set(d.id, d);
+    }
+    return map;
+  }, [dictionaries]);
+
+  const indexedWords = useMemo(
+    () =>
+      words.map((item) => ({
+        item,
+        searchText: `${item.word}\0${item.lemma}\0${item.uzbek_translation}\0${item.russian_translation}\0${item.english_definition}`.toLowerCase(),
+      })),
+    [words],
+  );
+
   const filteredWords = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return words.filter((item) => {
-      if (cefrFilter !== "all" && item.cefr_level !== cefrFilter) return false;
-      if (sourceFilter !== "all" && item.source_type !== sourceFilter) return false;
+    const q = deferredSearch.trim().toLowerCase();
+    const matched: WordBundle[] = [];
+    for (const { item, searchText } of indexedWords) {
+      if (cefrFilter !== "all" && item.cefr_level !== cefrFilter) continue;
+      if (sourceFilter !== "all" && item.source_type !== sourceFilter) continue;
       if (dictionaryFilter !== "all" && item.unit_id !== dictionaryFilter) {
-        return false;
+        continue;
       }
       const st = item.progress?.status ?? "new";
-      if (statusFilter !== "all" && st !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        item.word.toLowerCase().includes(q) ||
-        item.lemma.toLowerCase().includes(q) ||
-        item.uzbek_translation.toLowerCase().includes(q) ||
-        item.russian_translation.toLowerCase().includes(q) ||
-        item.english_definition.toLowerCase().includes(q)
-      );
-    });
-  }, [words, search, cefrFilter, sourceFilter, dictionaryFilter, statusFilter]);
+      if (statusFilter !== "all" && st !== statusFilter) continue;
+      if (q && !searchText.includes(q)) continue;
+      matched.push(item);
+    }
+    return matched;
+  }, [
+    indexedWords,
+    deferredSearch,
+    cefrFilter,
+    sourceFilter,
+    dictionaryFilter,
+    statusFilter,
+  ]);
+
+  const columns = isTwoCol ? 2 : 1;
+  const rowCount = Math.ceil(filteredWords.length / columns);
+
+  const rowVirtualizer = useWindowVirtualizer({
+    count: activeTab === "library" ? rowCount : 0,
+    estimateSize: () => 228,
+    overscan: 6,
+    scrollMargin,
+  });
+
+  const handleEditWord = useCallback(
+    async (item: WordBundle) => {
+      let wordForEdit = item;
+      if (
+        !isGuest &&
+        isOnline &&
+        item.examples.length === 0 &&
+        item.relations.length === 0
+      ) {
+        setLoadingEditId(item.id);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2500);
+        try {
+          const res = await fetch(`/api/vocabulary/${item.id}`, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          if (res.ok) {
+            const payload = (await res.json()) as { word?: WordBundle };
+            if (payload.word) {
+              wordForEdit = payload.word;
+              setWords((prev) =>
+                prev.map((w) => (w.id === payload.word!.id ? payload.word! : w)),
+              );
+              void upsertCachedWord(payload.word);
+            }
+          }
+        } catch {
+          // Proceed with summary fields if fetch times out or fails
+        } finally {
+          clearTimeout(timer);
+          setLoadingEditId(null);
+        }
+      }
+      setFormMounted(true);
+      setEditingWord(wordForEdit);
+      setFormOpen(true);
+    },
+    [isGuest, isOnline],
+  );
+
+  const handleDeleteRequest = useCallback((item: WordBundle) => {
+    setDeletingWord(item);
+  }, []);
 
   async function handleConfirmDelete() {
     if (!deletingWord) return;
@@ -255,6 +544,7 @@ export function VocabularyClient({
             variant="primary"
             disabled={!isOnline && !isGuest}
             onClick={() => {
+              setFormMounted(true);
               setEditingWord(null);
               setFormOpen(true);
             }}
@@ -458,135 +748,81 @@ export function VocabularyClient({
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {filteredWords.map((item) => {
-                const status = item.progress?.status ?? "new";
-                return (
-                  <Card
-                    key={item.id}
-                    className="flex flex-col justify-between transition-colors hover:border-[#c8bfae]"
-                  >
-                    <CardContent className="p-4 sm:p-5 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              href={`/vocabulary/${item.id}`}
-                              className="font-serif text-xl font-semibold text-[#142130] hover:text-[#1f6e6c] transition-colors"
-                            >
-                              {item.word}
-                            </Link>
-                            <CefrBadge level={item.cefr_level} />
-                            <Badge variant="neutral">{item.part_of_speech}</Badge>
-                          </div>
-                          {item.ipa && (
-                            <p className="mt-0.5 font-mono text-xs text-[#556372]">
-                              {item.ipa}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <SpeakButton
-                            text={item.word}
-                            variant="ghost"
-                            ariaLabel={`Pronounce ${item.word}`}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            disabled={!isOnline && !isGuest}
-                            aria-label={`Edit ${item.word}`}
-                            onClick={() => {
-                              setEditingWord(item);
-                              setFormOpen(true);
-                            }}
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            disabled={!isOnline && !isGuest}
-                            aria-label={`Delete ${item.word}`}
-                            onClick={() => setDeletingWord(item)}
-                          >
-                            <Trash2 className="h-4 w-4 text-[#b4433d]" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      <p className="text-sm text-[#142130] leading-relaxed line-clamp-2">
-                        {item.english_definition}
-                      </p>
-
-                      <div className="rounded-xl bg-[#faf8f4] border border-[#efeae0] p-2.5 text-xs space-y-1">
-                        <p className="text-[#134a49] font-medium">
-                          UZ: {item.uzbek_translation}
-                        </p>
-                        <p className="text-[#556372]">RU: {item.russian_translation}</p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                        <div className="flex items-center gap-1.5">
-                          <Badge
-                            variant={
-                              status === "mastered"
-                                ? "sage"
-                                : status === "learning" || status === "reviewing"
-                                  ? "teal"
-                                  : "neutral"
+            <div ref={setListElement}>
+              <div
+                className="relative"
+                style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+              >
+                {rowVirtualizer.getVirtualItems().map((vRow) => {
+                  const startIdx = vRow.index * columns;
+                  const rowItems = filteredWords.slice(
+                    startIdx,
+                    startIdx + columns,
+                  );
+                  return (
+                    <div
+                      key={vRow.index}
+                      data-index={vRow.index}
+                      ref={rowVirtualizer.measureElement}
+                      className="pb-3 grid gap-3 md:grid-cols-2"
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        transform: `translateY(${vRow.start - scrollMargin}px)`,
+                      }}
+                    >
+                      {rowItems.map((item) => {
+                        const status = item.progress?.status ?? "new";
+                        const resolvedUnit =
+                          item.unit ??
+                          (item.unit_id
+                            ? dictionaryById.get(item.unit_id) ?? null
+                            : null);
+                        return (
+                          <WordCard
+                            key={item.id}
+                            item={item}
+                            statusLabel={dict.vocabulary.statuses[status]}
+                            sourceLabel={
+                              dict.vocabulary.sources[item.source_type]
                             }
-                          >
-                            {dict.vocabulary.statuses[status]}
-                          </Badge>
-                          <Badge variant="neutral">
-                            {dict.vocabulary.sources[item.source_type]}
-                          </Badge>
-                          {item.unit?.book_number ? (
-                            <Badge variant="ochre">
-                              B{item.unit.book_number}
-                              {item.unit.unit_number ? `·U${item.unit.unit_number}` : ""}
-                            </Badge>
-                          ) : item.unit?.title ? (
-                            <Badge variant="teal">{item.unit.title}</Badge>
-                          ) : null}
-                        </div>
-
-                        <Link
-                          href={`/vocabulary/${item.id}`}
-                          className="font-medium text-[#1f6e6c] hover:underline py-1"
-                        >
-                          Details →
-                        </Link>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                            unitInfo={resolvedUnit}
+                            canModify={isOnline || isGuest}
+                            isEditingLoading={loadingEditId === item.id}
+                            onEdit={handleEditWord}
+                            onDelete={handleDeleteRequest}
+                          />
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </>
       )}
 
       {/* Manual Add / Edit Modal */}
-      <WordFormModal
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        editingWord={editingWord}
-        dictionaries={dictionaries}
-        onSaved={(saved, isEdit) => {
-          setWords((prev) =>
-            isEdit
-              ? prev.map((w) => (w.id === saved.id ? saved : w))
-              : [saved, ...prev],
-          );
-          void upsertCachedWord(saved);
-          void reloadWords();
-        }}
-      />
+      {formMounted && (
+        <WordFormModal
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          editingWord={editingWord}
+          dictionaries={dictionaries}
+          onSaved={(saved, isEdit) => {
+            setWords((prev) =>
+              isEdit
+                ? prev.map((w) => (w.id === saved.id ? saved : w))
+                : [saved, ...prev],
+            );
+            void upsertCachedWord(saved);
+            void reloadWords();
+          }}
+        />
+      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog

@@ -208,11 +208,12 @@ export async function cacheWordsOffline(words: WordBundle[]): Promise<void> {
   const db = await getOfflineDb();
   if (!db) return;
   const tx = db.transaction(["words", "meta"], "readwrite");
-  await tx.objectStore("words").clear();
+  const wordsStore = tx.objectStore("words");
+  await wordsStore.clear();
   for (const word of words) {
-    await tx.objectStore("words").put(word);
+    void wordsStore.put(word);
   }
-  await tx.objectStore("meta").put({
+  void tx.objectStore("meta").put({
     key: "lastCachedAt",
     value: new Date().toISOString(),
   });
@@ -245,7 +246,7 @@ export async function cacheDictionariesOffline(
   const tx = db.transaction("dictionaries", "readwrite");
   await tx.store.clear();
   for (const dict of dictionaries) {
-    await tx.store.put(dict);
+    void tx.store.put(dict);
   }
   await tx.done;
 }
@@ -282,7 +283,7 @@ export async function cacheGrammarProgressOffline(
   const tx = db.transaction("grammar_progress", "readwrite");
   await tx.store.clear();
   for (const item of merged.values()) {
-    await tx.store.put(item);
+    void tx.store.put(item);
   }
   await tx.done;
 }
@@ -340,6 +341,12 @@ export async function getPendingMutations(): Promise<PendingMutation[]> {
   const db = await getOfflineDb();
   if (!db) return [];
   return db.getAllFromIndex("pending_mutations", "by-created");
+}
+
+export async function getPendingMutationsCount(): Promise<number> {
+  const db = await getOfflineDb();
+  if (!db) return 0;
+  return db.count("pending_mutations");
 }
 
 export async function removePendingMutation(clientEventId: string): Promise<void> {
@@ -479,7 +486,7 @@ export async function cacheTableProgressOffline(
   const tx = db.transaction("table_progress", "readwrite");
   await tx.store.clear();
   for (const rec of records) {
-    await tx.store.put(rec);
+    void tx.store.put(rec);
   }
   await tx.done;
 }

@@ -1,17 +1,35 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import dynamic from "next/dynamic";
+
+const ChartSkeleton = () => (
+  <div className="h-full w-full rounded-xl bg-[#f5f2eb] animate-pulse" />
+);
+
+const ActivityBarChart = dynamic(
+  () =>
+    import("@/components/statistics/statistics-charts").then(
+      (m) => m.ActivityBarChart,
+    ),
+  { ssr: false, loading: ChartSkeleton },
+);
+
+const GrowthAreaChart = dynamic(
+  () =>
+    import("@/components/statistics/statistics-charts").then(
+      (m) => m.GrowthAreaChart,
+    ),
+  { ssr: false, loading: ChartSkeleton },
+);
+
+const CefrProgressBarChart = dynamic(
+  () =>
+    import("@/components/statistics/statistics-charts").then(
+      (m) => m.CefrProgressBarChart,
+    ),
+  { ssr: false, loading: ChartSkeleton },
+);
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -150,16 +168,7 @@ export function StatisticsClient({
               </div>
             ) : (
               <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={activitySeries}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#ebe6dc" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: "#556372", fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fill: "#556372", fontSize: 11 }} />
-                    <Tooltip />
-                    <Bar dataKey="newWords" name="New Words" fill="#1f6e6c" radius={[5, 5, 0, 0]} />
-                    <Bar dataKey="reviews" name="Reviews" fill="#c27d2c" radius={[5, 5, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <ActivityBarChart data={activitySeries} />
               </div>
             )}
           </CardContent>
@@ -177,22 +186,7 @@ export function StatisticsClient({
               </div>
             ) : (
               <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={growthSeries}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#ebe6dc" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fill: "#556372", fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fill: "#556372", fontSize: 11 }} />
-                    <Tooltip />
-                    <Area
-                      type="monotone"
-                      dataKey="cumulativeWords"
-                      name="Studied"
-                      stroke="#1f6e6c"
-                      fill="#d6ecea"
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <GrowthAreaChart data={growthSeries} />
               </div>
             )}
           </CardContent>
@@ -207,17 +201,7 @@ export function StatisticsClient({
           </CardHeader>
           <CardContent>
             <div className="h-60 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dashboard.cefrProgress}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ebe6dc" vertical={false} />
-                  <XAxis dataKey="level" tick={{ fill: "#142130", fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fill: "#556372", fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="total" name="Total" fill="#d3cab9" radius={[5, 5, 0, 0]} />
-                  <Bar dataKey="learned" name="Learned" fill="#1f6e6c" radius={[5, 5, 0, 0]} />
-                  <Bar dataKey="mastered" name="Mastered" fill="#2d7a4f" radius={[5, 5, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <CefrProgressBarChart data={dashboard.cefrProgress} />
             </div>
           </CardContent>
         </Card>

@@ -49,6 +49,24 @@ export interface GrammarLesson {
   sourceAttribution: string;
 }
 
+export interface GrammarLessonSummary {
+  slug: string;
+  cefrLevel: CefrLevelCode;
+  moduleOrder: number;
+  partNumber: number;
+  partTitleUz: string;
+  partTitleEn: string;
+  partTitleRu: string;
+  titleUz: string;
+  titleEn: string;
+  titleRu: string;
+  summaryUz: string;
+  summaryEn: string;
+  summaryRu: string;
+  formula: string;
+  quizCount: number;
+}
+
 export const CEFR_GRAMMAR_LEVELS: CefrLevelCode[] = [
   "A1",
   "A2",

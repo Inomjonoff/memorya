@@ -3,6 +3,7 @@ import {
   CEFR_GRAMMAR_LEVELS,
   getGrammarLessonBySlug,
   getGrammarLessonsByLevel,
+  getGrammarLessonSummaries,
   gradeGrammarQuiz,
   GRAMMAR_LESSONS,
 } from "@/lib/data/grammar-curriculum";
@@ -10,6 +11,10 @@ import {
   getReferencePackById,
   REFERENCE_TABLE_PACKS,
 } from "@/lib/data/reference-tables";
+import {
+  getReferencePackMetaById,
+  REFERENCE_TABLE_META,
+} from "@/lib/data/reference-tables-meta";
 
 describe("Reference vocabulary tables", () => {
   it("contains all 8 curated reference packs with over 1,400 complete entries", () => {
@@ -38,6 +43,29 @@ describe("Reference vocabulary tables", () => {
       }
     }
     expect(totalItems).toBeGreaterThanOrEqual(1400);
+  });
+
+  it("keeps REFERENCE_TABLE_META synchronized with REFERENCE_TABLE_PACKS", () => {
+    expect(REFERENCE_TABLE_META.length).toBe(REFERENCE_TABLE_PACKS.length);
+    for (const pack of REFERENCE_TABLE_PACKS) {
+      const meta = getReferencePackMetaById(pack.id);
+      expect(meta).toBeDefined();
+      expect(meta).toEqual({
+        id: pack.id,
+        dictionaryTitle: pack.dictionaryTitle,
+        cefrBand: pack.cefrBand,
+        titleUz: pack.titleUz,
+        titleEn: pack.titleEn,
+        titleRu: pack.titleRu,
+        subtitleUz: pack.subtitleUz,
+        subtitleEn: pack.subtitleEn,
+        subtitleRu: pack.subtitleRu,
+        helperColumnUz: pack.helperColumnUz,
+        helperColumnEn: pack.helperColumnEn,
+        helperColumnRu: pack.helperColumnRu,
+        itemCount: pack.items.length,
+      });
+    }
   });
 });
 
@@ -102,6 +130,17 @@ describe("CEFR A1–C2 grammar curriculum & quizzes", () => {
       totalCount: 5,
       scorePct: 20,
       passed: false,
+    });
+  });
+
+  it("exposes lightweight grammar lesson summaries matching GRAMMAR_LESSONS", () => {
+    const summaries = getGrammarLessonSummaries();
+    expect(summaries.length).toBe(GRAMMAR_LESSONS.length);
+    summaries.forEach((summary, idx) => {
+      const full = GRAMMAR_LESSONS[idx]!;
+      expect(summary.slug).toBe(full.slug);
+      expect(summary.cefrLevel).toBe(full.cefrLevel);
+      expect(summary.quizCount).toBe(full.quizQuestions.length);
     });
   });
 });

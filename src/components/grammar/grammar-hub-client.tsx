@@ -23,8 +23,8 @@ import {
 import {
   CEFR_GRAMMAR_LEVELS,
   CEFR_LEVEL_GOALS,
-  GRAMMAR_LESSONS,
-} from "@/lib/data/grammar-curriculum";
+  type GrammarLessonSummary,
+} from "@/lib/data/grammar-types";
 import {
   cacheGrammarProgressOffline,
   getCachedGrammarProgress,
@@ -103,8 +103,10 @@ const COPY: Record<
 };
 
 export function GrammarHubClient({
+  lessons,
   initialProgress,
 }: {
+  lessons: GrammarLessonSummary[];
   initialProgress: Record<string, GrammarTopicProgress>;
 }) {
   const { language, profile, isOnline } = useAppContext();
@@ -151,7 +153,7 @@ export function GrammarHubClient({
       { total: number; completed: number; avgBest: number }
     >();
     for (const lvl of CEFR_GRAMMAR_LEVELS) {
-      const topics = GRAMMAR_LESSONS.filter((l) => l.cefrLevel === lvl);
+      const topics = lessons.filter((l) => l.cefrLevel === lvl);
       const completed = topics.filter(
         (t) => progressMap[t.slug]?.completed,
       ).length;
@@ -165,19 +167,19 @@ export function GrammarHubClient({
       map.set(lvl, { total: topics.length, completed, avgBest });
     }
     return map;
-  }, [progressMap]);
+  }, [lessons, progressMap]);
 
   const totalCompleted = useMemo(
-    () => GRAMMAR_LESSONS.filter((l) => progressMap[l.slug]?.completed).length,
-    [progressMap],
+    () => lessons.filter((l) => progressMap[l.slug]?.completed).length,
+    [lessons, progressMap],
   );
 
   const visibleLessons = useMemo(
     () =>
-      GRAMMAR_LESSONS.filter((l) => l.cefrLevel === selectedLevel).sort(
-        (a, b) => a.partNumber - b.partNumber,
-      ),
-    [selectedLevel],
+      lessons
+        .filter((l) => l.cefrLevel === selectedLevel)
+        .sort((a, b) => a.partNumber - b.partNumber),
+    [lessons, selectedLevel],
   );
 
   const activeGoal = CEFR_LEVEL_GOALS[selectedLevel][language];
@@ -205,13 +207,13 @@ export function GrammarHubClient({
         <div className="rounded-2xl border border-[#bfe0dd] bg-[#e6f2f1] px-4 py-3 shrink-0">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#134a49]">
             <Award className="h-4 w-4 text-[#1f6e6c]" />
-            <span>{copy.masteredLabel(totalCompleted, GRAMMAR_LESSONS.length)}</span>
+            <span>{copy.masteredLabel(totalCompleted, lessons.length)}</span>
           </div>
           <div className="mt-2 h-2 w-48 overflow-hidden rounded-full bg-white/80">
             <div
               className="h-full rounded-full bg-[#1f6e6c] transition-all"
               style={{
-                width: `${Math.round((totalCompleted / Math.max(1, GRAMMAR_LESSONS.length)) * 100)}%`,
+                width: `${Math.round((totalCompleted / Math.max(1, lessons.length)) * 100)}%`,
               }}
             />
           </div>
@@ -354,7 +356,7 @@ export function GrammarHubClient({
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="inline-flex items-center gap-1 text-xs text-[#556372]">
                     <BookOpenCheck className="h-3.5 w-3.5 text-[#1f6e6c]" />
-                    {copy.questionsCount(lesson.quizQuestions.length)}
+                    {copy.questionsCount(lesson.quizCount)}
                   </span>
 
                   <Link

@@ -32,12 +32,17 @@ import {
   guestCreateWord,
   guestSaveTableProgress,
 } from "@/lib/auth/guest-client";
-import {
-  getReferencePackById,
-  REFERENCE_TABLE_PACKS,
-  type ReferencePackId,
-  type ReferenceTableItem,
+import type {
+  ReferencePackId,
+  ReferenceTableItem,
+  ReferenceTablePack,
 } from "@/lib/data/reference-tables";
+import {
+  getReferencePackMetaById,
+  loadReferenceTablePacks,
+  REFERENCE_TABLE_META,
+  type ReferenceTablePackMeta,
+} from "@/lib/data/reference-tables-meta";
 import {
   buildTableProgressKey,
   enqueueOfflineMutation,
@@ -81,7 +86,7 @@ export function LearnClient({
   const initialDictParam = searchParams.get("dict");
 
   const validInitialPack = initialTableParam
-    ? getReferencePackById(initialTableParam)
+    ? getReferencePackMetaById(initialTableParam)
     : undefined;
 
   const { dict, language, isOnline, isGuest, profile, triggerSync } =
@@ -114,8 +119,11 @@ export function LearnClient({
   const [sessionDone, setSessionDone] = useState(false);
 
   // Reference Table study controls
+  const [loadedPacks, setLoadedPacks] = useState<ReferenceTablePack[] | null>(
+    null,
+  );
   const [selectedPackId, setSelectedPackId] = useState<ReferencePackId>(() =>
-    validInitialPack ? validInitialPack.id : REFERENCE_TABLE_PACKS[0]!.id,
+    validInitialPack ? validInitialPack.id : REFERENCE_TABLE_META[0]!.id,
   );
   const [tableCefrFilter, setTableCefrFilter] = useState<CefrLevelCode | "all">("all");
   const [tableScope, setTableScope] = useState<"unstudied" | "all">("unstudied");
@@ -152,6 +160,17 @@ export function LearnClient({
     };
   }, [initialWords, initialDictionaries, isOnline, isGuest]);
 
+  useEffect(() => {
+    if (studyMode !== "tables" || loadedPacks !== null) return;
+    let active = true;
+    void loadReferenceTablePacks().then((packs) => {
+      if (active) setLoadedPacks(packs);
+    });
+    return () => {
+      active = false;
+    };
+  }, [studyMode, loadedPacks]);
+
   const unstudiedPool = useMemo(() => {
     return words.filter((w) => {
       const status = w.progress?.status ?? "new";
@@ -169,26 +188,37 @@ export function LearnClient({
     return words.find((w) => w.id === id) ?? null;
   }, [queueIds, index, words]);
 
-  const activePack = useMemo(
+  const activePackMeta = useMemo(
     () =>
-      getReferencePackById(selectedPackId) ?? REFERENCE_TABLE_PACKS[0]!,
+      getReferencePackMetaById(selectedPackId) ?? REFERENCE_TABLE_META[0]!,
     [selectedPackId],
+  );
+
+  const activePack = useMemo(
+    () => loadedPacks?.find((pack) => pack.id === selectedPackId) ?? null,
+    [loadedPacks, selectedPackId],
   );
 
   const packStudiedStats = useMemo(() => {
     const stats = new Map<ReferencePackId, { known: number; total: number }>();
-    for (const pack of REFERENCE_TABLE_PACKS) {
+    for (const meta of REFERENCE_TABLE_META) {
+      const fullPack = loadedPacks?.find((p) => p.id === meta.id);
+      if (!fullPack) {
+        stats.set(meta.id, { known: 0, total: meta.itemCount });
+        continue;
+      }
       let known = 0;
-      for (const item of pack.items) {
-        const rec = tableProgressMap[buildTableProgressKey(pack.id, item.word)];
+      for (const item of fullPack.items) {
+        const rec = tableProgressMap[buildTableProgressKey(fullPack.id, item.word)];
         if (rec?.known) known += 1;
       }
-      stats.set(pack.id, { known, total: pack.items.length });
+      stats.set(meta.id, { known, total: meta.itemCount });
     }
     return stats;
-  }, [tableProgressMap]);
+  }, [loadedPacks, tableProgressMap]);
 
   const tablePool = useMemo(() => {
+    if (!activePack) return [];
     return activePack.items.filter((item) => {
       if (tableCefrFilter !== "all" && item.cefrLevel !== tableCefrFilter) {
         return false;
@@ -435,11 +465,11 @@ export function LearnClient({
 
     const record = isGuest
       ? await guestSaveTableProgress(
-        { packId: activePack.id, word: currentTableItem.word, known },
+        { packId: activePackMeta.id, word: currentTableItem.word, known },
         profile,
       )
       : await saveTableStudyProgress({
-        packId: activePack.id,
+        packId: activePackMeta.id,
         word: currentTableItem.word,
         known,
       });
@@ -558,7 +588,7 @@ export function LearnClient({
     }
   }
 
-  const getPackTitle = (pack: (typeof REFERENCE_TABLE_PACKS)[number]) =>
+  const getPackTitle = (pack: ReferenceTablePackMeta) =>
     language === "uz"
       ? pack.titleUz
       : language === "ru"
@@ -567,10 +597,10 @@ export function LearnClient({
 
   const helperColumnLabel =
     language === "uz"
-      ? activePack.helperColumnUz
+      ? activePackMeta.helperColumnUz
       : language === "ru"
-        ? activePack.helperColumnRu
-        : activePack.helperColumnEn;
+        ? activePackMeta.helperColumnRu
+        : activePackMeta.helperColumnEn;
 
   const labels =
     language === "uz"
@@ -962,11 +992,11 @@ export function LearnClient({
           {!tableActive && (
             <>
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                {REFERENCE_TABLE_PACKS.map((pack) => {
-                  const selected = pack.id === activePack.id;
+                {REFERENCE_TABLE_META.map((pack) => {
+                  const selected = pack.id === activePackMeta.id;
                   const stat = packStudiedStats.get(pack.id) ?? {
                     known: 0,
-                    total: pack.items.length,
+                    total: pack.itemCount,
                   };
                   const pct = Math.round(
                     (stat.known / Math.max(1, stat.total)) * 100,
@@ -1009,20 +1039,20 @@ export function LearnClient({
               <Card>
                 <CardHeader>
                   <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{getPackTitle(activePack)}</span>
+                    <span>{getPackTitle(activePackMeta)}</span>
                     <Badge variant="teal">
                       {labels.tableStudiedStat(
-                        packStudiedStats.get(activePack.id)?.known ?? 0,
-                        activePack.items.length,
+                        packStudiedStats.get(activePackMeta.id)?.known ?? 0,
+                        activePackMeta.itemCount,
                       )}
                     </Badge>
                   </CardTitle>
                   <CardDescription>
                     {language === "uz"
-                      ? activePack.subtitleUz
+                      ? activePackMeta.subtitleUz
                       : language === "ru"
-                        ? activePack.subtitleRu
-                        : activePack.subtitleEn}
+                        ? activePackMeta.subtitleRu
+                        : activePackMeta.subtitleEn}
                   </CardDescription>
                 </CardHeader>
 
@@ -1037,7 +1067,14 @@ export function LearnClient({
                     </div>
                   )}
 
-                  {tablePool.length === 0 ? (
+                  {!activePack ? (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 animate-pulse">
+                      <div className="h-14 rounded-xl bg-[#efeae0]" />
+                      <div className="h-14 rounded-xl bg-[#efeae0]" />
+                      <div className="h-14 rounded-xl bg-[#efeae0]" />
+                      <div className="h-10 rounded-xl bg-[#efeae0]" />
+                    </div>
+                  ) : tablePool.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[#e5dfd3] p-6 text-center space-y-3">
                       <p className="text-sm text-[#556372]">
                         {labels.emptyTablePool}
@@ -1069,7 +1106,7 @@ export function LearnClient({
                             {labels.scopeUnstudied} ({tablePool.length})
                           </option>
                           <option value="all">
-                            {labels.scopeAll} ({activePack.items.length})
+                            {labels.scopeAll} ({activePackMeta.itemCount})
                           </option>
                         </Select>
                       </div>
@@ -1135,7 +1172,7 @@ export function LearnClient({
               <div className="border-b border-[#efeae0] bg-[#faf7f2] px-5 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs text-[#556372]">
                   <span className="font-medium text-[#134a49]">
-                    {getPackTitle(activePack)}
+                    {getPackTitle(activePackMeta)}
                   </span>
                   <span className="font-mono font-semibold text-[#142130]">
                     · {tableIndex + 1} / {tableQueue.length}

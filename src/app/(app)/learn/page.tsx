@@ -32,7 +32,11 @@ export default async function LearnPage() {
   }
 
   const [words, dictionaries, sessionsRes, todayRes] = await Promise.all([
-    listUserWords(ctx.supabase, ctx.user.id),
+    listUserWords(ctx.supabase, ctx.user.id, {
+      includeExamples: true,
+      includeRelations: false,
+      includeUnits: false,
+    }),
     listUserDictionaries(ctx.supabase, ctx.user.id),
     ctx.supabase
       .from("study_sessions")

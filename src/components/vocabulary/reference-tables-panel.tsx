@@ -1,7 +1,15 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import {
   AlertTriangle,
   ArrowRight,
@@ -30,11 +38,105 @@ import {
   guestDeleteReferencePack,
   guestImportReferencePack,
 } from "@/lib/auth/guest-client";
-import {
-  REFERENCE_TABLE_PACKS,
-  type ReferencePackId,
+import type {
+  ReferencePackId,
+  ReferenceTableItem,
+  ReferenceTablePack,
 } from "@/lib/data/reference-tables";
+import {
+  loadReferenceTablePacks,
+  REFERENCE_TABLE_META,
+  type ReferenceTablePackMeta,
+} from "@/lib/data/reference-tables-meta";
 import type { InterfaceLanguage, SourceDictionary } from "@/types/database";
+
+const subscribeMedia = (queryStr: string) => (onChange: () => void) => {
+  if (typeof window === "undefined") return () => {};
+  const mql = window.matchMedia(queryStr);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+};
+
+function useIsDesktopLg() {
+  return useSyncExternalStore(
+    useMemo(() => subscribeMedia("(min-width: 1024px)"), []),
+    () =>
+      typeof window !== "undefined"
+        ? window.matchMedia("(min-width: 1024px)").matches
+        : true,
+    () => true,
+  );
+}
+
+const DesktopTableRow = memo(function DesktopTableRow({
+  item,
+  language,
+  index,
+  measureRef,
+}: {
+  item: ReferenceTableItem;
+  language: InterfaceLanguage;
+  index: number;
+  measureRef: (node: HTMLTableRowElement | null) => void;
+}) {
+  return (
+    <tr
+      data-index={index}
+      ref={measureRef}
+      className="align-top transition-colors hover:bg-[#faf8f4]"
+    >
+      <td className="px-4 py-3.5 w-52">
+        <div className="flex items-center gap-1.5">
+          <span className="font-serif text-base font-semibold text-[#142130]">
+            {item.word}
+          </span>
+          <SpeakButton text={item.word} />
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+          <span className="font-mono text-xs text-[#556372]">{item.ipa}</span>
+          <CefrBadge level={item.cefrLevel} />
+          <Badge variant="neutral">{item.partOfSpeech}</Badge>
+        </div>
+      </td>
+
+      <td className="px-4 py-3.5 w-56">
+        <Badge variant="teal">{item.tableTag}</Badge>
+        <p className="mt-1.5 font-mono text-xs font-medium text-[#134a49]">
+          {item.helperForm}
+        </p>
+        <p className="mt-1 text-xs text-[#556372]">{item.usageNotes}</p>
+      </td>
+
+      <td className="px-4 py-3.5 w-64 space-y-1">
+        <p className="text-xs text-[#142130]">
+          <span className="font-semibold text-[#1f6e6c]">UZ: </span>
+          {item.uzbekTranslation}
+        </p>
+        <p className="text-xs text-[#142130]">
+          <span className="font-semibold text-[#a56625]">RU: </span>
+          {item.russianTranslation}
+        </p>
+        <p className="text-xs text-[#556372]">{item.englishDefinition}</p>
+      </td>
+
+      <td className="px-4 py-3.5 space-y-2">
+        <div className="flex items-start gap-1.5">
+          <SpeakButton text={item.exampleSentence} />
+          <div className="space-y-0.5 text-xs">
+            <p className="font-medium text-[#142130]">{item.exampleSentence}</p>
+            <p className="text-[#556372]">
+              {language === "ru" ? item.exampleRussian : item.exampleUzbek}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-1.5 rounded-xl bg-[#fdf6ec] px-2.5 py-1.5 text-[11px] text-[#7c4d12]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c27d38]" />
+          <span>{item.commonMistakes}</span>
+        </div>
+      </td>
+    </tr>
+  );
+});
 
 interface ReferenceTablesPanelProps {
   dictionaries: SourceDictionary[];
@@ -138,10 +240,11 @@ export function ReferenceTablesPanel({
   const { language, isOnline, isGuest, profile } = useAppContext();
   const copy = UI_COPY[language];
 
+  const [packs, setPacks] = useState<ReferenceTablePack[] | null>(null);
   const [activePackId, setActivePackId] =
     useState<ReferencePackId>("countable-uncountable");
   const [query, setQuery] = useState("");
-  const [visibleLimit, setVisibleLimit] = useState(50);
+  const deferredQuery = useDeferredValue(query);
   const [busyAction, setBusyAction] = useState<"import" | "delete" | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -149,11 +252,50 @@ export function ReferenceTablesPanel({
     text: string;
   } | null>(null);
 
-  const activePack = useMemo(
+  const [listElement, setListElement] = useState<HTMLDivElement | null>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  const isDesktop = useIsDesktopLg();
+
+  useEffect(() => {
+    let active = true;
+    void loadReferenceTablePacks().then((loaded) => {
+      if (active) setPacks(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!listElement) return;
+    const update = () => {
+      setScrollMargin(listElement.offsetTop);
+    };
+    const raf = requestAnimationFrame(update);
+    const observeTarget = listElement.parentElement ?? listElement;
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(update)
+        : null;
+    ro?.observe(observeTarget);
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [listElement]);
+
+  const activePackMeta = useMemo(
     () =>
-      REFERENCE_TABLE_PACKS.find((p) => p.id === activePackId) ??
-      REFERENCE_TABLE_PACKS[0]!,
+      REFERENCE_TABLE_META.find((p) => p.id === activePackId) ??
+      REFERENCE_TABLE_META[0]!,
     [activePackId],
+  );
+
+  const activePack = useMemo(
+    () => packs?.find((p) => p.id === activePackId) ?? null,
+    [packs, activePackId],
   );
 
   const dictionaryByTitle = useMemo(() => {
@@ -165,31 +307,35 @@ export function ReferenceTablesPanel({
   }, [dictionaries]);
 
   const activeDictionary = dictionaryByTitle.get(
-    activePack.dictionaryTitle.toLowerCase(),
+    activePackMeta.dictionaryTitle.toLowerCase(),
   );
+
+  const indexedItems = useMemo(() => {
+    if (!activePack) return [];
+    return activePack.items.map((item) => ({
+      item,
+      searchText: `${item.word}\0${item.helperForm}\0${item.tableTag}\0${item.uzbekTranslation}\0${item.russianTranslation}\0${item.englishDefinition}`.toLowerCase(),
+    }));
+  }, [activePack]);
 
   const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return activePack.items;
-    return activePack.items.filter(
-      (item) =>
-        item.word.toLowerCase().includes(q) ||
-        item.helperForm.toLowerCase().includes(q) ||
-        item.tableTag.toLowerCase().includes(q) ||
-        item.uzbekTranslation.toLowerCase().includes(q) ||
-        item.russianTranslation.toLowerCase().includes(q) ||
-        item.englishDefinition.toLowerCase().includes(q),
-    );
-  }, [activePack, query]);
+    const q = deferredQuery.trim().toLowerCase();
+    if (!q) return indexedItems.map((entry) => entry.item);
+    const matched: ReferenceTableItem[] = [];
+    for (const entry of indexedItems) {
+      if (entry.searchText.includes(q)) {
+        matched.push(entry.item);
+      }
+    }
+    return matched;
+  }, [indexedItems, deferredQuery]);
 
-  const displayedItems = useMemo(
-    () =>
-      query.trim()
-        ? filteredItems.slice(0, Math.max(visibleLimit, 100))
-        : filteredItems.slice(0, visibleLimit),
-    [filteredItems, query, visibleLimit],
-  );
-  const hasMoreItems = filteredItems.length > displayedItems.length;
+  const rowVirtualizer = useWindowVirtualizer({
+    count: activePack ? filteredItems.length : 0,
+    estimateSize: () => (isDesktop ? 132 : 240),
+    overscan: 6,
+    scrollMargin,
+  });
 
   async function handleImportPack() {
     if (!isOnline && !isGuest) return;
@@ -199,7 +345,7 @@ export function ReferenceTablesPanel({
 
     try {
       if (isGuest) {
-        const res = await guestImportReferencePack(activePack.id, profile);
+        const res = await guestImportReferencePack(activePackMeta.id, profile);
         setFeedback({
           type: "success",
           text: copy.addedSummary(res.savedCount, res.skippedDuplicates),
@@ -211,7 +357,7 @@ export function ReferenceTablesPanel({
       const res = await fetch("/api/dictionaries/reference", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packId: activePack.id }),
+        body: JSON.stringify({ packId: activePackMeta.id }),
       });
 
       const payload = (await res.json()) as {
@@ -253,7 +399,7 @@ export function ReferenceTablesPanel({
 
     try {
       if (isGuest) {
-        const res = await guestDeleteReferencePack(activePack.id, profile);
+        const res = await guestDeleteReferencePack(activePackMeta.id, profile);
         setConfirmingDelete(false);
         setFeedback({
           type: "success",
@@ -264,7 +410,7 @@ export function ReferenceTablesPanel({
       }
 
       const res = await fetch(
-        `/api/dictionaries/reference?packId=${encodeURIComponent(activePack.id)}`,
+        `/api/dictionaries/reference?packId=${encodeURIComponent(activePackMeta.id)}`,
         { method: "DELETE" },
       );
 
@@ -297,7 +443,7 @@ export function ReferenceTablesPanel({
     }
   }
 
-  const getPackTitle = (pack: (typeof REFERENCE_TABLE_PACKS)[number]) =>
+  const getPackTitle = (pack: ReferenceTablePackMeta) =>
     language === "uz"
       ? pack.titleUz
       : language === "ru"
@@ -306,17 +452,31 @@ export function ReferenceTablesPanel({
 
   const packSubtitle =
     language === "uz"
-      ? activePack.subtitleUz
+      ? activePackMeta.subtitleUz
       : language === "ru"
-        ? activePack.subtitleRu
-        : activePack.subtitleEn;
+        ? activePackMeta.subtitleRu
+        : activePackMeta.subtitleEn;
 
   const helperColumnTitle =
     language === "uz"
-      ? activePack.helperColumnUz
+      ? activePackMeta.helperColumnUz
       : language === "ru"
-        ? activePack.helperColumnRu
-        : activePack.helperColumnEn;
+        ? activePackMeta.helperColumnRu
+        : activePackMeta.helperColumnEn;
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const desktopPadTop =
+    virtualRows.length > 0
+      ? Math.max(0, virtualRows[0]!.start - scrollMargin)
+      : 0;
+  const desktopPadBottom =
+    virtualRows.length > 0
+      ? Math.max(
+          0,
+          rowVirtualizer.getTotalSize() -
+            (virtualRows[virtualRows.length - 1]!.end - scrollMargin),
+        )
+      : 0;
 
   return (
     <div className="space-y-4">
@@ -332,8 +492,8 @@ export function ReferenceTablesPanel({
         <CardContent className="space-y-4">
           {/* Pack Picker Chips */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {REFERENCE_TABLE_PACKS.map((pack) => {
-              const isSelected = pack.id === activePack.id;
+            {REFERENCE_TABLE_META.map((pack) => {
+              const isSelected = pack.id === activePackMeta.id;
               const imported = dictionaryByTitle.get(
                 pack.dictionaryTitle.toLowerCase(),
               );
@@ -343,7 +503,6 @@ export function ReferenceTablesPanel({
                   type="button"
                   onClick={() => {
                     setActivePackId(pack.id);
-                    setVisibleLimit(50);
                     setConfirmingDelete(false);
                     setFeedback(null);
                   }}
@@ -358,7 +517,7 @@ export function ReferenceTablesPanel({
                       {pack.cefrBand}
                     </Badge>
                     <span className="text-[11px] font-medium text-[#556372]">
-                      {pack.items.length} ta
+                      {pack.itemCount} ta
                     </span>
                   </div>
                   <p className="text-sm font-semibold leading-snug text-[#142130]">
@@ -381,9 +540,9 @@ export function ReferenceTablesPanel({
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-serif text-xl font-semibold text-[#142130]">
-                    {getPackTitle(activePack)}
+                    {getPackTitle(activePackMeta)}
                   </h2>
-                  <Badge variant="ochre">{activePack.cefrBand}</Badge>
+                  <Badge variant="ochre">{activePackMeta.cefrBand}</Badge>
                   {activeDictionary && (
                     <Badge variant="teal">
                       <BookMarked className="mr-1 h-3 w-3" />
@@ -398,7 +557,7 @@ export function ReferenceTablesPanel({
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Button asChild variant="primary">
-                  <Link href={`/learn?table=${activePack.id}`}>
+                  <Link href={`/learn?table=${activePackMeta.id}`}>
                     <GraduationCap className="h-4 w-4" />
                     <span>
                       {language === "uz"
@@ -488,7 +647,6 @@ export function ReferenceTablesPanel({
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  setVisibleLimit(50);
                 }}
                 placeholder={copy.searchPlaceholder}
                 className="pl-10 bg-white"
@@ -496,177 +654,163 @@ export function ReferenceTablesPanel({
             </div>
 
             <p className="text-[11px] font-medium text-[#556372]">
-              {language === "uz"
-                ? `Ko'rsatilmoqda: ${displayedItems.length} / ${filteredItems.length} ta yozuv`
-                : language === "ru"
-                  ? `Показано: ${displayedItems.length} из ${filteredItems.length}`
-                  : `Showing ${displayedItems.length} of ${filteredItems.length} entries`}
+              {activePack
+                ? language === "uz"
+                  ? `Ko'rsatilmoqda: ${filteredItems.length} ta yozuv`
+                  : language === "ru"
+                    ? `Записей: ${filteredItems.length}`
+                    : `Showing ${filteredItems.length} entries`
+                : language === "uz"
+                  ? `Jadval yuklanmoqda (${activePackMeta.itemCount} ta yozuv)...`
+                  : language === "ru"
+                    ? `Загрузка таблицы (${activePackMeta.itemCount})...`
+                    : `Loading table (${activePackMeta.itemCount} entries)...`}
             </p>
           </div>
 
-          {/* Desktop / Tablet Structured Table */}
-          <div className="hidden lg:block overflow-x-auto rounded-2xl border border-[#e5dfd3] bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#e5dfd3] bg-[#f7f4ee] text-xs uppercase tracking-wider text-[#556372]">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">{copy.columnWord}</th>
-                  <th className="px-4 py-3 font-semibold">{helperColumnTitle}</th>
-                  <th className="px-4 py-3 font-semibold">{copy.columnMeanings}</th>
-                  <th className="px-4 py-3 font-semibold">
-                    {copy.columnExampleMistake}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#efe9de]">
-                {displayedItems.map((item, idx) => (
-                  <tr
-                    key={`${activePack.id}-${idx}-${item.word}`}
-                    className="align-top hover:bg-[#fcfaf6] transition-colors"
-                  >
-                    <td className="px-4 py-3.5 w-52">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-serif text-base font-semibold text-[#142130]">
-                          {item.word}
-                        </span>
-                        <SpeakButton text={item.word} />
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-xs text-[#556372]">
-                          {item.ipa}
-                        </span>
-                        <CefrBadge level={item.cefrLevel} />
-                        <Badge variant="neutral">{item.partOfSpeech}</Badge>
-                      </div>
-                    </td>
+          <div ref={setListElement}>
+            {!activePack ? (
+              <div className="space-y-2.5 animate-pulse">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="h-24 rounded-2xl bg-[#f3efe7]" />
+                ))}
+              </div>
+            ) : isDesktop ? (
+              /* Desktop / Tablet Structured Virtualized Table */
+              <div className="overflow-x-auto rounded-2xl border border-[#e5dfd3] bg-white">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#e5dfd3] bg-[#f7f4ee] text-xs uppercase tracking-wider text-[#556372]">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">
+                        {copy.columnWord}
+                      </th>
+                      <th className="px-4 py-3 font-semibold">
+                        {helperColumnTitle}
+                      </th>
+                      <th className="px-4 py-3 font-semibold">
+                        {copy.columnMeanings}
+                      </th>
+                      <th className="px-4 py-3 font-semibold">
+                        {copy.columnExampleMistake}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#efe9de]">
+                    {desktopPadTop > 0 && (
+                      <tr
+                        aria-hidden="true"
+                        style={{ height: `${desktopPadTop}px` }}
+                      >
+                        <td colSpan={4} />
+                      </tr>
+                    )}
+                    {virtualRows.map((vRow) => {
+                      const item = filteredItems[vRow.index];
+                      if (!item) return null;
+                      return (
+                        <DesktopTableRow
+                          key={`${activePackMeta.id}-${vRow.index}-${item.word}`}
+                          item={item}
+                          language={language}
+                          index={vRow.index}
+                          measureRef={rowVirtualizer.measureElement}
+                        />
+                      );
+                    })}
+                    {desktopPadBottom > 0 && (
+                      <tr
+                        aria-hidden="true"
+                        style={{ height: `${desktopPadBottom}px` }}
+                      >
+                        <td colSpan={4} />
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              /* Mobile Virtualized Card Grid */
+              <div
+                className="relative"
+                style={{ height: `${rowVirtualizer.getTotalSize()}px` }}
+              >
+                {virtualRows.map((vRow) => {
+                  const item = filteredItems[vRow.index];
+                  if (!item) return null;
+                  return (
+                    <div
+                      key={`${activePackMeta.id}-m-${vRow.index}-${item.word}`}
+                      data-index={vRow.index}
+                      ref={rowVirtualizer.measureElement}
+                      className="pb-3"
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        transform: `translateY(${vRow.start - scrollMargin}px)`,
+                      }}
+                    >
+                      <div className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-serif text-lg font-semibold text-[#142130]">
+                                {item.word}
+                              </span>
+                              <CefrBadge level={item.cefrLevel} />
+                              <Badge variant="teal">{item.tableTag}</Badge>
+                            </div>
+                            <p className="mt-0.5 font-mono text-xs text-[#556372]">
+                              {item.ipa} · {item.helperForm}
+                            </p>
+                          </div>
+                          <SpeakButton text={item.word} />
+                        </div>
 
-                    <td className="px-4 py-3.5 w-56">
-                      <Badge variant="teal">{item.tableTag}</Badge>
-                      <p className="mt-1.5 font-mono text-xs font-medium text-[#134a49]">
-                        {item.helperForm}
-                      </p>
-                      <p className="mt-1 text-xs text-[#556372]">{item.usageNotes}</p>
-                    </td>
-
-                    <td className="px-4 py-3.5 w-64 space-y-1">
-                      <p className="text-xs text-[#142130]">
-                        <span className="font-semibold text-[#1f6e6c]">UZ: </span>
-                        {item.uzbekTranslation}
-                      </p>
-                      <p className="text-xs text-[#142130]">
-                        <span className="font-semibold text-[#a56625]">RU: </span>
-                        {item.russianTranslation}
-                      </p>
-                      <p className="text-xs text-[#556372]">
-                        {item.englishDefinition}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-3.5 space-y-2">
-                      <div className="flex items-start gap-1.5">
-                        <SpeakButton text={item.exampleSentence} />
-                        <div className="space-y-0.5 text-xs">
-                          <p className="font-medium text-[#142130]">
-                            {item.exampleSentence}
+                        <div className="grid gap-1 text-xs rounded-xl bg-[#f7f4ee] p-2.5">
+                          <p>
+                            <span className="font-semibold text-[#1f6e6c]">
+                              UZ:{" "}
+                            </span>
+                            {item.uzbekTranslation}
+                          </p>
+                          <p>
+                            <span className="font-semibold text-[#a56625]">
+                              RU:{" "}
+                            </span>
+                            {item.russianTranslation}
                           </p>
                           <p className="text-[#556372]">
-                            {language === "ru"
-                              ? item.exampleRussian
-                              : item.exampleUzbek}
+                            {item.englishDefinition}
                           </p>
                         </div>
-                      </div>
-                      <div className="flex items-start gap-1.5 rounded-xl bg-[#fdf6ec] px-2.5 py-1.5 text-[11px] text-[#7c4d12]">
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c27d38]" />
-                        <span>{item.commonMistakes}</span>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
 
-          {/* Mobile Card Grid */}
-          <div className="grid gap-3 lg:hidden">
-            {displayedItems.map((item, idx) => (
-              <div
-                key={`${activePack.id}-m-${idx}-${item.word}`}
-                className="rounded-2xl border border-[#e5dfd3] bg-white p-4 space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-serif text-lg font-semibold text-[#142130]">
-                        {item.word}
-                      </span>
-                      <CefrBadge level={item.cefrLevel} />
-                      <Badge variant="teal">{item.tableTag}</Badge>
+                        <div className="flex items-start gap-1.5 text-xs">
+                          <SpeakButton text={item.exampleSentence} />
+                          <div>
+                            <p className="font-medium text-[#142130]">
+                              {item.exampleSentence}
+                            </p>
+                            <p className="text-[#556372]">
+                              {language === "ru"
+                                ? item.exampleRussian
+                                : item.exampleUzbek}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-1.5 rounded-xl bg-[#fdf6ec] px-2.5 py-1.5 text-[11px] text-[#7c4d12]">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c27d38]" />
+                          <span>{item.commonMistakes}</span>
+                        </div>
+                      </div>
                     </div>
-                    <p className="mt-0.5 font-mono text-xs text-[#556372]">
-                      {item.ipa} · {item.helperForm}
-                    </p>
-                  </div>
-                  <SpeakButton text={item.word} />
-                </div>
-
-                <div className="grid gap-1 text-xs rounded-xl bg-[#f7f4ee] p-2.5">
-                  <p>
-                    <span className="font-semibold text-[#1f6e6c]">UZ: </span>
-                    {item.uzbekTranslation}
-                  </p>
-                  <p>
-                    <span className="font-semibold text-[#a56625]">RU: </span>
-                    {item.russianTranslation}
-                  </p>
-                  <p className="text-[#556372]">{item.englishDefinition}</p>
-                </div>
-
-                <div className="flex items-start gap-1.5 text-xs">
-                  <SpeakButton text={item.exampleSentence} />
-                  <div>
-                    <p className="font-medium text-[#142130]">
-                      {item.exampleSentence}
-                    </p>
-                    <p className="text-[#556372]">
-                      {language === "ru" ? item.exampleRussian : item.exampleUzbek}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-1.5 rounded-xl bg-[#fdf6ec] px-2.5 py-1.5 text-[11px] text-[#7c4d12]">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c27d38]" />
-                  <span>{item.commonMistakes}</span>
-                </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </div>
-
-          {hasMoreItems && (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setVisibleLimit((prev) => prev + 60)}
-              >
-                {language === "uz"
-                  ? `Yana 60 ta ko'rsatish (${filteredItems.length - displayedItems.length} qoldi)`
-                  : language === "ru"
-                    ? `Показать ещё 60 (осталось ${filteredItems.length - displayedItems.length})`
-                    : `Show 60 more (${filteredItems.length - displayedItems.length} left)`}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setVisibleLimit(filteredItems.length)}
-              >
-                {language === "uz"
-                  ? `Hammasini ko'rsatish (${filteredItems.length})`
-                  : language === "ru"
-                    ? `Показать все (${filteredItems.length})`
-                    : `Show all (${filteredItems.length})`}
-              </Button>
-            </div>
-          )}
         </CardContent>
       </Card>
     </div>

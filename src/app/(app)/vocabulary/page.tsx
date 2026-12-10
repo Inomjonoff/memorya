@@ -17,7 +17,11 @@ export default async function VocabularyPage() {
     ctx.isGuest && ctx.guestSnapshot
       ? [ctx.guestSnapshot.words, ctx.guestSnapshot.dictionaries]
       : await Promise.all([
-          listUserWords(ctx.supabase, ctx.user.id),
+          listUserWords(ctx.supabase, ctx.user.id, {
+            includeExamples: false,
+            includeRelations: false,
+            includeUnits: false,
+          }),
           listUserDictionaries(ctx.supabase, ctx.user.id),
         ]);
 

@@ -72,31 +72,34 @@ async function prewarmRouteShells(extraWordId?: string): Promise<void> {
         ? [...OFFLINE_PREWARM_ROUTES, `/vocabulary/${extraWordId}`]
         : OFFLINE_PREWARM_ROUTES;
 
+      // Fetch full HTML documents in small batches (triggers Service Worker HTML + template cache)
       const staticAssetUrls = new Set<string>();
+      const routeBatchSize = 3;
 
-      // Fetch full HTML documents (triggers Service Worker HTML + template cache)
-      const htmlResults = await Promise.allSettled(
-        routes.map(async (route) => {
-          const res = await fetch(route, {
-            credentials: "same-origin",
-            headers: {
-              "X-Memorya-Prewarm": "1",
-              Accept: "text/html",
-            },
-          });
-          if (res.ok && !res.redirected) {
-            const text = await res.text();
-            for (const asset of extractStaticAssetUrlsFromHtml(text)) {
-              staticAssetUrls.add(asset);
+      for (let i = 0; i < routes.length; i += routeBatchSize) {
+        const routeBatch = routes.slice(i, i + routeBatchSize);
+        await Promise.allSettled(
+          routeBatch.map(async (route) => {
+            const res = await fetch(route, {
+              credentials: "same-origin",
+              headers: {
+                "X-Memorya-Prewarm": "1",
+                Accept: "text/html",
+              },
+            });
+            if (res.ok && !res.redirected) {
+              const text = await res.text();
+              for (const asset of extractStaticAssetUrlsFromHtml(text)) {
+                staticAssetUrls.add(asset);
+              }
             }
-          }
-        }),
-      );
-      void htmlResults;
+          }),
+        );
+      }
 
       // Pre-warm all discovered Next.js JS/CSS/font chunks
       const assetList = Array.from(staticAssetUrls);
-      const batchSize = 8;
+      const batchSize = 6;
       for (let i = 0; i < assetList.length; i += batchSize) {
         const chunk = assetList.slice(i, i + batchSize);
         await Promise.allSettled(
@@ -106,17 +109,20 @@ async function prewarmRouteShells(extraWordId?: string): Promise<void> {
         );
       }
 
-      // Pre-warm RSC flight payloads so <Link> navigation is instant offline
-      await Promise.allSettled(
-        routes.map((route) =>
-          fetch(route, {
-            credentials: "same-origin",
-            headers: {
-              RSC: "1",
-            },
-          }).catch(() => undefined),
-        ),
-      );
+      // Pre-warm RSC flight payloads in small batches so <Link> navigation is instant offline
+      for (let i = 0; i < routes.length; i += routeBatchSize) {
+        const routeBatch = routes.slice(i, i + routeBatchSize);
+        await Promise.allSettled(
+          routeBatch.map((route) =>
+            fetch(route, {
+              credentials: "same-origin",
+              headers: {
+                RSC: "1",
+              },
+            }).catch(() => undefined),
+          ),
+        );
+      }
     } finally {
       activePrewarmPromise = null;
     }

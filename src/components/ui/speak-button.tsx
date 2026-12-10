@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Loader2, Volume2 } from "lucide-react";
 import {
   speakSmart,
@@ -25,7 +25,7 @@ interface SpeakButtonProps {
 /**
  * Accessible (>= 44px on touch targets) pronunciation button powered by Smart Neural TTS.
  */
-export function SpeakButton({
+export const SpeakButton = React.memo(function SpeakButton({
   text,
   accent = "us",
   rate = "normal",
@@ -36,27 +36,32 @@ export function SpeakButton({
   ariaLabel,
 }: SpeakButtonProps) {
   const [playState, setPlayState] = useState<TtsPlayState>("idle");
+  const isActiveRef = useRef(false);
 
   useEffect(() => {
     return () => {
-      if (playState === "loading" || playState === "playing") {
+      if (isActiveRef.current) {
+        isActiveRef.current = false;
         stopSpeaking();
       }
     };
-  }, [playState]);
+  }, []);
 
   function handleToggle() {
     if (playState === "loading" || playState === "playing") {
+      isActiveRef.current = false;
       stopSpeaking();
       setPlayState("idle");
       return;
     }
 
+    isActiveRef.current = true;
     void speakSmart({
       text,
       accent,
       rate,
       onStateChange: (nextState) => {
+        isActiveRef.current = nextState === "loading" || nextState === "playing";
         setPlayState(nextState);
       },
     });
@@ -97,7 +102,7 @@ export function SpeakButton({
       {label ? <span>{label}</span> : null}
     </button>
   );
-}
+});
 
 interface PronunciationControlsProps {
   text: string;
@@ -122,36 +127,41 @@ function formatProviderBadge(provider: TtsProviderLabel | null): string | null {
 /**
  * Compact multi-accent & slow-articulation control bar for learning & detail cards.
  */
-export function PronunciationControls({
+export const PronunciationControls = React.memo(function PronunciationControls({
   text,
   className,
 }: PronunciationControlsProps) {
   const [activeKey, setActiveKey] = useState<"us" | "gb" | "slow" | null>(null);
   const [playState, setPlayState] = useState<TtsPlayState>("idle");
   const [lastProvider, setLastProvider] = useState<TtsProviderLabel | null>(null);
+  const isActiveRef = useRef(false);
 
   useEffect(() => {
     return () => {
-      if (playState === "loading" || playState === "playing") {
+      if (isActiveRef.current) {
+        isActiveRef.current = false;
         stopSpeaking();
       }
     };
-  }, [playState]);
+  }, []);
 
   function trigger(key: "us" | "gb" | "slow", accent: TtsAccent, rate: TtsRate) {
     if (activeKey === key && (playState === "loading" || playState === "playing")) {
+      isActiveRef.current = false;
       stopSpeaking();
       setActiveKey(null);
       setPlayState("idle");
       return;
     }
 
+    isActiveRef.current = true;
     setActiveKey(key);
     void speakSmart({
       text,
       accent,
       rate,
       onStateChange: (nextState, provider) => {
+        isActiveRef.current = nextState === "loading" || nextState === "playing";
         setPlayState(nextState);
         if (provider) {
           setLastProvider(provider);
@@ -243,4 +253,4 @@ export function PronunciationControls({
       ) : null}
     </div>
   );
-}
+});
