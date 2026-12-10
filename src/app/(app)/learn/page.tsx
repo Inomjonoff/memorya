@@ -8,7 +8,7 @@ import {
 } from "@/lib/data/vocabulary-service";
 import { getRequestAuthContext } from "@/lib/supabase/request-context";
 import { toIsoDateKey } from "@/lib/utils";
-import type { StudySession } from "@/types/database";
+import type { StudySession, Unit } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +31,17 @@ export default async function LearnPage() {
     );
   }
 
-  const [words, dictionaries, sessionsRes, todayRes] = await Promise.all([
+  const [words, unitsRes, sessionsRes, todayRes] = await Promise.all([
     listUserWords(ctx.supabase, ctx.user.id, {
-      includeExamples: true,
+      includeExamples: false,
       includeRelations: false,
       includeUnits: false,
     }),
-    listUserDictionaries(ctx.supabase, ctx.user.id),
+    ctx.supabase
+      .from("units")
+      .select("*")
+      .eq("user_id", ctx.user.id)
+      .order("created_at", { ascending: false }),
     ctx.supabase
       .from("study_sessions")
       .select("*")
@@ -53,6 +57,13 @@ export default async function LearnPage() {
       .eq("stat_date", toIsoDateKey(new Date()))
       .maybeSingle(),
   ]);
+
+  const dictionaries = await listUserDictionaries(
+    ctx.supabase,
+    ctx.user.id,
+    words.map((w) => w.unit_id),
+    (unitsRes.data ?? []) as Unit[],
+  );
 
   return (
     <Suspense fallback={<div className="py-10 text-sm text-[#556372]">Yuklanmoqda...</div>}>

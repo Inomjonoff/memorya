@@ -110,7 +110,7 @@ import type {
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 
 const subscribeTwoCol = (onChange: () => void) => {
-  if (typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => { };
   const mql = window.matchMedia("(min-width: 768px)");
   mql.addEventListener("change", onChange);
   return () => mql.removeEventListener("change", onChange);
@@ -560,11 +560,10 @@ export function VocabularyClient({
         <button
           type="button"
           onClick={() => selectTab("library")}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-            activeTab === "library"
-              ? "bg-white text-[#142130] shadow-xs"
-              : "text-[#556372] hover:text-[#142130]"
-          }`}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "library"
+            ? "bg-white text-[#142130] shadow-xs"
+            : "text-[#556372] hover:text-[#142130]"
+            }`}
         >
           <BookOpen className="h-4 w-4 shrink-0" />
           <span className="truncate">
@@ -575,11 +574,10 @@ export function VocabularyClient({
         <button
           type="button"
           onClick={() => selectTab("tables")}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-            activeTab === "tables"
-              ? "bg-white text-[#134a49] shadow-xs"
-              : "text-[#556372] hover:text-[#142130]"
-          }`}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "tables"
+            ? "bg-white text-[#134a49] shadow-xs"
+            : "text-[#556372] hover:text-[#142130]"
+            }`}
         >
           <Table2 className="h-4 w-4 shrink-0 text-[#1f6e6c]" />
           <span className="truncate">{tablesTabLabel}</span>
@@ -588,11 +586,10 @@ export function VocabularyClient({
         <button
           type="button"
           onClick={() => selectTab("analyze")}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-            activeTab === "analyze"
-              ? "bg-white text-[#134a49] shadow-xs"
-              : "text-[#556372] hover:text-[#142130]"
-          }`}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "analyze"
+            ? "bg-white text-[#134a49] shadow-xs"
+            : "text-[#556372] hover:text-[#142130]"
+            }`}
         >
           <Sparkles className="h-4 w-4 shrink-0 text-[#1f6e6c]" />
           <span className="truncate">{dict.vocabulary.analyzeAi}</span>
@@ -601,11 +598,10 @@ export function VocabularyClient({
         <button
           type="button"
           onClick={() => selectTab("import")}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-            activeTab === "import"
-              ? "bg-white text-[#142130] shadow-xs"
-              : "text-[#556372] hover:text-[#142130]"
-          }`}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${activeTab === "import"
+            ? "bg-white text-[#142130] shadow-xs"
+            : "text-[#556372] hover:text-[#142130]"
+            }`}
         >
           <FileSpreadsheet className="h-4 w-4 shrink-0" />
           <span className="truncate">{dict.vocabulary.importCsv}</span>

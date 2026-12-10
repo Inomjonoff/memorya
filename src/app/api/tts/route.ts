@@ -6,7 +6,7 @@ import { ttsRequestSchema } from "@/lib/validation/schemas";
 
 export const runtime = "nodejs";
 
-const PUBLIC_MAX_TEXT_LENGTH = 80;
+const PUBLIC_MAX_TEXT_LENGTH = 160;
 
 function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
@@ -18,8 +18,25 @@ function getClientIp(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("Invalid JSON request body.", 400);
+  }
+
+  const parsed = ttsRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonError(parsed.error.issues[0]?.message || "Invalid TTS request.", 400);
+  }
+
+  // Only pay the remote Supabase auth roundtrip when long text or explicit Gemini TTS is requested.
+  const needsAuth =
+    parsed.data.engine === "gemini" ||
+    parsed.data.text.length > PUBLIC_MAX_TEXT_LENGTH;
+
   let userId: string | null = null;
-  if (hasServerSupabaseEnv()) {
+  if (needsAuth && hasServerSupabaseEnv()) {
     try {
       const supabase = await createClient();
       const {
@@ -32,26 +49,14 @@ export async function POST(request: Request) {
   }
 
   const rateLimit = userId
-    ? checkRateLimit(userId, "tts-auth", 60, 60_000)
-    : checkRateLimit(`ip:${getClientIp(request)}`, "tts-public", 20, 60_000);
+    ? checkRateLimit(userId, "tts-auth", 120, 60_000)
+    : checkRateLimit(`ip:${getClientIp(request)}`, "tts-public", 120, 60_000);
 
   if (!rateLimit.allowed) {
     return jsonError(
       `TTS rate limit reached. Wait ${rateLimit.retryAfterSec}s before trying again.`,
       429,
     );
-  }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError("Invalid JSON request body.", 400);
-  }
-
-  const parsed = ttsRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return jsonError(parsed.error.issues[0]?.message || "Invalid TTS request.", 400);
   }
 
   if (!userId && parsed.data.text.length > PUBLIC_MAX_TEXT_LENGTH) {
@@ -80,7 +85,10 @@ export async function POST(request: Request) {
         "Content-Type": result.contentType,
         "Content-Length": String(result.buffer.byteLength),
         "X-TTS-Provider": result.provider,
-        "Cache-Control": "private, max-age=86400",
+        "Cache-Control":
+          result.provider === "gemini"
+            ? "private, max-age=86400"
+            : "public, max-age=604800, s-maxage=604800",
       },
     });
   } catch (error) {

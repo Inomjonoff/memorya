@@ -13,7 +13,7 @@ export default async function ReviewPage() {
     ctx.isGuest && ctx.guestSnapshot
       ? ctx.guestSnapshot.words
       : await listUserWords(ctx.supabase, ctx.user.id, {
-          includeExamples: true,
+          includeExamples: false,
           includeRelations: false,
           includeUnits: false,
         });

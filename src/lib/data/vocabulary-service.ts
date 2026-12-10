@@ -711,20 +711,24 @@ export async function applyReviewMutation(
   userId: string,
   payload: ReviewSubmissionInput,
 ): Promise<{ duplicate: boolean; progress: UserWordProgress }> {
-  // Idempotency check so offline sync retries never double-count
-  const { data: existingLog } = await supabase
-    .from("review_logs")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("client_event_id", payload.clientEventId)
-    .maybeSingle();
+  // Run idempotency check and progress lookup in parallel
+  const [logRes, progressRes] = await Promise.all([
+    supabase
+      .from("review_logs")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("client_event_id", payload.clientEventId)
+      .maybeSingle(),
+    supabase
+      .from("user_word_progress")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("word_id", payload.wordId)
+      .maybeSingle(),
+  ]);
 
-  const { data: existingProgress } = await supabase
-    .from("user_word_progress")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("word_id", payload.wordId)
-    .maybeSingle();
+  const existingLog = logRes.data;
+  const existingProgress = progressRes.data;
 
   if (existingLog && existingProgress) {
     return { duplicate: true, progress: existingProgress as UserWordProgress };
@@ -758,32 +762,34 @@ export async function applyReviewMutation(
     throw new Error(`Failed to update progress: ${upsertErr?.message ?? "unknown"}`);
   }
 
-  const { error: logErr } = await supabase.from("review_logs").insert({
-    user_id: userId,
-    word_id: payload.wordId,
-    session_id: payload.sessionId ?? null,
-    client_event_id: payload.clientEventId,
-    rating: payload.rating,
-    mode: payload.mode,
-    was_correct: scheduled.wasCorrect,
-    previous_interval: scheduled.previousIntervalDays,
-    new_interval: scheduled.newIntervalDays,
-    stability_after: scheduled.nextProgress.stability,
-    difficulty_after: scheduled.nextProgress.difficulty,
-    reviewed_at: now.toISOString(),
-  });
+  const [logInsertRes] = await Promise.all([
+    supabase.from("review_logs").insert({
+      user_id: userId,
+      word_id: payload.wordId,
+      session_id: payload.sessionId ?? null,
+      client_event_id: payload.clientEventId,
+      rating: payload.rating,
+      mode: payload.mode,
+      was_correct: scheduled.wasCorrect,
+      previous_interval: scheduled.previousIntervalDays,
+      new_interval: scheduled.newIntervalDays,
+      stability_after: scheduled.nextProgress.stability,
+      difficulty_after: scheduled.nextProgress.difficulty,
+      reviewed_at: now.toISOString(),
+    }),
+    incrementDailyStats(supabase, userId, toIsoDateKey(now), {
+      newWords: wasUnlearned && payload.mode === "learn" ? 1 : wasUnlearned ? 1 : 0,
+      reviews: payload.mode === "review" ? 1 : 0,
+      correct: scheduled.wasCorrect ? 1 : 0,
+      incorrect: scheduled.wasCorrect ? 0 : 1,
+      studyMinutes: payload.studyMinutesDelta ?? 0,
+    }),
+  ]);
 
+  const { error: logErr } = logInsertRes;
   if (logErr && logErr.code !== "23505") {
     throw new Error(`Failed to write review log: ${logErr.message}`);
   }
-
-  await incrementDailyStats(supabase, userId, toIsoDateKey(now), {
-    newWords: wasUnlearned && payload.mode === "learn" ? 1 : wasUnlearned ? 1 : 0,
-    reviews: payload.mode === "review" ? 1 : 0,
-    correct: scheduled.wasCorrect ? 1 : 0,
-    incorrect: scheduled.wasCorrect ? 0 : 1,
-    studyMinutes: payload.studyMinutesDelta ?? 0,
-  });
 
   return {
     duplicate: false,
@@ -1346,35 +1352,54 @@ export async function createWordsBatchForUser(
 export async function listUserDictionaries(
   supabase: SupabaseClient,
   userId: string,
+  preloadedUnitIds?: Array<string | null>,
+  preloadedUnits?: Unit[],
 ): Promise<SourceDictionary[]> {
-  const [unitsRes, wordsRes] = await Promise.all([
-    supabase
+  let units: Unit[];
+  if (preloadedUnits) {
+    units = preloadedUnits;
+  } else {
+    const unitsQuery = supabase
       .from("units")
       .select("*")
       .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("words")
-      .select("unit_id")
-      .eq("user_id", userId)
-      .not("unit_id", "is", null),
-  ]);
+      .order("created_at", { ascending: false });
 
-  if (unitsRes.error) {
-    throw new Error(`Failed to load source dictionaries: ${unitsRes.error.message}`);
-  }
-  if (wordsRes.error) {
-    throw new Error(`Failed to count dictionary words: ${wordsRes.error.message}`);
+    if (preloadedUnitIds) {
+      const unitsRes = await unitsQuery;
+      if (unitsRes.error) {
+        throw new Error(`Failed to load source dictionaries: ${unitsRes.error.message}`);
+      }
+      units = (unitsRes.data ?? []) as Unit[];
+    } else {
+      const [unitsRes, wordsRes] = await Promise.all([
+        unitsQuery,
+        supabase
+          .from("words")
+          .select("unit_id")
+          .eq("user_id", userId)
+          .not("unit_id", "is", null),
+      ]);
+      if (unitsRes.error) {
+        throw new Error(`Failed to load source dictionaries: ${unitsRes.error.message}`);
+      }
+      if (wordsRes.error) {
+        throw new Error(`Failed to count dictionary words: ${wordsRes.error.message}`);
+      }
+      units = (unitsRes.data ?? []) as Unit[];
+      preloadedUnitIds = (wordsRes.data ?? []).map((row) =>
+        row.unit_id ? String(row.unit_id) : null,
+      );
+    }
   }
 
   const counts = new Map<string, number>();
-  for (const row of wordsRes.data ?? []) {
-    if (!row.unit_id) continue;
-    const key = String(row.unit_id);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+  for (const unitId of preloadedUnitIds ?? []) {
+    if (!unitId) continue;
+    counts.set(unitId, (counts.get(unitId) ?? 0) + 1);
   }
 
-  return ((unitsRes.data ?? []) as Unit[]).map((unit) => ({
+  return units.map((unit) => ({
     id: unit.id,
     user_id: unit.user_id,
     source_type: unit.source_type,

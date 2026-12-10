@@ -27,6 +27,8 @@ import {
 } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { PronunciationControls, SpeakButton } from "@/components/ui/speak-button";
+import { prefetchSmartSpeech } from "@/lib/tts/client";
+import { evaluateRecallGuess } from "@/lib/study/recall-check";
 import {
   guestApplyWordReview,
   guestCreateWord,
@@ -59,14 +61,91 @@ import { scheduleWordReview } from "@/lib/srs/fsrs";
 import { createUuid, normalizeWord } from "@/lib/utils";
 import type {
   CefrLevelCode,
+  InterfaceLanguage,
   SourceDictionary,
   StudySession,
   WordBundle,
+  WordExample,
 } from "@/types/database";
 
 type StudySourceMode = "vocabulary" | "tables";
 
 const CEFR_LEVELS: CefrLevelCode[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+
+function RecallComparisonBanner({
+  guess,
+  uzbek,
+  russian,
+  english,
+  language,
+}: {
+  guess: string;
+  uzbek: string;
+  russian: string;
+  english?: string;
+  language: InterfaceLanguage;
+}) {
+  const result = evaluateRecallGuess(guess, { uzbek, russian, english });
+  if (result.status === "empty") return null;
+
+  const palette =
+    result.status === "exact"
+      ? "border-[#b7dec7] bg-[#edf8f1] text-[#1b5936]"
+      : result.status === "close"
+        ? "border-[#ebd4b0] bg-[#fbf2e3] text-[#7d490d]"
+        : "border-[#f0c7c4] bg-[#fdf1f0] text-[#8d2d27]";
+
+  const badgeLabel =
+    result.status === "exact"
+      ? language === "uz"
+        ? "To'g'ri!"
+        : language === "ru"
+          ? "Верно!"
+          : "Exact match!"
+      : result.status === "close"
+        ? language === "uz"
+          ? "Yaqin!"
+          : language === "ru"
+            ? "Близко!"
+            : "Close!"
+        : language === "uz"
+          ? "Farqli"
+          : language === "ru"
+            ? "Отличается"
+            : "Different";
+
+  const yourAnswerLabel =
+    language === "uz"
+      ? "Siz yozdingiz"
+      : language === "ru"
+        ? "Ваш ответ"
+        : "Your answer";
+  const actualLabel =
+    language === "uz"
+      ? "Asl ma'no"
+      : language === "ru"
+        ? "Точный перевод"
+        : "Actual meaning";
+
+  return (
+    <div className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${palette}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">
+          {yourAnswerLabel}: <span className="font-mono">&ldquo;{guess.trim()}&rdquo;</span>
+        </span>
+        <span className="inline-flex items-center rounded-full bg-white/80 px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+          {badgeLabel} · {result.scorePct}%
+        </span>
+      </div>
+      {result.matchedTarget && (
+        <p className="opacity-90">
+          <span className="font-semibold">{actualLabel}: </span>
+          {result.matchedTarget}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function LearnClient({
   initialWords,
@@ -183,10 +262,40 @@ export function LearnClient({
     });
   }, [words, cefrFilter, dictionaryFilter]);
 
+  const wordById = useMemo(() => {
+    const map = new Map<string, WordBundle>();
+    for (const w of words) {
+      map.set(w.id, w);
+    }
+    return map;
+  }, [words]);
+
   const currentWord = useMemo(() => {
     const id = queueIds[index];
-    return words.find((w) => w.id === id) ?? null;
-  }, [queueIds, index, words]);
+    return id ? (wordById.get(id) ?? null) : null;
+  }, [queueIds, index, wordById]);
+
+  useEffect(() => {
+    if (!sessionActive || queueIds.length === 0) return;
+    const upcomingTexts = queueIds
+      .slice(index, index + 3)
+      .map((id) => wordById.get(id)?.word ?? "")
+      .filter(Boolean);
+    if (upcomingTexts.length > 0) {
+      prefetchSmartSpeech(upcomingTexts);
+    }
+  }, [sessionActive, queueIds, index, wordById]);
+
+  useEffect(() => {
+    if (!tableActive || tableQueue.length === 0) return;
+    const upcomingTexts = tableQueue
+      .slice(tableIndex, tableIndex + 3)
+      .map((item) => item.word)
+      .filter(Boolean);
+    if (upcomingTexts.length > 0) {
+      prefetchSmartSpeech(upcomingTexts);
+    }
+  }, [tableActive, tableQueue, tableIndex]);
 
   const activePackMeta = useMemo(
     () =>
@@ -239,6 +348,41 @@ export function LearnClient({
     [words],
   );
 
+  function hydrateSessionExamples(targetIds: string[]) {
+    if (isGuest || !isOnline || targetIds.length === 0) return;
+    const missingIds = targetIds
+      .filter((id) => {
+        const w = wordById.get(id);
+        return w && w.examples.length === 0;
+      })
+      .slice(0, 60);
+    if (missingIds.length === 0) return;
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/vocabulary/examples", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ wordIds: missingIds }),
+        });
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          examplesByWordId?: Record<string, WordExample[]>;
+        };
+        const map = payload.examplesByWordId;
+        if (!map || Object.keys(map).length === 0) return;
+        setWords((prev) =>
+          prev.map((w) => {
+            const fetched = map[w.id];
+            return fetched && fetched.length > 0 ? { ...w, examples: fetched } : w;
+          }),
+        );
+      } catch {
+        // Examples stay gracefully optional if fetch fails
+      }
+    })();
+  }
+
   function startNewSession() {
     const chosen = unstudiedPool.slice(0, batchSize).map((w) => w.id);
     if (chosen.length === 0) return;
@@ -252,6 +396,7 @@ export function LearnClient({
     setRecallGuess("");
     setSessionDone(false);
     setSessionActive(true);
+    hydrateSessionExamples(chosen);
   }
 
   function resumePausedSession() {
@@ -270,6 +415,7 @@ export function LearnClient({
     setRecallGuess("");
     setSessionDone(false);
     setSessionActive(true);
+    hydrateSessionExamples(pausedSession.word_ids);
     setPausedSession(null);
   }
 
@@ -342,48 +488,69 @@ export function LearnClient({
     });
   }
 
-  async function handleWordDecision(known: boolean) {
-    if (!currentWord) return;
+  function handleWordDecision(known: boolean) {
+    if (!currentWord || !sessionActive) return;
+    const wordSnapshot = currentWord;
     const rating: 2 | 3 = known ? 3 : 2;
+    const nextCompleted = completedInSession + 1;
+    const nextCorrect = correctInSession + (known ? 1 : 0);
+    const nextIdx = index + 1;
+    const finished = nextIdx >= queueIds.length;
 
-    if (isGuest) {
-      const updatedBundle = await guestApplyWordReview(
-        currentWord,
-        rating,
-        profile,
-      );
-      setWords((prev) =>
-        prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
-      );
+    // Advance card immediately (0ms perceived transition)
+    setCompletedInSession(nextCompleted);
+    setCorrectInSession(nextCorrect);
+    setRevealed(false);
+    setRecallGuess("");
+    if (finished) {
+      setSessionActive(false);
+      setSessionDone(true);
     } else {
+      setIndex(nextIdx);
+    }
+
+    // Persist review, local cache, and periodic session checkpoint in the background
+    void (async () => {
+      if (isGuest) {
+        const updatedBundle = await guestApplyWordReview(
+          wordSnapshot,
+          rating,
+          profile,
+        );
+        setWords((prev) =>
+          prev.map((w) => (w.id === wordSnapshot.id ? updatedBundle : w)),
+        );
+        return;
+      }
+
       const clientEventId = createUuid();
       const now = new Date();
       const scheduled = await scheduleWordReview(
-        currentWord.progress,
-        currentWord.id,
+        wordSnapshot.progress,
+        wordSnapshot.id,
         rating,
         now,
       );
 
       const updatedBundle: WordBundle = {
-        ...currentWord,
+        ...wordSnapshot,
         progress: {
-          id: currentWord.progress?.id ?? createUuid(),
-          user_id: currentWord.progress?.user_id ?? "",
-          word_id: currentWord.id,
-          created_at: currentWord.progress?.created_at ?? now.toISOString(),
+          id: wordSnapshot.progress?.id ?? createUuid(),
+          user_id: wordSnapshot.progress?.user_id ?? "",
+          word_id: wordSnapshot.id,
+          created_at: wordSnapshot.progress?.created_at ?? now.toISOString(),
           updated_at: now.toISOString(),
           ...scheduled.nextProgress,
         },
       };
 
       setWords((prev) =>
-        prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
+        prev.map((w) => (w.id === wordSnapshot.id ? updatedBundle : w)),
       );
       await upsertCachedWord(updatedBundle);
 
       const reviewPayload = {
-        wordId: currentWord.id,
+        wordId: wordSnapshot.id,
         rating,
         mode: "learn" as const,
         clientEventId,
@@ -415,35 +582,16 @@ export function LearnClient({
         });
         if (isOnline) void triggerSync();
       }
-    }
 
-    const nextCompleted = completedInSession + 1;
-    const nextCorrect = correctInSession + (known ? 1 : 0);
-    const nextIdx = index + 1;
-
-    setCompletedInSession(nextCompleted);
-    setCorrectInSession(nextCorrect);
-    setRevealed(false);
-    setRecallGuess("");
-
-    if (nextIdx >= queueIds.length) {
-      await persistSessionCheckpoint(
-        "completed",
-        nextIdx,
-        nextCompleted,
-        nextCorrect,
-      );
-      setSessionActive(false);
-      setSessionDone(true);
-    } else {
-      setIndex(nextIdx);
-      await persistSessionCheckpoint(
-        "in_progress",
-        nextIdx,
-        nextCompleted,
-        nextCorrect,
-      );
-    }
+      if (finished || nextCompleted % 5 === 0) {
+        await persistSessionCheckpoint(
+          finished ? "completed" : "in_progress",
+          nextIdx,
+          nextCompleted,
+          nextCorrect,
+        );
+      }
+    })();
   }
 
   function startTableSession() {
@@ -460,33 +608,38 @@ export function LearnClient({
     setTableActive(true);
   }
 
-  async function handleTableDecision(known: boolean) {
+  function handleTableDecision(known: boolean) {
     if (!currentTableItem) return;
+    const itemSnapshot = currentTableItem;
+    const packId = activePackMeta.id;
+    const nextIdx = tableIndex + 1;
 
-    const record = isGuest
-      ? await guestSaveTableProgress(
-        { packId: activePackMeta.id, word: currentTableItem.word, known },
-        profile,
-      )
-      : await saveTableStudyProgress({
-        packId: activePackMeta.id,
-        word: currentTableItem.word,
-        known,
-      });
-
-    setTableProgressMap((prev) => ({ ...prev, [record.key]: record }));
     setTableStudiedCount((c) => c + 1);
     if (known) setTableKnownCount((c) => c + 1);
     setTableRevealed(false);
     setTableGuess("");
     setTableSaveToast(null);
 
-    if (tableIndex + 1 >= tableQueue.length) {
+    if (nextIdx >= tableQueue.length) {
       setTableActive(false);
       setTableDone(true);
     } else {
-      setTableIndex((i) => i + 1);
+      setTableIndex(nextIdx);
     }
+
+    void (async () => {
+      const record = isGuest
+        ? await guestSaveTableProgress(
+            { packId, word: itemSnapshot.word, known },
+            profile,
+          )
+        : await saveTableStudyProgress({
+            packId,
+            word: itemSnapshot.word,
+            known,
+          });
+      setTableProgressMap((prev) => ({ ...prev, [record.key]: record }));
+    })();
   }
 
   async function handleSaveTableWordToLibrary(item: ReferenceTableItem) {
@@ -903,6 +1056,12 @@ export function LearnClient({
                       type="text"
                       value={recallGuess}
                       onChange={(e) => setRecallGuess(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setRevealed(true);
+                        }
+                      }}
                       placeholder="..."
                       className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
                     />
@@ -918,6 +1077,13 @@ export function LearnClient({
                   </div>
                 ) : (
                   <div className="space-y-4">
+                    <RecallComparisonBanner
+                      guess={recallGuess}
+                      uzbek={currentWord.uzbek_translation}
+                      russian={currentWord.russian_translation}
+                      english={currentWord.english_definition}
+                      language={language}
+                    />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
@@ -963,7 +1129,7 @@ export function LearnClient({
                         type="button"
                         variant="warm"
                         size="lg"
-                        onClick={() => void handleWordDecision(false)}
+                        onClick={() => handleWordDecision(false)}
                       >
                         <RotateCcw className="h-4 w-4" />
                         <span>{dict.learn.stillLearning}</span>
@@ -972,7 +1138,7 @@ export function LearnClient({
                         type="button"
                         variant="accent"
                         size="lg"
-                        onClick={() => void handleWordDecision(true)}
+                        onClick={() => handleWordDecision(true)}
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>{dict.learn.iKnowThis}</span>
@@ -1270,6 +1436,12 @@ export function LearnClient({
                       type="text"
                       value={tableGuess}
                       onChange={(e) => setTableGuess(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setTableRevealed(true);
+                        }
+                      }}
                       placeholder="..."
                       className="w-full min-h-11 rounded-xl border border-[#d3cab9] bg-white px-3.5 text-sm focus:outline-none focus:border-[#1f6e6c]"
                     />
@@ -1285,6 +1457,13 @@ export function LearnClient({
                   </div>
                 ) : (
                   <div className="space-y-4">
+                    <RecallComparisonBanner
+                      guess={tableGuess}
+                      uzbek={currentTableItem.uzbekTranslation}
+                      russian={currentTableItem.russianTranslation}
+                      english={currentTableItem.englishDefinition}
+                      language={language}
+                    />
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="rounded-xl border border-[#bfe0dd] bg-[#e6f2f1]/60 p-3.5">
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-[#134a49]">
@@ -1356,7 +1535,7 @@ export function LearnClient({
                         type="button"
                         variant="warm"
                         size="lg"
-                        onClick={() => void handleTableDecision(false)}
+                        onClick={() => handleTableDecision(false)}
                       >
                         <RotateCcw className="h-4 w-4" />
                         <span>{dict.learn.stillLearning}</span>
@@ -1365,7 +1544,7 @@ export function LearnClient({
                         type="button"
                         variant="accent"
                         size="lg"
-                        onClick={() => void handleTableDecision(true)}
+                        onClick={() => handleTableDecision(true)}
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>{dict.learn.iKnowThis}</span>

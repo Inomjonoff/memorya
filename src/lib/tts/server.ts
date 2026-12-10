@@ -26,10 +26,25 @@ export class TtsUnavailableError extends Error {
 }
 
 const DEFAULT_GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
-const GEMINI_TIMEOUT_MS = 12_000;
-const EDGE_TIMEOUT_MS = 10_000;
-const DICTIONARY_TIMEOUT_MS = 5_000;
+const GEMINI_TIMEOUT_MS = 5_000;
+const EDGE_TIMEOUT_MS = 4_000;
+const DICTIONARY_TIMEOUT_MS = 2_500;
 const MAX_DICTIONARY_AUDIO_BYTES = 2 * 1024 * 1024;
+const MAX_SERVER_TTS_CACHE = 300;
+const MAX_CACHED_AUDIO_BYTES = 512 * 1024;
+
+const serverTtsCache = new Map<string, SynthesizedSpeechResult>();
+
+function rememberServerTts(key: string, result: SynthesizedSpeechResult): void {
+  if (result.buffer.byteLength > MAX_CACHED_AUDIO_BYTES) return;
+  if (serverTtsCache.has(key)) {
+    serverTtsCache.delete(key);
+  } else if (serverTtsCache.size >= MAX_SERVER_TTS_CACHE) {
+    const oldestKey = serverTtsCache.keys().next().value;
+    if (oldestKey) serverTtsCache.delete(oldestKey);
+  }
+  serverTtsCache.set(key, result);
+}
 
 const EDGE_VOICES: Record<TtsAccent, string> = {
   us: "en-US-AriaNeural",
@@ -295,8 +310,8 @@ export async function synthesizeWithEdgeTts(params: {
   rate: TtsRate;
 }): Promise<SynthesizedSpeechResult> {
   const tts = new MsEdgeTTS({
-    connectionTimeoutMs: 7_000,
-    synthesisTimeoutMs: 9_000,
+    connectionTimeoutMs: 2_500,
+    synthesisTimeoutMs: 3_500,
   });
 
   try {
@@ -406,45 +421,69 @@ export async function synthesizeWithDictionary(params: {
 }
 
 /**
- * Orchestrates intelligent multi-engine TTS:
- * - When `engine === "auto"`: tries Gemini Native TTS (if configured & allowed),
- *   then Microsoft Edge Neural voices (`en-US-AriaNeural` / `en-GB-SoniaNeural`),
- *   then studio human recordings from Free Dictionary API for single words.
+ * Orchestrates low-latency multi-engine TTS with in-memory LRU caching:
+ * - Explicit engines ("gemini" | "edge" | "dictionary") run directly.
+ * - When `engine === "auto"`: runs fast Microsoft Edge Neural voices FIRST,
+ *   then studio human recordings from Free Dictionary API for single words,
+ *   and falls back to Gemini Native TTS only if both fail (when allowed).
  */
 export async function synthesizeSmartSpeech(
   input: SynthesizeSpeechInput,
 ): Promise<SynthesizedSpeechResult> {
   const { text, accent, rate, engine = "auto", allowGemini = false } = input;
+  const normalized = normalizeTtsText(text).toLowerCase();
+  const cacheKey = `${engine}:${accent}:${rate}:${normalized}`;
+
+  const cached = serverTtsCache.get(cacheKey);
+  if (cached) {
+    // Refresh LRU order
+    serverTtsCache.delete(cacheKey);
+    serverTtsCache.set(cacheKey, cached);
+    return cached;
+  }
+
   const errors: string[] = [];
 
   if (engine === "gemini") {
-    return synthesizeWithGeminiTts({ text, accent, rate });
+    const res = await synthesizeWithGeminiTts({ text, accent, rate });
+    rememberServerTts(cacheKey, res);
+    return res;
   }
   if (engine === "edge") {
-    return synthesizeWithEdgeTts({ text, accent, rate });
+    const res = await synthesizeWithEdgeTts({ text, accent, rate });
+    rememberServerTts(cacheKey, res);
+    return res;
   }
   if (engine === "dictionary") {
-    return synthesizeWithDictionary({ text, accent, rate });
-  }
-
-  if (allowGemini && hasGeminiApiKey()) {
-    try {
-      return await synthesizeWithGeminiTts({ text, accent, rate });
-    } catch (error) {
-      errors.push(error instanceof Error ? error.message : "Gemini TTS failed");
-    }
+    const res = await synthesizeWithDictionary({ text, accent, rate });
+    rememberServerTts(cacheKey, res);
+    return res;
   }
 
   try {
-    return await synthesizeWithEdgeTts({ text, accent, rate });
+    const res = await synthesizeWithEdgeTts({ text, accent, rate });
+    rememberServerTts(cacheKey, res);
+    return res;
   } catch (error) {
     errors.push(error instanceof Error ? error.message : "Edge TTS failed");
   }
 
   try {
-    return await synthesizeWithDictionary({ text, accent, rate });
+    const res = await synthesizeWithDictionary({ text, accent, rate });
+    rememberServerTts(cacheKey, res);
+    return res;
   } catch (error) {
     errors.push(error instanceof Error ? error.message : "Dictionary audio failed");
+  }
+
+  if (allowGemini && hasGeminiApiKey()) {
+    try {
+      const res = await synthesizeWithGeminiTts({ text, accent, rate });
+      rememberServerTts(cacheKey, res);
+      return res;
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : "Gemini TTS failed");
+    }
   }
 
   throw new TtsUnavailableError(errors.join(" | "));

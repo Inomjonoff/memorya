@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Brain, CheckCircle2, Eye } from "lucide-react";
 import { PronunciationControls } from "@/components/ui/speak-button";
+import { prefetchSmartSpeech } from "@/lib/tts/client";
 import { useAppContext } from "@/components/providers/app-provider";
 import { Badge, CefrBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import {
   sortDueWords,
 } from "@/lib/srs/fsrs";
 import { createUuid } from "@/lib/utils";
-import type { ReviewOrder, WordBundle } from "@/types/database";
+import type { ReviewOrder, WordBundle, WordExample } from "@/types/database";
 
 export function ReviewClient({
   initialWords,
@@ -31,8 +32,10 @@ export function ReviewClient({
 }) {
   const { dict, isOnline, isGuest, profile, triggerSync } = useAppContext();
   const [words, setWords] = useState<WordBundle[]>(initialWords);
+  const [pendingRatedIds, setPendingRatedIds] = useState<string[]>([]);
   const [revealed, setRevealed] = useState(false);
   const [reviewedCount, setReviewedCount] = useState(0);
+  const hydratedExampleIdsRef = useRef<Set<string>>(new Set());
   const [intervals, setIntervals] = useState<Record<1 | 2 | 3 | 4, string>>({
     1: "1m",
     2: "6m",
@@ -50,12 +53,64 @@ export function ReviewClient({
     };
   }, [initialWords, isOnline, isGuest]);
 
-  const dueQueue = useMemo(
-    () => sortDueWords(words, reviewOrder, new Date()),
-    [words, reviewOrder],
-  );
+  const dueQueue = useMemo(() => {
+    const baseDue = sortDueWords(words, reviewOrder, new Date());
+    if (pendingRatedIds.length === 0) return baseDue;
+    const pendingSet = new Set(pendingRatedIds);
+    return baseDue.filter((w) => !pendingSet.has(w.id));
+  }, [words, reviewOrder, pendingRatedIds]);
 
   const currentWord = dueQueue[0] ?? null;
+
+  useEffect(() => {
+    if (dueQueue.length === 0) return;
+    prefetchSmartSpeech(dueQueue.slice(0, 3).map((w) => w.word));
+  }, [dueQueue]);
+
+  useEffect(() => {
+    if (isGuest || !isOnline || dueQueue.length === 0) return;
+    const missingIds = dueQueue
+      .slice(0, 30)
+      .filter(
+        (w) =>
+          w.examples.length === 0 && !hydratedExampleIdsRef.current.has(w.id),
+      )
+      .map((w) => w.id);
+    if (missingIds.length === 0) return;
+
+    for (const id of missingIds) {
+      hydratedExampleIdsRef.current.add(id);
+    }
+
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/vocabulary/examples", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ wordIds: missingIds }),
+        });
+        if (!res.ok || !active) return;
+        const payload = (await res.json()) as {
+          examplesByWordId?: Record<string, WordExample[]>;
+        };
+        const map = payload.examplesByWordId;
+        if (!map || Object.keys(map).length === 0 || !active) return;
+        setWords((prev) =>
+          prev.map((w) => {
+            const fetched = map[w.id];
+            return fetched && fetched.length > 0 ? { ...w, examples: fetched } : w;
+          }),
+        );
+      } catch {
+        // Gracefully keep examples optional
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [isGuest, isOnline, dueQueue]);
 
   useEffect(() => {
     if (!currentWord) return;
@@ -64,82 +119,90 @@ export function ReviewClient({
     );
   }, [currentWord]);
 
-  async function handleRate(rating: 1 | 2 | 3 | 4) {
+  function handleRate(rating: 1 | 2 | 3 | 4) {
     if (!currentWord) return;
+    const wordSnapshot = currentWord;
+
+    // Advance immediately so there is zero UI delay before FSRS + network finish
+    setPendingRatedIds((prev) =>
+      prev.includes(wordSnapshot.id) ? prev : [...prev, wordSnapshot.id],
+    );
+    setRevealed(false);
+    setReviewedCount((c) => c + 1);
 
     if (isGuest) {
-      const updatedBundle = await guestApplyWordReview(currentWord, rating, profile);
-      setWords((prev) =>
-        prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
-      );
-      setRevealed(false);
-      setReviewedCount((c) => c + 1);
+      void guestApplyWordReview(wordSnapshot, rating, profile).then((updatedBundle) => {
+        setWords((prev) =>
+          prev.map((w) => (w.id === wordSnapshot.id ? updatedBundle : w)),
+        );
+        setPendingRatedIds((prev) => prev.filter((id) => id !== wordSnapshot.id));
+      });
       return;
     }
 
     const now = new Date();
     const clientEventId = createUuid();
 
-    const scheduled = await scheduleWordReview(
-      currentWord.progress,
-      currentWord.id,
-      rating,
-      now,
-    );
+    void (async () => {
+      const scheduled = await scheduleWordReview(
+        wordSnapshot.progress,
+        wordSnapshot.id,
+        rating,
+        now,
+      );
 
-    const updatedBundle: WordBundle = {
-      ...currentWord,
-      progress: {
-        id: currentWord.progress?.id ?? createUuid(),
-        user_id: currentWord.progress?.user_id ?? "",
-        word_id: currentWord.id,
-        created_at: currentWord.progress?.created_at ?? now.toISOString(),
-        updated_at: now.toISOString(),
-        ...scheduled.nextProgress,
-      },
-    };
+      const updatedBundle: WordBundle = {
+        ...wordSnapshot,
+        progress: {
+          id: wordSnapshot.progress?.id ?? createUuid(),
+          user_id: wordSnapshot.progress?.user_id ?? "",
+          word_id: wordSnapshot.id,
+          created_at: wordSnapshot.progress?.created_at ?? now.toISOString(),
+          updated_at: now.toISOString(),
+          ...scheduled.nextProgress,
+        },
+      };
 
-    setWords((prev) =>
-      prev.map((w) => (w.id === currentWord.id ? updatedBundle : w)),
-    );
-    await upsertCachedWord(updatedBundle);
+      setWords((prev) =>
+        prev.map((w) => (w.id === wordSnapshot.id ? updatedBundle : w)),
+      );
+      setPendingRatedIds((prev) => prev.filter((id) => id !== wordSnapshot.id));
+      await upsertCachedWord(updatedBundle);
 
-    setRevealed(false);
-    setReviewedCount((c) => c + 1);
-
-    const payload = {
-      wordId: currentWord.id,
-      rating,
-      mode: "review" as const,
-      clientEventId,
-      reviewedAt: now.toISOString(),
-      studyMinutesDelta: 0,
-    };
-
-    let syncedOnline = false;
-    if (isOnline) {
-      try {
-        const res = await fetch("/api/review", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) syncedOnline = true;
-      } catch {
-        syncedOnline = false;
-      }
-    }
-
-    if (!syncedOnline) {
-      await enqueueOfflineMutation({
+      const payload = {
+        wordId: wordSnapshot.id,
+        rating,
+        mode: "review" as const,
         clientEventId,
-        kind: "review",
-        createdAt: now.toISOString(),
-        attempts: 0,
-        payload,
-      });
-      if (isOnline) void triggerSync();
-    }
+        reviewedAt: now.toISOString(),
+        studyMinutesDelta: 0,
+      };
+
+      let syncedOnline = false;
+      if (isOnline) {
+        try {
+          const res = await fetch("/api/review", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (res.ok) syncedOnline = true;
+        } catch {
+          syncedOnline = false;
+        }
+      }
+
+      if (!syncedOnline) {
+        await enqueueOfflineMutation({
+          clientEventId,
+          kind: "review",
+          createdAt: now.toISOString(),
+          attempts: 0,
+          payload,
+        });
+        if (isOnline) void triggerSync();
+      }
+    })();
   }
 
   return (

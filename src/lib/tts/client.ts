@@ -18,7 +18,8 @@ export interface SpeakSmartOptions {
 }
 
 const TTS_CACHE_NAME = "memorya-tts-v1";
-const MAX_MEMORY_CACHE = 60;
+const MAX_MEMORY_CACHE = 80;
+const CLIENT_TTS_TIMEOUT_MS = 3_200;
 
 interface CachedAudio {
   blob: Blob;
@@ -26,6 +27,7 @@ interface CachedAudio {
 }
 
 const memoryCache = new Map<string, CachedAudio>();
+const inFlightFetches = new Map<string, Promise<CachedAudio | null>>();
 
 let currentAbort: AbortController | null = null;
 let currentAudio: HTMLAudioElement | null = null;
@@ -340,11 +342,119 @@ async function playAudioBlob(
   }
 }
 
+async function fetchAndCacheTts(
+  cacheKey: string,
+  accent: TtsAccent,
+  rate: TtsRate,
+  normalized: string,
+  externalAbort?: AbortController,
+): Promise<CachedAudio | null> {
+  const existing = inFlightFetches.get(cacheKey);
+  if (existing) return existing;
+
+  const task = (async (): Promise<CachedAudio | null> => {
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(), CLIENT_TTS_TIMEOUT_MS);
+    const onExternalAbort = () => timeoutController.abort();
+    if (externalAbort) {
+      if (externalAbort.signal.aborted) timeoutController.abort();
+      else externalAbort.signal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: normalized,
+          accent,
+          rate,
+        }),
+        signal: timeoutController.signal,
+      });
+
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      if (blob.size === 0) return null;
+
+      const provider = normalizeProviderHeader(
+        response.headers.get("X-TTS-Provider"),
+      );
+      const entry: CachedAudio = { blob, provider };
+      await writeCachedAudio(cacheKey, accent, rate, normalized, entry);
+      return entry;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      if (externalAbort) {
+        externalAbort.signal.removeEventListener("abort", onExternalAbort);
+      }
+      inFlightFetches.delete(cacheKey);
+    }
+  })();
+
+  inFlightFetches.set(cacheKey, task);
+  return task;
+}
+
+/**
+ * Silently warms memory + Cache Storage for upcoming study/review items.
+ * Fetches up to 3 items with max concurrency 2 without disrupting active playback.
+ */
+export function prefetchSmartSpeech(
+  texts: string[],
+  accent: TtsAccent = "us",
+  rate: TtsRate = "normal",
+): void {
+  if (typeof window === "undefined") return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  if (isRunningInMemoryaAndroid()) return;
+
+  const queue: Array<{ cacheKey: string; normalized: string }> = [];
+  const seen = new Set<string>();
+
+  for (const raw of texts) {
+    const normalized = normalizeSpeechText(raw);
+    if (!normalized) continue;
+    const cacheKey = buildCacheKey(normalized, accent, rate);
+    if (seen.has(cacheKey)) continue;
+    seen.add(cacheKey);
+    if (memoryCache.has(cacheKey) || inFlightFetches.has(cacheKey)) continue;
+    queue.push({ cacheKey, normalized });
+    if (queue.length >= 3) break;
+  }
+
+  if (queue.length === 0) return;
+
+  let cursor = 0;
+  const runWorker = async () => {
+    while (cursor < queue.length) {
+      const item = queue[cursor];
+      cursor += 1;
+      if (!item) return;
+      const hit = await readCachedAudio(
+        item.cacheKey,
+        accent,
+        rate,
+        item.normalized,
+      );
+      if (hit) continue;
+      await fetchAndCacheTts(item.cacheKey, accent, rate, item.normalized);
+    }
+  };
+
+  const workers = Math.min(2, queue.length);
+  for (let i = 0; i < workers; i += 1) {
+    void runWorker();
+  }
+}
+
 /**
  * Plays natural English speech for words or example sentences using:
  * 1) Persistent browser Cache Storage / RAM cache
- * 2) MEMORYA server neural TTS API (/api/tts: Gemini TTS / Edge Neural / Dictionary)
- * 3) Local Web Speech API fallback when offline and uncached
+ * 2) MEMORYA server neural TTS API (/api/tts: Edge Neural / Dictionary / EmirAI fallback)
+ * 3) Local Web Speech API fallback when offline, slow, or uncached
  */
 export async function speakSmart({
   text,
@@ -381,38 +491,19 @@ export async function speakSmart({
     currentAbort = abort;
 
     try {
-      const response = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: normalized,
-          accent,
-          rate,
-        }),
-        signal: abort.signal,
-      });
+      const entry = await fetchAndCacheTts(
+        cacheKey,
+        accent,
+        rate,
+        normalized,
+        abort,
+      );
+      if (generation !== playbackGeneration || abort.signal.aborted) return;
 
-      if (generation !== playbackGeneration) return;
-
-      if (response.ok) {
-        const blob = await response.blob();
-        if (generation !== playbackGeneration) return;
-
-        if (blob.size > 0) {
-          const provider = normalizeProviderHeader(
-            response.headers.get("X-TTS-Provider"),
-          );
-          const entry: CachedAudio = { blob, provider };
-          await writeCachedAudio(cacheKey, accent, rate, normalized, entry);
-          const played = await playAudioBlob(entry, generation, notify);
-          if (played || generation !== playbackGeneration) return;
-        }
+      if (entry) {
+        const played = await playAudioBlob(entry, generation, notify);
+        if (played || generation !== playbackGeneration) return;
       }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return;
-      }
-      // Fall through to local browser speech fallback cleanly
     } finally {
       if (currentAbort === abort) {
         currentAbort = null;
