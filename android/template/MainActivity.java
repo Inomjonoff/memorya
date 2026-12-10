@@ -26,7 +26,7 @@ import android.webkit.WebViewClient;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    private static final String APP_ORIGIN = "https://memorya-phi.vercel.app";
+    private static final String APP_ORIGIN = "https://memorya.naimjon.uz";
     private static final String START_URL = APP_ORIGIN + "/dashboard";
     private static final String FALLBACK_OFFLINE_URL = "file:///android_asset/index.html";
 
@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
                     openInCustomTabOrBrowser(url);
                     return true;
                 }
-                if (url.startsWith(APP_ORIGIN) || url.contains("supabase.co")) {
+                if (url.startsWith(APP_ORIGIN) || url.startsWith("https://memorya-phi.vercel.app") || url.contains("supabase.co")) {
                     return false;
                 }
                 openExternal(url);

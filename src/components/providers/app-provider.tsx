@@ -190,10 +190,10 @@ export function AppProvider({
             body: JSON.stringify(
               guestSnap
                 ? {
-                    dictionaries: guestSnap.dictionaries,
-                    words: guestSnap.words,
-                    grammarProgress: guestSnap.grammarProgress,
-                  }
+                  dictionaries: guestSnap.dictionaries,
+                  words: guestSnap.words,
+                  grammarProgress: guestSnap.grammarProgress,
+                }
                 : {},
             ),
           }).catch(() => null);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  CANONICAL_SITE_ORIGIN,
+  resolveBrowserOAuthOrigin,
+  shouldRedirectHostToCanonical,
+} from "../src/lib/config/site";
+import {
   isUnsupportedOAuthProviderError,
   normalizeInterfaceLangParam,
   resolveAuthDisplayName,
@@ -50,5 +55,17 @@ describe("Auth helpers for Google, Apple, and Email", () => {
       isUnsupportedOAuthProviderError("Unsupported provider: provider is not enabled"),
     ).toBe(true);
     expect(isUnsupportedOAuthProviderError("Invalid login credentials")).toBe(false);
+  });
+
+  it("enforces canonical memorya.naimjon.uz host redirects safely", () => {
+    expect(shouldRedirectHostToCanonical("memorya-phi.vercel.app", "/login")).toBe(true);
+    expect(shouldRedirectHostToCanonical("memorya-phi.vercel.app", "/auth/callback")).toBe(true);
+    expect(shouldRedirectHostToCanonical("memorya-phi.vercel.app", "/api/health")).toBe(false);
+    expect(shouldRedirectHostToCanonical("memorya-phi.vercel.app", "/downloads/memorya-android.apk")).toBe(false);
+    expect(shouldRedirectHostToCanonical("memorya.naimjon.uz", "/dashboard")).toBe(false);
+    expect(shouldRedirectHostToCanonical("localhost:3000", "/dashboard")).toBe(false);
+    expect(resolveBrowserOAuthOrigin("https://memorya-phi.vercel.app")).toBe(CANONICAL_SITE_ORIGIN);
+    expect(resolveBrowserOAuthOrigin("https://memorya.naimjon.uz")).toBe("https://memorya.naimjon.uz");
+    expect(resolveBrowserOAuthOrigin("http://localhost:3000")).toBe("http://localhost:3000");
   });
 });

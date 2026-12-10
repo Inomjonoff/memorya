@@ -1056,7 +1056,7 @@
         if (window.MemoryaAndroid && window.MemoryaAndroid.openCloudWorkspace) {
           window.MemoryaAndroid.openCloudWorkspace();
         } else {
-          window.open("https://memorya-phi.vercel.app/dashboard", "_blank");
+          window.open("https://memorya.naimjon.uz/dashboard", "_blank");
         }
         return;
       }

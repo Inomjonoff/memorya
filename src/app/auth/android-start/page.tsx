@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, ExternalLink, Loader2 } from "lucide-react";
 import { MemoryaLogo } from "@/components/brand/memorya-logo";
 import { Button } from "@/components/ui/button";
+import { resolveBrowserOAuthOrigin } from "@/lib/config/site";
 import {
   normalizeInterfaceLangParam,
   sanitizeAuthNextPath,
@@ -32,7 +33,10 @@ function AndroidGoogleStartContent() {
       document.cookie = `memorya_auth_lang=${encodeURIComponent(lang)}; ${cookieFlags}`;
 
       const supabase = createClient();
-      const callbackUrl = new URL("/auth/callback", window.location.origin).toString();
+      const callbackUrl = new URL(
+        "/auth/callback",
+        resolveBrowserOAuthOrigin(window.location.origin),
+      ).toString();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {

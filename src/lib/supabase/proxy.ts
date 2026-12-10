@@ -6,6 +6,10 @@ import {
   signGuestToken,
   verifyGuestToken,
 } from "@/lib/auth/guest";
+import {
+  getCanonicalSiteOrigin,
+  shouldRedirectHostToCanonical,
+} from "@/lib/config/site";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -22,6 +26,31 @@ const PROTECTED_PREFIXES = [
 ];
 
 export async function updateSession(request: NextRequest) {
+  const incomingHost =
+    request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    request.headers.get("host")?.split(",")[0]?.trim() ||
+    request.nextUrl.hostname;
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    shouldRedirectHostToCanonical(incomingHost, request.nextUrl.pathname)
+  ) {
+    const targetUrl = new URL(getCanonicalSiteOrigin());
+    targetUrl.pathname =
+      request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("code")
+        ? "/auth/callback"
+        : request.nextUrl.pathname;
+    targetUrl.search = request.nextUrl.search;
+    return NextResponse.redirect(targetUrl, 307);
+  }
+
+  // Rescue OAuth callbacks dropped onto "/" by Supabase Site URL fallback
+  if (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("code")) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    return NextResponse.redirect(callbackUrl, 307);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

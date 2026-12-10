@@ -1,5 +1,9 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import {
+  getCanonicalSiteOrigin,
+  shouldRedirectHostToCanonical,
+} from "@/lib/config/site";
 import { ensureUserProfile } from "@/lib/data/vocabulary-service";
 import {
   normalizeInterfaceLangParam,
@@ -12,11 +16,15 @@ function getSafeRedirectOrigin(request: Request): string {
   const forwardedHost = request.headers.get("x-forwarded-host");
   const isLocal = process.env.NODE_ENV === "development";
 
-  if (!isLocal && forwardedHost) {
-    const cleanHost = forwardedHost.split(",")[0]?.trim();
+  if (!isLocal) {
+    const cleanHost = (forwardedHost ?? url.host).split(",")[0]?.trim();
+    if (cleanHost && shouldRedirectHostToCanonical(cleanHost, "/auth/callback")) {
+      return getCanonicalSiteOrigin();
+    }
     if (cleanHost && /^[a-z0-9.-]+(?::\d+)?$/i.test(cleanHost)) {
       return `https://${cleanHost}`;
     }
+    return getCanonicalSiteOrigin();
   }
   return url.origin;
 }

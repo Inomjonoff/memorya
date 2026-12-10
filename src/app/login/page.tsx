@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { startGuestSession } from "@/lib/auth/guest-client";
+import { resolveBrowserOAuthOrigin } from "@/lib/config/site";
 import { usePublicInterfaceLanguage } from "@/lib/i18n/client-lang";
 import { getDictionary } from "@/lib/i18n/messages";
 import {
@@ -166,8 +167,10 @@ function LoginFormContent() {
 
       const chosenLang = selectedLanguage || language;
 
+      const oauthOrigin = resolveBrowserOAuthOrigin(window.location.origin);
+
       if (provider === "google" && isRunningInMemoryaAndroid() && window.MemoryaAndroid?.startGoogleSignIn) {
-        const startUrl = new URL("/auth/android-start", window.location.origin);
+        const startUrl = new URL("/auth/android-start", oauthOrigin);
         startUrl.searchParams.set("next", safeNext);
         startUrl.searchParams.set("lang", chosenLang);
         window.MemoryaAndroid.startGoogleSignIn(startUrl.toString());
@@ -181,7 +184,7 @@ function LoginFormContent() {
       persistOAuthStateCookies();
 
       // Keep redirectTo free of query parameters so exact Supabase Redirect URL allowlist entries match cleanly.
-      const callbackUrl = new URL("/auth/callback", window.location.origin).toString();
+      const callbackUrl = new URL("/auth/callback", oauthOrigin).toString();
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider,

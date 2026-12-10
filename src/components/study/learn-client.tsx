@@ -435,14 +435,14 @@ export function LearnClient({
 
     const record = isGuest
       ? await guestSaveTableProgress(
-          { packId: activePack.id, word: currentTableItem.word, known },
-          profile,
-        )
+        { packId: activePack.id, word: currentTableItem.word, known },
+        profile,
+      )
       : await saveTableStudyProgress({
-          packId: activePack.id,
-          word: currentTableItem.word,
-          known,
-        });
+        packId: activePack.id,
+        word: currentTableItem.word,
+        known,
+      });
 
     setTableProgressMap((prev) => ({ ...prev, [record.key]: record }));
     setTableStudiedCount((c) => c + 1);
@@ -492,12 +492,12 @@ export function LearnClient({
             common_mistakes: item.commonMistakes,
             examples: item.exampleSentence
               ? [
-                  {
-                    english_sentence: item.exampleSentence,
-                    uzbek_translation: item.exampleUzbek,
-                    russian_translation: item.exampleRussian,
-                  },
-                ]
+                {
+                  english_sentence: item.exampleSentence,
+                  uzbek_translation: item.exampleUzbek,
+                  russian_translation: item.exampleRussian,
+                },
+              ]
               : [],
           },
           profile,
@@ -528,12 +528,12 @@ export function LearnClient({
             common_mistakes: item.commonMistakes,
             examples: item.exampleSentence
               ? [
-                  {
-                    english_sentence: item.exampleSentence,
-                    uzbek_translation: item.exampleUzbek,
-                    russian_translation: item.exampleRussian,
-                  },
-                ]
+                {
+                  english_sentence: item.exampleSentence,
+                  uzbek_translation: item.exampleUzbek,
+                  russian_translation: item.exampleRussian,
+                },
+              ]
               : [],
             relations: [],
           }),
@@ -575,57 +575,57 @@ export function LearnClient({
   const labels =
     language === "uz"
       ? {
-          vocabTab: "Shaxsiy lug'at",
-          tablesTab: "Tayyor jadvallar (8 to'plam)",
-          sourceDictLabel: "Manba lug'at",
-          allDicts: "Barcha so'zlar",
-          tableScopeLabel: "Qaysi so'zlar",
-          scopeUnstudied: "Faqat o'rganilmaganlar",
-          scopeAll: "Barchasi (qayta ko'rish)",
-          tableStudiedStat: (k: number, t: number) => `${k} / ${t} o'rganildi`,
-          saveWordBtn: "Lug'atimga qo'shish",
-          savedWordBadge: "Lug'atingizda",
-          commonTrap: "Ko'p uchraydigan xato",
-          usageNote: "Ishlatilish qoidasi",
-          startTableBtn: "Jadval mashqini boshlash",
-          emptyTablePool: "Tanlangan filtr bo'yicha o'rganilmagan so'z qolmadi.",
-          showAllBtn: "Barchasini qayta ko'rish",
-        }
+        vocabTab: "Shaxsiy lug'at",
+        tablesTab: "Tayyor jadvallar (8 to'plam)",
+        sourceDictLabel: "Manba lug'at",
+        allDicts: "Barcha so'zlar",
+        tableScopeLabel: "Qaysi so'zlar",
+        scopeUnstudied: "Faqat o'rganilmaganlar",
+        scopeAll: "Barchasi (qayta ko'rish)",
+        tableStudiedStat: (k: number, t: number) => `${k} / ${t} o'rganildi`,
+        saveWordBtn: "Lug'atimga qo'shish",
+        savedWordBadge: "Lug'atingizda",
+        commonTrap: "Ko'p uchraydigan xato",
+        usageNote: "Ishlatilish qoidasi",
+        startTableBtn: "Jadval mashqini boshlash",
+        emptyTablePool: "Tanlangan filtr bo'yicha o'rganilmagan so'z qolmadi.",
+        showAllBtn: "Barchasini qayta ko'rish",
+      }
       : language === "ru"
         ? {
-            vocabTab: "Личный словарь",
-            tablesTab: "Таблицы (8 наборов)",
-            sourceDictLabel: "Словарь-источник",
-            allDicts: "Все слова",
-            tableScopeLabel: "Режим отбора",
-            scopeUnstudied: "Только неизученные",
-            scopeAll: "Все подряд (повтор)",
-            tableStudiedStat: (k: number, t: number) => `Изучено: ${k} / ${t}`,
-            saveWordBtn: "В мой словарь",
-            savedWordBadge: "В словаре",
-            commonTrap: "Частая ошибка",
-            usageNote: "Примечание",
-            startTableBtn: "Начать урок по таблице",
-            emptyTablePool: "В этом фильтре не осталось неизученных элементов.",
-            showAllBtn: "Повторить все",
-          }
+          vocabTab: "Личный словарь",
+          tablesTab: "Таблицы (8 наборов)",
+          sourceDictLabel: "Словарь-источник",
+          allDicts: "Все слова",
+          tableScopeLabel: "Режим отбора",
+          scopeUnstudied: "Только неизученные",
+          scopeAll: "Все подряд (повтор)",
+          tableStudiedStat: (k: number, t: number) => `Изучено: ${k} / ${t}`,
+          saveWordBtn: "В мой словарь",
+          savedWordBadge: "В словаре",
+          commonTrap: "Частая ошибка",
+          usageNote: "Примечание",
+          startTableBtn: "Начать урок по таблице",
+          emptyTablePool: "В этом фильтре не осталось неизученных элементов.",
+          showAllBtn: "Повторить все",
+        }
         : {
-            vocabTab: "My Vocabulary",
-            tablesTab: "Reference Tables (8 packs)",
-            sourceDictLabel: "Source dictionary",
-            allDicts: "All words",
-            tableScopeLabel: "Selection",
-            scopeUnstudied: "Unstudied only",
-            scopeAll: "All items (review)",
-            tableStudiedStat: (k: number, t: number) => `${k} / ${t} studied`,
-            saveWordBtn: "Save to Library",
-            savedWordBadge: "In library",
-            commonTrap: "Common mistake trap",
-            usageNote: "Usage note",
-            startTableBtn: "Start Table Session",
-            emptyTablePool: "No unstudied items left in this filter.",
-            showAllBtn: "Review all items",
-          };
+          vocabTab: "My Vocabulary",
+          tablesTab: "Reference Tables (8 packs)",
+          sourceDictLabel: "Source dictionary",
+          allDicts: "All words",
+          tableScopeLabel: "Selection",
+          scopeUnstudied: "Unstudied only",
+          scopeAll: "All items (review)",
+          tableStudiedStat: (k: number, t: number) => `${k} / ${t} studied`,
+          saveWordBtn: "Save to Library",
+          savedWordBadge: "In library",
+          commonTrap: "Common mistake trap",
+          usageNote: "Usage note",
+          startTableBtn: "Start Table Session",
+          emptyTablePool: "No unstudied items left in this filter.",
+          showAllBtn: "Review all items",
+        };
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
@@ -647,11 +647,10 @@ export function LearnClient({
               setStudyMode("vocabulary");
               setTableActive(false);
             }}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-              studyMode === "vocabulary"
-                ? "bg-white text-[#142130] shadow-xs"
-                : "text-[#556372] hover:text-[#142130]"
-            }`}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${studyMode === "vocabulary"
+              ? "bg-white text-[#142130] shadow-xs"
+              : "text-[#556372] hover:text-[#142130]"
+              }`}
           >
             <BookOpen className="h-4 w-4 text-[#1f6e6c]" />
             <span>{labels.vocabTab}</span>
@@ -663,11 +662,10 @@ export function LearnClient({
               setStudyMode("tables");
               setSessionActive(false);
             }}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-              studyMode === "tables"
-                ? "bg-white text-[#134a49] shadow-xs"
-                : "text-[#556372] hover:text-[#142130]"
-            }`}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-3.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${studyMode === "tables"
+              ? "bg-white text-[#134a49] shadow-xs"
+              : "text-[#556372] hover:text-[#142130]"
+              }`}
           >
             <Table2 className="h-4 w-4 text-[#1f6e6c]" />
             <span>{labels.tablesTab}</span>
@@ -981,11 +979,10 @@ export function LearnClient({
                         setSelectedPackId(pack.id);
                         setTableDone(false);
                       }}
-                      className={`flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
-                        selected
-                          ? "border-[#1f6e6c] bg-[#edf6f5] shadow-xs"
-                          : "border-[#e5dfd3] bg-white hover:border-[#c8bfae]"
-                      }`}
+                      className={`flex flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${selected
+                        ? "border-[#1f6e6c] bg-[#edf6f5] shadow-xs"
+                        : "border-[#e5dfd3] bg-white hover:border-[#c8bfae]"
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <Badge variant={selected ? "teal" : "neutral"}>
@@ -1292,30 +1289,30 @@ export function LearnClient({
 
                     {(currentTableItem.usageNotes ||
                       currentTableItem.commonMistakes) && (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {currentTableItem.usageNotes && (
-                          <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1">
-                            <p className="font-semibold text-[#556372]">
-                              {labels.usageNote}
-                            </p>
-                            <p className="text-[#142130] leading-relaxed">
-                              {currentTableItem.usageNotes}
-                            </p>
-                          </div>
-                        )}
-                        {currentTableItem.commonMistakes && (
-                          <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs space-y-1 text-[#7d490d]">
-                            <p className="font-semibold flex items-center gap-1">
-                              <AlertTriangle className="h-3.5 w-3.5" />
-                              <span>{labels.commonTrap}</span>
-                            </p>
-                            <p className="leading-relaxed">
-                              {currentTableItem.commonMistakes}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {currentTableItem.usageNotes && (
+                            <div className="rounded-xl border border-[#e5dfd3] bg-[#faf8f4] p-3 text-xs space-y-1">
+                              <p className="font-semibold text-[#556372]">
+                                {labels.usageNote}
+                              </p>
+                              <p className="text-[#142130] leading-relaxed">
+                                {currentTableItem.usageNotes}
+                              </p>
+                            </div>
+                          )}
+                          {currentTableItem.commonMistakes && (
+                            <div className="rounded-xl border border-[#ebd4b0] bg-[#fbf2e3] p-3 text-xs space-y-1 text-[#7d490d]">
+                              <p className="font-semibold flex items-center gap-1">
+                                <AlertTriangle className="h-3.5 w-3.5" />
+                                <span>{labels.commonTrap}</span>
+                              </p>
+                              <p className="leading-relaxed">
+                                {currentTableItem.commonMistakes}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                     <div className="grid grid-cols-2 gap-3 pt-1">
                       <Button
