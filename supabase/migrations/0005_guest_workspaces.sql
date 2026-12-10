@@ -48,7 +48,7 @@ CREATE OR REPLACE FUNCTION public.save_guest_workspace(
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_hash TEXT;
@@ -98,7 +98,7 @@ CREATE OR REPLACE FUNCTION public.load_guest_workspace(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_hash TEXT;
@@ -141,7 +141,7 @@ CREATE OR REPLACE FUNCTION public.delete_guest_workspace(
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_hash TEXT;
