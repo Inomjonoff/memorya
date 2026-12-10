@@ -131,49 +131,59 @@ export async function listUserWords(
     query = query.limit(filters.limit);
   }
 
-  const { data: wordsData, error: wordsError } = await query;
-  if (wordsError) {
-    throw new Error(`Failed to load vocabulary: ${wordsError.message}`);
+  const [wordsRes, progressRes] = await Promise.all([
+    query,
+    supabase.from("user_word_progress").select("*").eq("user_id", userId),
+  ]);
+
+  if (wordsRes.error) {
+    throw new Error(`Failed to load vocabulary: ${wordsRes.error.message}`);
+  }
+  if (progressRes.error) {
+    throw new Error(progressRes.error.message);
   }
 
-  const words = (wordsData ?? []) as WordRecord[];
+  const words = (wordsRes.data ?? []) as WordRecord[];
   if (words.length === 0) return [];
 
   const includeExamples = filters?.includeExamples ?? true;
   const includeRelations = filters?.includeRelations ?? true;
   const includeUnits = filters?.includeUnits ?? true;
 
-  const wordIds = words.map((w) => w.id);
-  const unitIds = includeUnits
-    ? Array.from(
-        new Set(words.map((w) => w.unit_id).filter((id): id is string => Boolean(id))),
-      )
-    : [];
+  let examplesData: WordExample[] = [];
+  let relationsData: WordRelation[] = [];
+  let unitsData: Unit[] = [];
 
-  const [examplesData, relationsData, progressRes, unitsData] = await Promise.all([
-    includeExamples
-      ? fetchByIdChunks<WordExample>(wordIds, (chunk) =>
-          supabase
-            .from("word_examples")
-            .select("*")
-            .in("word_id", chunk)
-            .order("sort_order", { ascending: true }),
+  if (includeExamples || includeRelations || includeUnits) {
+    const wordIds = words.map((w) => w.id);
+    const unitIds = includeUnits
+      ? Array.from(
+          new Set(words.map((w) => w.unit_id).filter((id): id is string => Boolean(id))),
         )
-      : Promise.resolve<WordExample[]>([]),
-    includeRelations
-      ? fetchByIdChunks<WordRelation>(wordIds, (chunk) =>
-          supabase.from("word_relations").select("*").in("word_id", chunk),
-        )
-      : Promise.resolve<WordRelation[]>([]),
-    supabase.from("user_word_progress").select("*").eq("user_id", userId),
-    includeUnits
-      ? fetchByIdChunks<Unit>(unitIds, (chunk) =>
-          supabase.from("units").select("*").in("id", chunk),
-        )
-      : Promise.resolve<Unit[]>([]),
-  ]);
+      : [];
 
-  if (progressRes.error) throw new Error(progressRes.error.message);
+    [examplesData, relationsData, unitsData] = await Promise.all([
+      includeExamples
+        ? fetchByIdChunks<WordExample>(wordIds, (chunk) =>
+            supabase
+              .from("word_examples")
+              .select("*")
+              .in("word_id", chunk)
+              .order("sort_order", { ascending: true }),
+          )
+        : Promise.resolve<WordExample[]>([]),
+      includeRelations
+        ? fetchByIdChunks<WordRelation>(wordIds, (chunk) =>
+            supabase.from("word_relations").select("*").in("word_id", chunk),
+          )
+        : Promise.resolve<WordRelation[]>([]),
+      includeUnits
+        ? fetchByIdChunks<Unit>(unitIds, (chunk) =>
+            supabase.from("units").select("*").in("id", chunk),
+          )
+        : Promise.resolve<Unit[]>([]),
+    ]);
+  }
 
   const examplesByWord = new Map<string, WordExample[]>();
   for (const ex of examplesData) {

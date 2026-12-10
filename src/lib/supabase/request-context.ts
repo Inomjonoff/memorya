@@ -47,12 +47,28 @@ export const getRequestAuthContext = cache(
     }
 
     const supabase = await createClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+    const { data: claimsData, error: claimsError } =
+      await supabase.auth.getClaims();
+    const claims = !claimsError ? claimsData?.claims : null;
 
-    if (!error && user) {
+    if (claims?.sub) {
+      const user = {
+        id: String(claims.sub),
+        email: typeof claims.email === "string" ? claims.email : undefined,
+        phone: typeof claims.phone === "string" ? claims.phone : undefined,
+        role: typeof claims.role === "string" ? claims.role : undefined,
+        aud: typeof claims.aud === "string" ? claims.aud : "authenticated",
+        app_metadata:
+          claims.app_metadata && typeof claims.app_metadata === "object"
+            ? (claims.app_metadata as Record<string, unknown>)
+            : {},
+        user_metadata:
+          claims.user_metadata && typeof claims.user_metadata === "object"
+            ? (claims.user_metadata as Record<string, unknown>)
+            : {},
+        created_at: "",
+      } as User;
+
       const profile = await ensureUserProfile(supabase, user);
       return {
         supabase,
